@@ -1,6 +1,12 @@
-# Santa's Workshop
+# Santa Claws (`santas-workshop`)
 
-A tiered, evolutionary multi-agent revenue & charity platform organized into a 4-tier hierarchy (**Tier 0 Apprentices → Tier 3 Head Elves**) directed by **Santa** with a unified monetary + non-monetary **Resource Vault**, **Nice List** safety guardrails, a **Free-LLM Multi-Provider Router**, and a **HITL Control Tower** with progressive autonomy graduation.
+A tiered, evolutionary multi-agent revenue & charity platform inspired by **OpenClaw**, **Pi (`earendil-works/pi`)**, and **Hermes Agent (`NousResearch/hermes-agent`)** — organized into a 4-tier hierarchy (**Tier 0 Apprentices → Tier 3 Head Elves**) directed by **Santa** with a unified monetary + non-monetary **Resource Vault**, **Nice List** safety guardrails, a **Free-LLM Multi-Provider Router**, and a **HITL Control Tower** with progressive autonomy graduation.
+
+## Architecture & Reproducible SOPs
+* [Santa Claws Architecture RFC](docs/architecture/SANTA_CLAWS_ARCHITECTURE.md) — OpenClaw/Pi/Hermes synthesis, independent Pod identities, and decentralized federation analysis (Git Mesh vs. Merkle DAG vs. L2 DAO/Safe Lockbox).
+* [SOP-01: Independent Agent & Pod Identities & Revocable Admin Handoff](docs/sops/SOP-01-AGENT-IDENTITIES-AND-ACCOUNTS.md)
+* [SOP-02: Spin Up & Customize a Reproducible Workshop Instance](docs/sops/SOP-02-SPIN-UP-WORKSHOP-INSTANCE.md)
+* [SOP-03: Federated Skill Crystallization & Shared Ledger Sync](docs/sops/SOP-03-FEDERATION-AND-SKILL-CONTRIBUTION.md)
 
 ## Quickstart
 
