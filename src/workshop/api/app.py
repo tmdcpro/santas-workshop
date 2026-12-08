@@ -20,9 +20,9 @@ from workshop.config import (
 from workshop.db.database import Database
 from workshop.giveaway import GiveawayService
 from workshop.hitl import AutonomyGraduationService, HITLControlService, LockboxAutonomyError
-from workshop.lanes import BountyCandidate, BountyLane, DigitalProductLane, ForagerLane
+from workshop.lanes import BountyCandidate, BountyLane, DigitalProductLane, ForagerLane, fetch_live_github_bounties
 from workshop.policy import NiceListPolicyEngine
-from workshop.runtime import ElfRunner, MockModelAdapter, ModelRouter
+from workshop.runtime import ElfRunner, FreeLLMMultiProviderAdapter, ModelRouter
 from workshop.santa import SantaDirector
 from workshop.vault import LedgerService, ResourceVaultService
 
@@ -92,7 +92,8 @@ class WorkshopApp:
         self.ledger = LedgerService(self.db, self.config.splits)
         self.vault = ResourceVaultService(self.db, self.config.tiers)
         self.policy = NiceListPolicyEngine(self.db, self.config.tiers)
-        self.router = ModelRouter(MockModelAdapter())
+        self.free_router = FreeLLMMultiProviderAdapter(fallback_to_mock=True)
+        self.router = ModelRouter(self.free_router)
         self.runner = ElfRunner(self.db, self.ledger, self.policy, self.router, self.config.tiers)
         self.santa = SantaDirector(self.db, self.ledger, self.vault, self.config.fitness_weights)
         self.autonomy = AutonomyGraduationService(self.db, self.config.graduation_rule)
@@ -147,7 +148,26 @@ def create_app(workshop: WorkshopApp | None = None) -> FastAPI:
             "autonomy": autonomy,
             "workshop_memory": memory,
             "giveaway_recipients": recipients,
+            "router_status": ws.free_router.get_status(),
         }
+
+    @app.get("/api/router/status")
+    def router_status() -> dict[str, Any]:
+        return ws.free_router.get_status()
+
+    @app.post("/api/bounties/scan")
+    def scan_live_bounties(limit: int = 12) -> dict[str, Any]:
+        try:
+            raw = fetch_live_github_bounties(limit=limit)
+            ranked = ws.bounties.rank_and_filter(raw)
+            return {
+                "scanned_count": len(raw),
+                "qualified_count": len(ranked),
+                "all_bounties": [b.model_dump() | {"ev_score": b.ev_score} for b in sorted(raw, key=lambda c: c.ev_score, reverse=True)],
+                "qualified": [b.model_dump() | {"ev_score": b.ev_score} for b in ranked],
+            }
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail=f"Live bounty scan failed: {exc}")
 
     @app.get("/api/sleigh-meter")
     def sleigh_meter() -> dict[str, Any]:

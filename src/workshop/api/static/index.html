@@ -118,6 +118,24 @@
 
   <section class="two-col">
     <div class="card">
+      <h2>Free-LLM Multi-Provider Router (<span id="routerSummary">0 configured</span>)</h2>
+      <div class="sub" style="margin-bottom:8px">Auto-routes across free tiers &amp; external gateways (freellmapi/freellmpool) with 429 Retry-After / X-RateLimit-Reset failover.</div>
+      <table>
+        <thead><tr><th>Provider</th><th>Env Key</th><th>Status</th><th>RPM / RPD</th><th>Cooldown</th></tr></thead>
+        <tbody id="routerBody"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h2 style="margin:0">Live GitHub Bounty Scanner (Lane A)</h2>
+        <button class="btn-primary" onclick="scanBounties()">Scan Live Bounties</button>
+      </div>
+      <div id="bountiesBox" class="sub">Click "Scan Live Bounties" to query open GitHub bounty issues and rank by EV.</div>
+    </div>
+  </section>
+
+  <section class="two-col">
+    <div class="card">
       <h2>Autonomy Graduation Matrix</h2>
       <table>
         <thead><tr><th>Tier</th><th>Action</th><th>Mode</th><th>Streak</th><th>Violations</th><th>Action</th></tr></thead>
@@ -143,13 +161,26 @@
       document.getElementById('haltBadge').textContent = isHalted ? 'HALTED' : 'RUNNING';
       document.getElementById('haltBadge').className = 'badge ' + (isHalted ? 'badge-halt' : 'badge-ok');
       document.getElementById('killBtn').textContent = isHalted ? 'RESUME WORKSHOP' : 'EMERGENCY HALT';
-      document.getElementById('statusLine').textContent = `${d.elves.length} Elves · ${d.pending_approvals.length} pending HITL approvals · ${d.resources.length} Vault assets`;
+      document.getElementById('statusLine').textContent = `${d.elves.length} Elves · ${d.pending_approvals.length} pending HITL approvals · ${d.resources.length} Vault assets · ${d.router_status.configured_providers}/${d.router_status.total_catalog_providers} free LLM providers active`;
 
       document.getElementById('lockboxVal').textContent = fmt(d.balances.giving_lockbox_cents);
       document.getElementById('reinvestVal').textContent = fmt(d.balances.reinvestment_pool_cents);
       document.getElementById('opsVal').textContent = fmt(d.balances.ops_buffer_cents);
       document.getElementById('driftVal').textContent = `${d.balances.conservation_drift_cents}c drift`;
       document.getElementById('cycleVal').textContent = `Evolution Cycle #${d.cycle_number}`;
+
+      // Free-LLM Router
+      const rs = d.router_status;
+      document.getElementById('routerSummary').textContent = `${rs.configured_providers}/${rs.total_catalog_providers} active · ${rs.total_free_tokens_today} free tokens today`;
+      document.getElementById('routerBody').innerHTML = rs.providers.map(p => `
+        <tr>
+          <td><strong>${p.display_name}</strong></td>
+          <td class="sub">${p.api_key_env || 'FREELM_GATEWAY_URL / OLLAMA'}</td>
+          <td><span class="badge ${p.configured ? 'badge-ok' : ''}" style="${p.configured ? '' : 'background:#334155;color:#94a3b8'}">${p.configured ? 'ACTIVE' : 'KEY NEEDED'}</span></td>
+          <td>${p.rpm_used}/${p.rpm_limit} · ${p.rpd_used}/${p.rpd_limit}</td>
+          <td>${p.cooldown_remaining_sec > 0 ? p.cooldown_remaining_sec + 's' : 'Ready'}</td>
+        </tr>
+      `).join('');
 
       // Approvals
       const appBox = document.getElementById('approvalsBox');
@@ -209,6 +240,25 @@
       document.getElementById('memoryBox').innerHTML = d.workshop_memory.slice(0, 6).map(m =>
         `<div>• [${m.category}] ${m.lesson}</div>`
       ).join('') || 'No lessons recorded yet.';
+    }
+
+    async function scanBounties() {
+      const box = document.getElementById('bountiesBox');
+      box.textContent = 'Scanning live GitHub bounty issues...';
+      try {
+        const res = await fetch('/api/bounties/scan', {method:'POST'});
+        const d = await res.json();
+        if (!res.ok) { box.textContent = d.detail || 'Scan failed'; return; }
+        const list = d.all_bounties || [];
+        if (!list.length) { box.textContent = 'No dollar-labeled open bounties found in this query.'; return; }
+        box.innerHTML = `<div class="sub" style="margin-bottom:8px">Scanned ${d.scanned_count} live issues · ${d.qualified_count} passed Santa EV+repro pre-filter</div>` +
+          list.slice(0, 6).map(b => `
+            <div style="border:1px solid var(--border);border-radius:6px;padding:8px;margin-bottom:6px">
+              <a href="${b.url}" target="_blank" style="color:var(--blue);font-weight:600;text-decoration:none">${b.repo}#${b.issue_id}: ${b.title}</a>
+              <div class="sub">Payout: ${fmt(b.payout_cents)} · Difficulty: ${b.difficulty_score}/10 · EV: <strong>${b.ev_score}</strong></div>
+            </div>
+          `).join('');
+      } catch (err) { box.textContent = 'Error scanning bounties: ' + err; }
     }
 
     async function seedDemo() { await fetch('/api/demo/seed', {method:'POST'}); refresh(); }

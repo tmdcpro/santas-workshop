@@ -19,12 +19,18 @@ def main() -> None:
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
     serve.add_argument("--db", default="workshop.db")
-    serve.add_argument("--live-llm", action="store_true", help="Use OpenAICompatibleAdapter via WORKSHOP_LLM_* env vars")
+    serve.add_argument(
+        "--single-openai-provider",
+        action="store_true",
+        help="Override the Free-LLM Multi-Provider Router with a single WORKSHOP_LLM_* endpoint",
+    )
 
     args = parser.parse_args()
     if args.command == "serve":
         ws = WorkshopApp(WorkshopConfig(db_path=args.db))
-        if args.live_llm or os.getenv("WORKSHOP_LLM_API_KEY"):
+        if args.single_openai_provider or (
+            os.getenv("WORKSHOP_LLM_API_KEY") and ws.free_router.get_status()["configured_providers"] == 0
+        ):
             ws.router.adapter = OpenAICompatibleAdapter()
         app = create_app(ws)
         uvicorn.run(app, host=args.host, port=args.port)
