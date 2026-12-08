@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Santa's Workshop — HITL Control Tower</title>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --border: #334155;
+      --text: #f1f5f9; --muted: #94a3b8; --green: #22c55e;
+      --red: #ef4444; --gold: #f59e0b; --blue: #38bdf8;
+    }
+    * { box-sizing: border-box; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+    h1 { margin: 0; font-size: 1.4rem; }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .badge-ok { background: rgba(34,197,94,0.18); color: var(--green); }
+    .badge-halt { background: rgba(239,68,68,0.22); color: var(--red); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    .card h2 { margin: 0 0 12px; font-size: 1rem; color: var(--blue); }
+    .metric { font-size: 1.7rem; font-weight: 800; margin: 4px 0; }
+    .sub { color: var(--muted); font-size: 0.82rem; }
+    button { cursor: pointer; border: none; border-radius: 6px; padding: 7px 12px; font-weight: 600; font-size: 0.82rem; }
+    .btn-primary { background: var(--blue); color: #0f172a; }
+    .btn-green { background: var(--green); color: #052e16; }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-gold { background: var(--gold); color: #1c1917; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    input, select { background: #0f172a; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 0.84rem; }
+    .form-inline { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+    @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Santa's Workshop — HITL Control Tower</h1>
+      <div class="sub" id="statusLine">Loading Workshop state...</div>
+    </div>
+    <div class="row-actions">
+      <span id="haltBadge" class="badge badge-ok">RUNNING</span>
+      <button class="btn-primary" onclick="seedDemo()">Seed Demo Workshop</button>
+      <button class="btn-gold" onclick="runCycle()">Run Santa Evolution Cycle</button>
+      <button class="btn-red" id="killBtn" onclick="toggleKillSwitch()">EMERGENCY HALT</button>
+    </div>
+  </header>
+
+  <section class="grid">
+    <div class="card">
+      <h2>Locked Christmas Giving Pot</h2>
+      <div class="metric" style="color:var(--green)" id="lockboxVal">$0.00</div>
+      <div class="sub">Immutable one-way vault (70% default split)</div>
+    </div>
+    <div class="card">
+      <h2>Reinvestment Pool</h2>
+      <div class="metric" style="color:var(--gold)" id="reinvestVal">$0.00</div>
+      <div class="sub">Allocated upward to Tier 2-3 Elves (25%)</div>
+    </div>
+    <div class="card">
+      <h2>Ops / Compute Buffer</h2>
+      <div class="metric" style="color:var(--blue)" id="opsVal">$0.00</div>
+      <div class="sub">Token & inference buffer (5%)</div>
+    </div>
+    <div class="card">
+      <h2>Ledger Conservation Check</h2>
+      <div class="metric" id="driftVal">0c drift</div>
+      <div class="sub" id="cycleVal">Evolution Cycle #0</div>
+    </div>
+  </section>
+
+  <section class="two-col">
+    <div class="card">
+      <h2>HITL Approval Queue</h2>
+      <div id="approvalsBox" class="sub">No pending approvals.</div>
+    </div>
+    <div class="card">
+      <h2>Deposit Monetary or In-Kind Resource</h2>
+      <div class="form-inline">
+        <input id="inflowDollars" type="number" step="0.01" placeholder="Amount ($)" value="50.00" style="width:110px" />
+        <select id="inflowEarmark">
+          <option value="STANDARD_SPLIT">Standard 70/25/5 Split</option>
+          <option value="CHARITY_ONLY">100% Charity Lockbox</option>
+          <option value="REINVESTMENT_ONLY">100% Reinvestment Pool</option>
+          <option value="OPS_ONLY">100% Compute Buffer</option>
+        </select>
+        <button class="btn-green" onclick="addInflow()">Record Cash</button>
+      </div>
+      <div class="form-inline">
+        <input id="resName" type="text" placeholder="In-kind resource name" value="Donated Gemini API Credits" style="flex:1" />
+        <select id="resType">
+          <option value="COMPUTE_TOKENS">Compute Tokens</option>
+          <option value="FREE_TIER_ACCOUNT">Free Tier Account</option>
+          <option value="TOOL_SUBSCRIPTION">Tool Subscription</option>
+          <option value="SOFTWARE_ARTIFACT">Software Artifact</option>
+          <option value="DISTRIBUTION_CHANNEL">Distribution Channel</option>
+        </select>
+        <button class="btn-primary" onclick="addResource()">Register In-Kind</button>
+      </div>
+      <div id="resourcesList" class="sub"></div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-bottom:20px">
+    <h2>Workshop Hierarchy (Tier 0 Apprentices → Tier 3 Head Elves)</h2>
+    <table>
+      <thead>
+        <tr><th>Name</th><th>Tier</th><th>Lane</th><th>Gen</th><th>Status</th><th>Fitness</th><th>Revenue</th><th>Attribution</th><th>Cost</th><th>Violations</th></tr>
+      </thead>
+      <tbody id="elvesBody"></tbody>
+    </table>
+  </section>
+
+  <section class="two-col">
+    <div class="card">
+      <h2>Autonomy Graduation Matrix</h2>
+      <table>
+        <thead><tr><th>Tier</th><th>Action</th><th>Mode</th><th>Streak</th><th>Violations</th><th>Action</th></tr></thead>
+        <tbody id="autonomyBody"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>Christmas Giveaway Recipients & Workshop Memory</h2>
+      <div id="giveawayBox" style="margin-bottom:14px"></div>
+      <h2 style="margin-top:12px">Shared Workshop Memory</h2>
+      <div id="memoryBox" class="sub"></div>
+    </div>
+  </section>
+
+  <script>
+    const fmt = c => '$' + ((c || 0) / 100).toFixed(2);
+    let isHalted = false;
+
+    async function refresh() {
+      const res = await fetch('/api/overview');
+      const d = await res.json();
+      isHalted = d.halted;
+      document.getElementById('haltBadge').textContent = isHalted ? 'HALTED' : 'RUNNING';
+      document.getElementById('haltBadge').className = 'badge ' + (isHalted ? 'badge-halt' : 'badge-ok');
+      document.getElementById('killBtn').textContent = isHalted ? 'RESUME WORKSHOP' : 'EMERGENCY HALT';
+      document.getElementById('statusLine').textContent = `${d.elves.length} Elves · ${d.pending_approvals.length} pending HITL approvals · ${d.resources.length} Vault assets`;
+
+      document.getElementById('lockboxVal').textContent = fmt(d.balances.giving_lockbox_cents);
+      document.getElementById('reinvestVal').textContent = fmt(d.balances.reinvestment_pool_cents);
+      document.getElementById('opsVal').textContent = fmt(d.balances.ops_buffer_cents);
+      document.getElementById('driftVal').textContent = `${d.balances.conservation_drift_cents}c drift`;
+      document.getElementById('cycleVal').textContent = `Evolution Cycle #${d.cycle_number}`;
+
+      // Approvals
+      const appBox = document.getElementById('approvalsBox');
+      if (!d.pending_approvals.length) {
+        appBox.innerHTML = '<div class="sub">All clear — no pending HITL actions.</div>';
+      } else {
+        appBox.innerHTML = d.pending_approvals.map(a => `
+          <div style="border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px">
+            <strong>${a.title}</strong> <span class="sub">(Tier ${a.tier} · ${a.action_class})</span>
+            <div class="sub" style="margin:6px 0">Est. Cost: ${fmt(a.estimated_cost_cents)} · ID: ${a.approval_id}</div>
+            <div class="row-actions">
+              <button class="btn-green" onclick="decide('${a.approval_id}', true)">Approve & Execute</button>
+              <button class="btn-red" onclick="decide('${a.approval_id}', false)">Reject + Log Lesson</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Resources
+      document.getElementById('resourcesList').innerHTML = d.resources.slice(0, 6).map(r =>
+        `<div>• <strong>${r.name}</strong> [${r.resource_type}] — avail ${r.available_capacity}/${r.total_capacity} (${r.is_paid ? 'paid' : 'free/in-kind'})</div>`
+      ).join('') || 'No non-monetary assets registered yet.';
+
+      // Elves
+      document.getElementById('elvesBody').innerHTML = d.elves.map(e => `
+        <tr>
+          <td><strong>${e.name}</strong></td>
+          <td>Tier ${e.tier}</td>
+          <td>${e.lane}</td>
+          <td>G${e.generation}</td>
+          <td>${e.status}</td>
+          <td>${Number(e.fitness_score).toFixed(2)}</td>
+          <td>${fmt(e.total_revenue_cents)}</td>
+          <td>${fmt(e.total_attribution_cents)}</td>
+          <td>${fmt(e.total_cost_cents)}</td>
+          <td>${e.violation_count}</td>
+        </tr>
+      `).join('');
+
+      // Autonomy
+      document.getElementById('autonomyBody').innerHTML = d.autonomy.filter(a => a.action_class === 'EXTERNAL_PUBLISH' || a.action_class === 'CASH_SPEND' || a.action_class === 'LOCKBOX_WITHDRAW').map(a => `
+        <tr>
+          <td>T${a.tier}</td>
+          <td>${a.action_class}</td>
+          <td>${a.current_mode}</td>
+          <td>${a.clean_approval_streak}</td>
+          <td>${a.violation_count}</td>
+          <td>${a.eligible ? `<button class="btn-green" onclick="promote(${a.tier},'${a.action_class}')">Promote</button>` : `<span class="sub">${a.action_class==='LOCKBOX_WITHDRAW'?'Locked':'Gated'}</span>`}</td>
+        </tr>
+      `).join('');
+
+      // Giveaway & Memory
+      document.getElementById('giveawayBox').innerHTML = d.giveaway_recipients.map(r =>
+        `<div style="margin-bottom:6px"><strong>${r.name}</strong> (${r.category}) — ${r.votes} votes</div>`
+      ).join('') || '<div class="sub">No recipients registered yet.</div>';
+
+      document.getElementById('memoryBox').innerHTML = d.workshop_memory.slice(0, 6).map(m =>
+        `<div>• [${m.category}] ${m.lesson}</div>`
+      ).join('') || 'No lessons recorded yet.';
+    }
+
+    async function seedDemo() { await fetch('/api/demo/seed', {method:'POST'}); refresh(); }
+    async function runCycle() { await fetch('/api/evolution/cycle', {method:'POST'}); refresh(); }
+    async function decide(id, approve) {
+      const notes = approve ? 'Approved by HITL' : (prompt('Rejection feedback for Workshop Memory:', 'Needs stronger tests') || 'Rejected');
+      await fetch(`/api/approvals/${id}/decide`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({approve, notes})});
+      refresh();
+    }
+    async function addInflow() {
+      const cents = Math.round(parseFloat(document.getElementById('inflowDollars').value || '0') * 100);
+      const earmark = document.getElementById('inflowEarmark').value;
+      await fetch('/api/vault/inflow', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({gross_cents:cents, earmark, source:'hitl_dashboard'})});
+      refresh();
+    }
+    async function addResource() {
+      const name = document.getElementById('resName').value;
+      const resource_type = document.getElementById('resType').value;
+      await fetch('/api/vault/resources', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name, resource_type, is_paid:false, total_capacity:5})});
+      refresh();
+    }
+    async function promote(tier, action_class) {
+      await fetch('/api/autonomy/promote', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({tier, action_class, target_mode:'AUTO_WITH_NOTIFY'})});
+      refresh();
+    }
+    async function toggleKillSwitch() {
+      const url = isHalted ? '/api/kill-switch/resume' : '/api/kill-switch/halt';
+      await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({reason:'dashboard_toggle'})});
+      refresh();
+    }
+    refresh();
+  </script>
+</body>
+</html>

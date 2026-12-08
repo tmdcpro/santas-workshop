@@ -1,0 +1,304 @@
+"""FastAPI Control Tower backend wiring Vault, Policy, Runner, Santa, HITL, Lanes, and Giveaway."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import HTMLResponse
+from pydantic import BaseModel, Field
+
+from workshop.config import (
+    ActionClass,
+    AutonomyMode,
+    InflowEarmark,
+    ResourceType,
+    TierLevel,
+    WorkshopConfig,
+)
+from workshop.db.database import Database
+from workshop.giveaway import GiveawayService
+from workshop.hitl import AutonomyGraduationService, HITLControlService, LockboxAutonomyError
+from workshop.lanes import BountyCandidate, BountyLane, DigitalProductLane, ForagerLane
+from workshop.policy import NiceListPolicyEngine
+from workshop.runtime import ElfRunner, MockModelAdapter, ModelRouter
+from workshop.santa import SantaDirector
+from workshop.vault import LedgerService, ResourceVaultService
+
+
+class SpawnElfRequest(BaseModel):
+    name: str
+    tier: int = Field(ge=0, le=3, default=0)
+    lane: str = "forager"
+    strategy_hypothesis: str = "Discover free-tier infra and high-EV bounties"
+    system_prompt: str = "You are a diligent Santa's Workshop Elf operating transparently for charity."
+    parameters: dict[str, Any] = Field(default_factory=lambda: {"quality": 0.7, "niche_fit": 0.7, "pricing": 0.6})
+
+
+class InflowRequest(BaseModel):
+    gross_cents: int = Field(gt=0)
+    fee_cents: int = Field(ge=0, default=0)
+    source: str = "manual_inflow"
+    earmark: InflowEarmark = InflowEarmark.STANDARD_SPLIT
+    external_ref: str | None = None
+
+
+class RegisterResourceRequest(BaseModel):
+    name: str
+    resource_type: ResourceType
+    is_paid: bool = False
+    total_capacity: int = Field(gt=0, default=5)
+    donor_or_creator_id: str = "hitl_donor"
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+class DecideApprovalRequest(BaseModel):
+    approve: bool
+    notes: str = ""
+    net_roi_delta: float = 1.0
+
+
+class AutonomyChangeRequest(BaseModel):
+    tier: int = Field(ge=0, le=3)
+    action_class: ActionClass
+    target_mode: AutonomyMode = AutonomyMode.AUTO_WITH_NOTIFY
+    reason: str = "hitl_action"
+
+
+class KillSwitchRequest(BaseModel):
+    reason: str = "hitl_emergency_halt"
+
+
+class VoteRequest(BaseModel):
+    recipient_id: str
+    voter_id: str
+    weight: int = Field(gt=0, default=1)
+
+
+class DisburseRequest(BaseModel):
+    recipient_id: str
+    amount_cents: int = Field(gt=0)
+    receipt_ref: str
+    status: str = "SETTLED"
+
+
+class WorkshopApp:
+    """Dependency container holding all Workshop services for API or direct Python usage."""
+
+    def __init__(self, config: WorkshopConfig | None = None) -> None:
+        self.config = config or WorkshopConfig(db_path=":memory:")
+        self.db = Database(self.config.db_path)
+        self.ledger = LedgerService(self.db, self.config.splits)
+        self.vault = ResourceVaultService(self.db, self.config.tiers)
+        self.policy = NiceListPolicyEngine(self.db, self.config.tiers)
+        self.router = ModelRouter(MockModelAdapter())
+        self.runner = ElfRunner(self.db, self.ledger, self.policy, self.router, self.config.tiers)
+        self.santa = SantaDirector(self.db, self.ledger, self.vault, self.config.fitness_weights)
+        self.autonomy = AutonomyGraduationService(self.db, self.config.graduation_rule)
+        self.hitl = HITLControlService(self.db, self.runner, self.vault, self.autonomy)
+        self.bounties = BountyLane(self.runner)
+        self.products = DigitalProductLane(self.runner)
+        self.forager = ForagerLane(self.runner, self.vault)
+        self.giveaway = GiveawayService(self.db, self.ledger)
+
+
+def create_app(workshop: WorkshopApp | None = None) -> FastAPI:
+    ws = workshop or WorkshopApp(WorkshopConfig(db_path="workshop.db"))
+    app = FastAPI(title="Santa's Workshop Control Tower", version="0.1.0")
+    app.state.ws = ws
+
+    static_html_path = Path(__file__).parent / "static" / "index.html"
+
+    @app.get("/", response_class=HTMLResponse)
+    def dashboard() -> str:
+        return static_html_path.read_text(encoding="utf-8")
+
+    @app.get("/api/overview")
+    def overview() -> dict[str, Any]:
+        balances = ws.ledger.get_balances().model_dump()
+        elves = ws.db.fetch_all(
+            """
+            SELECT e.*, g.lane, g.strategy_hypothesis, g.generation, g.parent_ids_json
+            FROM elves e JOIN genomes g ON e.genome_id = g.genome_id
+            ORDER BY e.tier DESC, e.fitness_score DESC
+            """
+        )
+        pending = ws.hitl.list_approvals("PENDING")
+        resources = ws.vault.list_resources()
+        autonomy = ws.autonomy.readiness_scorecard()
+        memory = ws.db.fetch_all("SELECT * FROM workshop_memory ORDER BY created_at DESC LIMIT 20")
+        recipients = ws.db.fetch_all(
+            """
+            SELECT r.*, COALESCE(SUM(v.weight), 0) AS votes
+            FROM giveaway_recipients r
+            LEFT JOIN giveaway_votes v ON r.recipient_id = v.recipient_id
+            GROUP BY r.recipient_id
+            ORDER BY votes DESC
+            """
+        )
+        return {
+            "halted": ws.db.is_halted(),
+            "cycle_number": int(ws.db.get_state("cycle_number", "0")),
+            "balances": balances,
+            "elves": elves,
+            "pending_approvals": pending,
+            "resources": resources,
+            "autonomy": autonomy,
+            "workshop_memory": memory,
+            "giveaway_recipients": recipients,
+        }
+
+    @app.get("/api/sleigh-meter")
+    def sleigh_meter() -> dict[str, Any]:
+        bal = ws.ledger.get_balances()
+        top_elves = ws.db.fetch_all(
+            "SELECT name, tier, fitness_score, total_revenue_cents, total_attribution_cents FROM elves WHERE status = 'ACTIVE' ORDER BY fitness_score DESC LIMIT 5"
+        )
+        return {
+            "giving_lockbox_cents": bal.giving_lockbox_cents,
+            "total_disbursed_cents": bal.total_disbursed_cents,
+            "total_net_raised_cents": bal.total_net_inflow_cents,
+            "conservation_drift_cents": bal.conservation_drift_cents,
+            "cycle_number": int(ws.db.get_state("cycle_number", "0")),
+            "top_elves": top_elves,
+        }
+
+    @app.post("/api/elves")
+    def spawn_elf(req: SpawnElfRequest) -> dict[str, Any]:
+        elf_id = ws.santa.spawn_elf(
+            name=req.name,
+            tier=TierLevel(req.tier),
+            lane=req.lane,
+            strategy_hypothesis=req.strategy_hypothesis,
+            system_prompt=req.system_prompt,
+            parameters=req.parameters,
+        )
+        return {"elf_id": elf_id}
+
+    @app.post("/api/evolution/cycle")
+    def run_evolution_cycle() -> dict[str, Any]:
+        if ws.db.is_halted():
+            raise HTTPException(status_code=423, detail="Workshop is in emergency_halt")
+        return ws.santa.run_evolution_cycle()
+
+    @app.post("/api/vault/inflow")
+    def record_inflow(req: InflowRequest) -> dict[str, Any]:
+        try:
+            res = ws.ledger.record_inflow(
+                gross_cents=req.gross_cents,
+                fee_cents=req.fee_cents,
+                source=req.source,
+                earmark=req.earmark,
+                external_ref=req.external_ref,
+            )
+            return {"allocation": res, "balances": ws.ledger.get_balances().model_dump()}
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
+    @app.post("/api/vault/resources")
+    def register_resource(req: RegisterResourceRequest) -> dict[str, Any]:
+        res_id = ws.vault.register_resource(
+            name=req.name,
+            resource_type=req.resource_type,
+            is_paid=req.is_paid,
+            total_capacity=req.total_capacity,
+            donor_or_creator_id=req.donor_or_creator_id,
+            metadata=req.metadata,
+        )
+        return {"resource_id": res_id}
+
+    @app.get("/api/approvals")
+    def list_approvals(status: str | None = "PENDING") -> list[dict[str, Any]]:
+        return ws.hitl.list_approvals(status)
+
+    @app.post("/api/approvals/{approval_id}/decide")
+    def decide_approval(approval_id: str, req: DecideApprovalRequest) -> dict[str, Any]:
+        try:
+            return ws.hitl.decide(approval_id, approve=req.approve, notes=req.notes, net_roi_delta=req.net_roi_delta)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
+    @app.get("/api/autonomy")
+    def get_autonomy() -> list[dict[str, Any]]:
+        return ws.autonomy.readiness_scorecard()
+
+    @app.post("/api/autonomy/promote")
+    def promote_autonomy(req: AutonomyChangeRequest) -> dict[str, Any]:
+        try:
+            return ws.autonomy.promote_autonomy(TierLevel(req.tier), req.action_class, req.target_mode)
+        except (LockboxAutonomyError, PermissionError) as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+
+    @app.post("/api/autonomy/rollback")
+    def rollback_autonomy(req: AutonomyChangeRequest) -> dict[str, Any]:
+        return ws.autonomy.trigger_violation_rollback(TierLevel(req.tier), req.action_class, reason=req.reason)
+
+    @app.post("/api/kill-switch/halt")
+    def emergency_halt(req: KillSwitchRequest) -> dict[str, Any]:
+        return ws.hitl.trigger_emergency_halt(reason=req.reason)
+
+    @app.post("/api/kill-switch/resume")
+    def emergency_resume() -> dict[str, Any]:
+        return ws.hitl.resume_operations()
+
+    @app.post("/api/giveaway/vote")
+    def vote_recipient(req: VoteRequest) -> dict[str, Any]:
+        try:
+            vote_id = ws.giveaway.cast_vote(req.recipient_id, req.voter_id, req.weight)
+            return {"vote_id": vote_id}
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
+    @app.post("/api/giveaway/disburse")
+    def disburse(req: DisburseRequest) -> dict[str, Any]:
+        try:
+            disb_id = ws.giveaway.execute_disbursement(req.recipient_id, req.amount_cents, req.receipt_ref, req.status)
+            return {"disbursement_id": disb_id, "balances": ws.ledger.get_balances().model_dump()}
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
+    @app.post("/api/demo/seed")
+    def seed_demo_workshop() -> dict[str, Any]:
+        """Populates a realistic initial Workshop state for interactive HITL testing."""
+        t0 = ws.santa.spawn_elf("Pip-Apprentice", TierLevel.APPRENTICE, "forager", "Scout zero-cost Cloudflare & Algora leads", "Forage free tiers.")
+        t1 = ws.santa.spawn_elf("Tinsel-Tinkerer", TierLevel.TINKERER, "bounties", "Ship clean Python bounty fixes", "Write verified PRs.")
+        t2 = ws.santa.spawn_elf("Holly-Crafter", TierLevel.MASTER_CRAFTER, "digital_products", "Ship holiday web micro-tools", "Build useful holiday tools.")
+
+        # Tier 0 deposits a free-tier hosting resource into the Vault
+        ws.forager.deposit_free_resource(
+            t0,
+            name="Cloudflare Pages Free Tier",
+            resource_type=ResourceType.FREE_TIER_ACCOUNT,
+            summary="Unlimited static holiday micro-tool hosting at $0/mo.",
+            capacity=5,
+        )
+        # Tier 1 proposes a high-EV open-source bounty PR (pauses in HITL queue)
+        ws.bounties.submit_pr_proposal(
+            t1,
+            BountyCandidate(
+                issue_id="814",
+                repo="acme/holiday-cli",
+                title="Fix timezone offset bug in scheduler",
+                payout_cents=25_000,
+                difficulty_score=3.0,
+                language="Python",
+                url="https://github.com/acme/holiday-cli/issues/814",
+                has_repro_tests=True,
+            ),
+            patch_summary="Normalize naive datetimes to UTC before cron evaluation; added 6 regression tests.",
+            tests_passed=True,
+        )
+        # Tier 2 proposes a seasonal micro-product launch (pauses in HITL queue)
+        ws.products.build_and_propose_launch(
+            t2,
+            product_name="Secret Santa & White Elephant Organizer",
+            price_cents=500,
+        )
+        # Seed vetted Christmas Giveaway recipients
+        ws.giveaway.register_recipient("Local Community Food Bank", "VERIFIED_CHARITY", "EIN-99-1234567", "Emergency holiday food boxes for families.")
+        ws.giveaway.register_recipient("DonorsChoose Winter Classrooms", "CLASSROOM_PROJECT", "DC-2026-WINTER", "Warm coats & learning supplies for Title I classrooms.")
+        ws.giveaway.register_recipient("GiveDirectly Holiday Relief", "VERIFIED_CHARITY", "EIN-27-1661997", "Direct cash transfers to families in extreme poverty.")
+        return {"seeded": True}
+
+    return app
