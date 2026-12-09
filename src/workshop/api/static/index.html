@@ -154,6 +154,27 @@
     <div id="federationBox" class="sub">Loading node cryptographic identity and global rollup...</div>
   </section>
 
+  <section class="card" style="margin-bottom:20px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
+      <h2 style="margin:0">Pod Identity Scaffolding (Virtual Scoped Keys · GitHub Apps · HITL Webhooks)</h2>
+      <div class="form-inline" style="margin:0">
+        <select id="vkPod">
+          <option value="forager-pod">forager-pod (Tier 0)</option>
+          <option value="bounties-pod">bounties-pod (Tier 1)</option>
+          <option value="products-pod">products-pod (Tier 2)</option>
+          <option value="santa-director">santa-director (Tier 3)</option>
+        </select>
+        <button class="btn-primary" onclick="mintVirtualKey()">Mint Scoped Pod Key</button>
+      </div>
+    </div>
+    <div id="identityMeta" class="sub" style="margin-bottom:8px"></div>
+    <div id="mintedBanner" class="sub" style="color:var(--gold);margin-bottom:8px"></div>
+    <table>
+      <thead><tr><th>Key Prefix</th><th>Pod</th><th>Tier</th><th>Status</th><th>Quota Used</th><th>Action</th></tr></thead>
+      <tbody id="virtualKeysBody"></tbody>
+    </table>
+  </section>
+
   <section class="two-col">
     <div class="card">
       <h2>Autonomy Graduation Matrix</h2>
@@ -188,6 +209,25 @@
       document.getElementById('opsVal').textContent = fmt(d.balances.ops_buffer_cents);
       document.getElementById('driftVal').textContent = `${d.balances.conservation_drift_cents}c drift`;
       document.getElementById('cycleVal').textContent = `Evolution Cycle #${d.cycle_number}`;
+
+      // Pod Identity Scaffolding
+      if (d.identity_status) {
+        const ids = d.identity_status;
+        const ghCfg = (ids.github_apps || []).filter(g => g.configured).length;
+        const whCfg = (ids.webhooks && ids.webhooks.configured_channels || []).length;
+        document.getElementById('identityMeta').textContent =
+          `GitHub Apps configured: ${ghCfg}/${(ids.github_apps || []).length} · HITL Webhooks (Discord/Telegram): ${whCfg} active · Virtual Keys stored as SHA-256 hashes only`;
+        document.getElementById('virtualKeysBody').innerHTML = (ids.virtual_keys || []).map(k => `
+          <tr>
+            <td><code>${k.key_prefix}…</code></td>
+            <td><strong>${k.pod_id}</strong></td>
+            <td>T${k.tier}</td>
+            <td>${k.status}</td>
+            <td>${k.tokens_used_today}/${k.daily_token_cap} tok</td>
+            <td>${k.status === 'ACTIVE' ? `<button class="btn-gold" onclick="rotateKey('${k.key_id}')">Rotate</button> <button class="btn-red" onclick="revokeKey('${k.key_id}')">Revoke</button>` : '<span class="sub">—</span>'}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="6" class="sub">No Pod virtual keys minted yet.</td></tr>';
+      }
 
       // Federation Merkle Ledger
       if (d.federation_status) {
@@ -285,6 +325,25 @@
       document.getElementById('memoryBox').innerHTML = d.workshop_memory.slice(0, 6).map(m =>
         `<div>• [${m.category}] ${m.lesson}</div>`
       ).join('') || 'No lessons recorded yet.';
+    }
+
+    async function mintVirtualKey() {
+      const pod_id = document.getElementById('vkPod').value;
+      const tierMap = {'forager-pod':0, 'bounties-pod':1, 'products-pod':2, 'santa-director':3};
+      const res = await fetch('/api/identity/keys/mint', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({pod_id, tier: tierMap[pod_id] ?? 0})});
+      const d = await res.json();
+      document.getElementById('mintedBanner').textContent = `Minted once-only token for ${d.pod_id}: ${d.token} (copy into Secret Vault now!)`;
+      refresh();
+    }
+    async function rotateKey(id) {
+      const res = await fetch(`/api/identity/keys/${id}/rotate`, {method:'POST'});
+      const d = await res.json();
+      document.getElementById('mintedBanner').textContent = `Rotated key for ${d.pod_id} — new once-only token: ${d.token}`;
+      refresh();
+    }
+    async function revokeKey(id) {
+      await fetch(`/api/identity/keys/${id}/revoke`, {method:'POST'});
+      refresh();
     }
 
     async function syncFederation() {

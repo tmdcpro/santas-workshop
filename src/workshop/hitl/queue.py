@@ -23,11 +23,15 @@ class HITLControlService:
         runner: ElfRunner,
         vault: ResourceVaultService,
         autonomy: AutonomyGraduationService,
+        virtual_keys: Any | None = None,
+        notifier: Any | None = None,
     ) -> None:
         self.db = db
         self.runner = runner
         self.vault = vault
         self.autonomy = autonomy
+        self.virtual_keys = virtual_keys
+        self.notifier = notifier
 
     def list_approvals(self, status: str | None = "PENDING") -> list[dict[str, Any]]:
         if status:
@@ -167,17 +171,39 @@ class HITLControlService:
             )
 
         revoked_leases = self.vault.revoke_all_external(reason=f"emergency_halt:{reason}", revoked_by=actor)
+        revoked_pod_keys = (
+            self.virtual_keys.revoke_all_active(reason=f"emergency_halt:{reason}", revoked_by=actor)
+            if self.virtual_keys is not None
+            else 0
+        )
         self.db.log_audit(
             actor_id=actor,
             event_type="EMERGENCY_HALT_TRIGGERED",
             severity="CRITICAL",
-            details={"reason": reason, "killed_runs": killed_runs, "revoked_external_leases": revoked_leases},
+            details={
+                "reason": reason,
+                "killed_runs": killed_runs,
+                "revoked_external_leases": revoked_leases,
+                "revoked_pod_keys": revoked_pod_keys,
+            },
         )
+        if self.notifier is not None:
+            self.notifier.notify(
+                "EMERGENCY_HALT",
+                f"Global Emergency Halt triggered by {actor}",
+                {
+                    "reason": reason,
+                    "killed_runs": killed_runs,
+                    "revoked_external_leases": revoked_leases,
+                    "revoked_pod_keys": revoked_pod_keys,
+                },
+            )
         elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
         return {
             "halted": True,
             "killed_runs": killed_runs,
             "revoked_external_leases": revoked_leases,
+            "revoked_pod_keys": revoked_pod_keys,
             "elapsed_ms": elapsed_ms,
         }
 

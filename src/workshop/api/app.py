@@ -28,6 +28,7 @@ from workshop.federation import (
 from workshop.giveaway import GiveawayService
 from workshop.harness import PiRpcWorkerAdapter, SecretLeakError, SkillCrystallizer, SoulRegistry
 from workshop.hitl import AutonomyGraduationService, HITLControlService, LockboxAutonomyError
+from workshop.identity import GitHubAppAuthClient, HITLNotifier, VirtualKeyManager
 from workshop.lanes import BountyCandidate, BountyLane, DigitalProductLane, ForagerLane, fetch_live_github_bounties
 from workshop.policy import NiceListPolicyEngine
 from workshop.runtime import ElfRunner, FreeLLMMultiProviderAdapter, ModelRouter
@@ -107,6 +108,13 @@ class VerifyChainRequest(BaseModel):
     expected_public_key_b64: str | None = None
 
 
+class MintPodKeyRequest(BaseModel):
+    pod_id: str
+    tier: int = Field(ge=0, le=3, default=0)
+    rpm_limit: int = Field(gt=0, default=20)
+    daily_token_cap: int = Field(gt=0, default=20_000)
+
+
 class WorkshopApp:
     """Dependency container holding all Workshop services for API or direct Python usage."""
 
@@ -131,7 +139,16 @@ class WorkshopApp:
         self.runner = ElfRunner(self.db, self.ledger, self.policy, self.router, self.config.tiers)
         self.santa = SantaDirector(self.db, self.ledger, self.vault, self.config.fitness_weights)
         self.autonomy = AutonomyGraduationService(self.db, self.config.graduation_rule)
-        self.hitl = HITLControlService(self.db, self.runner, self.vault, self.autonomy)
+        self.virtual_keys = VirtualKeyManager(self.db)
+        self.notifier = HITLNotifier()
+        self.hitl = HITLControlService(
+            self.db,
+            self.runner,
+            self.vault,
+            self.autonomy,
+            virtual_keys=self.virtual_keys,
+            notifier=self.notifier,
+        )
         self.bounties = BountyLane(self.runner)
         self.products = DigitalProductLane(self.runner)
         self.forager = ForagerLane(self.runner, self.vault)
@@ -206,7 +223,53 @@ def create_app(workshop: WorkshopApp | None = None) -> FastAPI:
                 "public_key_b64": ws.node_identity.public_key_b64,
                 "rollup": ws.federation.compute_global_rollup(),
             },
+            "identity_status": {
+                "virtual_keys": ws.virtual_keys.list_keys(),
+                "github_apps": GitHubAppAuthClient.discover_from_env(),
+                "webhooks": ws.notifier.status(),
+            },
         }
+
+    @app.get("/api/identity/status")
+    def identity_status() -> dict[str, Any]:
+        return {
+            "virtual_keys": ws.virtual_keys.list_keys(),
+            "github_apps": GitHubAppAuthClient.discover_from_env(),
+            "webhooks": ws.notifier.status(),
+        }
+
+    @app.post("/api/identity/keys/mint")
+    def mint_pod_key(req: MintPodKeyRequest) -> dict[str, Any]:
+        return ws.virtual_keys.mint_key(
+            pod_id=req.pod_id,
+            tier=TierLevel(req.tier),
+            rpm_limit=req.rpm_limit,
+            daily_token_cap=req.daily_token_cap,
+            issued_by="hitl",
+        )
+
+    @app.post("/api/identity/keys/{key_id}/revoke")
+    def revoke_pod_key(key_id: str) -> dict[str, Any]:
+        ok = ws.virtual_keys.revoke_key(key_id, reason="hitl_dashboard_revoke", revoked_by="hitl")
+        if not ok:
+            raise HTTPException(status_code=404, detail=f"Active key '{key_id}' not found")
+        return {"revoked": True, "key_id": key_id}
+
+    @app.post("/api/identity/keys/{key_id}/rotate")
+    def rotate_pod_key(key_id: str) -> dict[str, Any]:
+        try:
+            return ws.virtual_keys.rotate_key(key_id, rotated_by="hitl")
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+
+    @app.post("/api/identity/webhooks/test")
+    def test_webhooks() -> dict[str, Any]:
+        results = ws.notifier.notify(
+            "TEST",
+            "Santa Claws HITL Webhook Connectivity Check",
+            {"node_id": ws.node_identity.node_id, "status": "ok"},
+        )
+        return {"dispatched": results}
 
     @app.get("/api/federation/status")
     def federation_status() -> dict[str, Any]:
