@@ -146,6 +146,14 @@
     </div>
   </section>
 
+  <section class="card" style="margin-bottom:20px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
+      <h2 style="margin:0">Stage-1 Federation — Ed25519 Hash-Chained Merkle Ledger</h2>
+      <button class="btn-green" onclick="syncFederation()">Export &amp; Sign Merkle Snapshot</button>
+    </div>
+    <div id="federationBox" class="sub">Loading node cryptographic identity and global rollup...</div>
+  </section>
+
   <section class="two-col">
     <div class="card">
       <h2>Autonomy Graduation Matrix</h2>
@@ -180,6 +188,17 @@
       document.getElementById('opsVal').textContent = fmt(d.balances.ops_buffer_cents);
       document.getElementById('driftVal').textContent = `${d.balances.conservation_drift_cents}c drift`;
       document.getElementById('cycleVal').textContent = `Evolution Cycle #${d.cycle_number}`;
+
+      // Federation Merkle Ledger
+      if (d.federation_status) {
+        const fs = d.federation_status;
+        const r = fs.rollup || {};
+        const nodesHtml = (r.verified_nodes || []).map(n =>
+          `<div>• <strong>${n.node_id}</strong> — ${n.event_count} signed events · head <code>${n.merkle_head_hash.slice(0,14)}…</code> · Locked: ${fmt(n.lockbox_allocated_cents)} · Skills: ${n.skills_published}</div>`
+        ).join('') || '<div>No snapshots exported yet — click "Export &amp; Sign Merkle Snapshot" to sign this node\'s ledger.</div>';
+        document.getElementById('federationBox').innerHTML =
+          `<div style="margin-bottom:6px">Node ID: <strong>${fs.node_id}</strong> · Ed25519 PubKey: <code>${fs.public_key_b64.slice(0,22)}…</code> · Verified Nodes: <strong>${r.verified_node_count || 0}</strong> · Quarantined: <strong>${r.quarantined_node_count || 0}</strong> · Global Locked Pot: <strong style="color:var(--green)">${fmt(r.global_lockbox_allocated_cents)}</strong></div>` + nodesHtml;
+      }
 
       // Santa Claws Harness (SOULs, Skills, Pi Worker)
       if (d.harness_status) {
@@ -266,6 +285,11 @@
       document.getElementById('memoryBox').innerHTML = d.workshop_memory.slice(0, 6).map(m =>
         `<div>• [${m.category}] ${m.lesson}</div>`
       ).join('') || 'No lessons recorded yet.';
+    }
+
+    async function syncFederation() {
+      await fetch('/api/federation/sync', {method:'POST'});
+      refresh();
     }
 
     async function scanBounties() {

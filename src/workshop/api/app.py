@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +19,12 @@ from workshop.config import (
     WorkshopConfig,
 )
 from workshop.db.database import Database
+from workshop.federation import (
+    FederatedMerkleLog,
+    FederationAggregator,
+    load_or_create_identity,
+    verify_chain_events,
+)
 from workshop.giveaway import GiveawayService
 from workshop.harness import PiRpcWorkerAdapter, SecretLeakError, SkillCrystallizer, SoulRegistry
 from workshop.hitl import AutonomyGraduationService, HITLControlService, LockboxAutonomyError
@@ -95,6 +102,11 @@ class CrystallizeSkillRequest(BaseModel):
     min_tier: int = Field(ge=0, le=3, default=0)
 
 
+class VerifyChainRequest(BaseModel):
+    events: list[dict[str, Any]]
+    expected_public_key_b64: str | None = None
+
+
 class WorkshopApp:
     """Dependency container holding all Workshop services for API or direct Python usage."""
 
@@ -103,9 +115,13 @@ class WorkshopApp:
         config: WorkshopConfig | None = None,
         pods_dir: str | Path | None = None,
         skills_dir: str | Path | None = None,
+        identity_dir: str | Path | None = None,
+        snapshots_dir: str | Path | None = None,
+        node_id: str | None = None,
     ) -> None:
         self.config = config or WorkshopConfig(db_path=":memory:")
         repo_root = Path(__file__).resolve().parents[3]
+        data_root = Path(os.getenv("WORKSHOP_DATA_DIR", str(repo_root)))
         self.db = Database(self.config.db_path)
         self.ledger = LedgerService(self.db, self.config.splits)
         self.vault = ResourceVaultService(self.db, self.config.tiers)
@@ -129,6 +145,10 @@ class WorkshopApp:
             self.santa.attribution,
         )
         self.pi_worker = PiRpcWorkerAdapter(self.policy, fallback_model=self.free_router)
+        resolved_node = node_id or os.getenv("WORKSHOP_NODE_ID", "santa-node-local")
+        self.node_identity = load_or_create_identity(identity_dir or (data_root / "identity"), node_id=resolved_node)
+        self.merkle_log = FederatedMerkleLog(self.node_identity, snapshots_dir or (data_root / "snapshots"))
+        self.federation = FederationAggregator(self.merkle_log.snapshots_dir)
 
 
 def create_app(workshop: WorkshopApp | None = None) -> FastAPI:
@@ -181,7 +201,33 @@ def create_app(workshop: WorkshopApp | None = None) -> FastAPI:
                 "skills": ws.skills.list_skill_index(),
                 "pi_worker": ws.pi_worker.status(),
             },
+            "federation_status": {
+                "node_id": ws.node_identity.node_id,
+                "public_key_b64": ws.node_identity.public_key_b64,
+                "rollup": ws.federation.compute_global_rollup(),
+            },
         }
+
+    @app.get("/api/federation/status")
+    def federation_status() -> dict[str, Any]:
+        return {
+            "node_id": ws.node_identity.node_id,
+            "public_key_b64": ws.node_identity.public_key_b64,
+            "rollup": ws.federation.compute_global_rollup(),
+        }
+
+    @app.post("/api/federation/sync")
+    def federation_sync() -> dict[str, Any]:
+        sync_res = ws.merkle_log.sync_from_db(ws.db)
+        return {
+            "sync": sync_res,
+            "rollup": ws.federation.compute_global_rollup(),
+        }
+
+    @app.post("/api/federation/verify")
+    def federation_verify(req: VerifyChainRequest) -> dict[str, Any]:
+        report = verify_chain_events(req.events, expected_public_key_b64=req.expected_public_key_b64)
+        return report.model_dump()
 
     @app.get("/api/harness/overview")
     def harness_overview() -> dict[str, Any]:
