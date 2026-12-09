@@ -19,6 +19,7 @@ from workshop.config import (
 )
 from workshop.db.database import Database
 from workshop.giveaway import GiveawayService
+from workshop.harness import PiRpcWorkerAdapter, SecretLeakError, SkillCrystallizer, SoulRegistry
 from workshop.hitl import AutonomyGraduationService, HITLControlService, LockboxAutonomyError
 from workshop.lanes import BountyCandidate, BountyLane, DigitalProductLane, ForagerLane, fetch_live_github_bounties
 from workshop.policy import NiceListPolicyEngine
@@ -83,11 +84,28 @@ class DisburseRequest(BaseModel):
     status: str = "SETTLED"
 
 
+class CrystallizeSkillRequest(BaseModel):
+    name: str
+    description: str
+    lane: str = "bounties"
+    procedure_steps: list[str]
+    verification: str
+    author_elf_id: str = "seed_santa"
+    author_tier: int = Field(ge=0, le=3, default=1)
+    min_tier: int = Field(ge=0, le=3, default=0)
+
+
 class WorkshopApp:
     """Dependency container holding all Workshop services for API or direct Python usage."""
 
-    def __init__(self, config: WorkshopConfig | None = None) -> None:
+    def __init__(
+        self,
+        config: WorkshopConfig | None = None,
+        pods_dir: str | Path | None = None,
+        skills_dir: str | Path | None = None,
+    ) -> None:
         self.config = config or WorkshopConfig(db_path=":memory:")
+        repo_root = Path(__file__).resolve().parents[3]
         self.db = Database(self.config.db_path)
         self.ledger = LedgerService(self.db, self.config.splits)
         self.vault = ResourceVaultService(self.db, self.config.tiers)
@@ -102,6 +120,15 @@ class WorkshopApp:
         self.products = DigitalProductLane(self.runner)
         self.forager = ForagerLane(self.runner, self.vault)
         self.giveaway = GiveawayService(self.db, self.ledger)
+        self.souls = SoulRegistry(pods_dir or (repo_root / "pods"))
+        self.skills = SkillCrystallizer(
+            skills_dir or (repo_root / "skills"),
+            self.db,
+            self.policy,
+            self.vault,
+            self.santa.attribution,
+        )
+        self.pi_worker = PiRpcWorkerAdapter(self.policy, fallback_model=self.free_router)
 
 
 def create_app(workshop: WorkshopApp | None = None) -> FastAPI:
@@ -149,7 +176,45 @@ def create_app(workshop: WorkshopApp | None = None) -> FastAPI:
             "workshop_memory": memory,
             "giveaway_recipients": recipients,
             "router_status": ws.free_router.get_status(),
+            "harness_status": {
+                "souls": [s.model_dump(exclude={"body"}) for s in ws.souls.load_all().values()],
+                "skills": ws.skills.list_skill_index(),
+                "pi_worker": ws.pi_worker.status(),
+            },
         }
+
+    @app.get("/api/harness/overview")
+    def harness_overview() -> dict[str, Any]:
+        return {
+            "souls": [s.model_dump() for s in ws.souls.load_all().values()],
+            "skills": ws.skills.list_skill_index(),
+            "pi_worker": ws.pi_worker.status(),
+        }
+
+    @app.post("/api/harness/skills/crystallize")
+    def crystallize_skill(req: CrystallizeSkillRequest) -> dict[str, Any]:
+        try:
+            doc = ws.skills.crystallize_win(
+                name=req.name,
+                description=req.description,
+                lane=req.lane,
+                procedure_steps=req.procedure_steps,
+                verification=req.verification,
+                author_elf_id=req.author_elf_id,
+                author_tier=TierLevel(req.author_tier),
+                min_tier=req.min_tier,
+            )
+            return doc.model_dump()
+        except (SecretLeakError, PermissionError) as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+
+    @app.get("/api/harness/skills/{skill_name}")
+    def load_skill(skill_name: str, consumer_elf_id: str | None = None) -> dict[str, Any]:
+        try:
+            doc = ws.skills.load_skill(skill_name, consumer_elf_id=consumer_elf_id)
+            return doc.model_dump()
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
 
     @app.get("/api/router/status")
     def router_status() -> dict[str, Any]:

@@ -136,6 +136,18 @@
 
   <section class="two-col">
     <div class="card">
+      <h2>Santa Claws Pod SOULs (OpenClaw Pattern)</h2>
+      <div id="soulsBox" class="sub">Loading Pod SOUL charters...</div>
+    </div>
+    <div class="card">
+      <h2>Crystallized Skills (Hermes) &amp; Pi Worker</h2>
+      <div id="piWorkerBox" class="sub" style="margin-bottom:8px"></div>
+      <div id="skillsBox" class="sub">Loading SKILL.md catalog...</div>
+    </div>
+  </section>
+
+  <section class="two-col">
+    <div class="card">
       <h2>Autonomy Graduation Matrix</h2>
       <table>
         <thead><tr><th>Tier</th><th>Action</th><th>Mode</th><th>Streak</th><th>Violations</th><th>Action</th></tr></thead>
@@ -168,6 +180,20 @@
       document.getElementById('opsVal').textContent = fmt(d.balances.ops_buffer_cents);
       document.getElementById('driftVal').textContent = `${d.balances.conservation_drift_cents}c drift`;
       document.getElementById('cycleVal').textContent = `Evolution Cycle #${d.cycle_number}`;
+
+      // Santa Claws Harness (SOULs, Skills, Pi Worker)
+      if (d.harness_status) {
+        const hs = d.harness_status;
+        document.getElementById('soulsBox').innerHTML = (hs.souls || []).map(s =>
+          `<div style="margin-bottom:6px"><strong>${s.name}</strong> (<code>${s.pod_id}</code> · Tiers ${s.min_tier}-${s.max_tier} · ${s.estimated_tokens} tok) — tools: [${s.allowed_tools.join(', ')}]</div>`
+        ).join('') || 'No SOUL.md charters found.';
+        const pw = hs.pi_worker || {};
+        document.getElementById('piWorkerBox').innerHTML =
+          `Pi Worker Mode: <strong>${pw.active_mode || 'python_minimal_fallback'}</strong> · Tier 0: [read] · Tier 1+: [read, write, edit, bash]`;
+        document.getElementById('skillsBox').innerHTML = (hs.skills || []).map(sk =>
+          `<div style="margin-bottom:6px">• <strong>${sk.name}</strong> v${sk.version} [${sk.lane}, T${sk.min_tier}+] — ${sk.description}</div>`
+        ).join('') || 'No crystallized skills yet.';
+      }
 
       // Free-LLM Router
       const rs = d.router_status;
