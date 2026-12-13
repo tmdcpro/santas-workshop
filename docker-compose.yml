@@ -16,12 +16,71 @@ services:
       - ./skills:/app/skills
     restart: unless-stopped
 
-  # Optional: pair with an external free-LLM gateway (e.g. tashfeenahmed/freellmapi)
-  # and set FREELM_GATEWAY_URL=http://freellmapi:4000/v1 in .env
-  # freellmapi:
-  #   image: ghcr.io/tashfeenahmed/freellmapi:latest
-  #   ports:
-  #     - "4000:4000"
+  # Optional Profile: Self-Hosted Nango (Auth + API Proxy — $0 Self-Hosted Edition)
+  # Run with: docker compose --profile nango up -d
+  nango-db:
+    image: postgres:16-alpine
+    profiles: ["nango"]
+    environment:
+      - POSTGRES_USER=nango
+      - POSTGRES_PASSWORD=${NANGO_DB_PASSWORD:-nango_change_me}
+      - POSTGRES_DB=nango
+    volumes:
+      - nango_pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  nango-server:
+    image: nangohq/nango-server:hosted
+    profiles: ["nango"]
+    depends_on:
+      - nango-db
+    ports:
+      - "3003:3003"
+    environment:
+      - NANGO_DB_USER=nango
+      - NANGO_DB_PASSWORD=${NANGO_DB_PASSWORD:-nango_change_me}
+      - NANGO_DB_HOST=nango-db
+      - NANGO_DB_PORT=5432
+      - NANGO_DB_NAME=nango
+      - NANGO_ENCRYPTION_KEY=${NANGO_ENCRYPTION_KEY:-replace_with_32_byte_base64_key}
+      - NANGO_SERVER_URL=${NANGO_BASE_URL:-http://localhost:3003}
+    restart: unless-stopped
+
+  # Optional Profile: Self-Hosted Infisical Core (MIT Secrets & Agent Vault)
+  # Run with: docker compose --profile infisical up -d
+  infisical-db:
+    image: postgres:16-alpine
+    profiles: ["infisical"]
+    environment:
+      - POSTGRES_USER=infisical
+      - POSTGRES_PASSWORD=${INFISICAL_DB_PASSWORD:-infisical_change_me}
+      - POSTGRES_DB=infisical
+    volumes:
+      - infisical_pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  infisical-redis:
+    image: redis:7-alpine
+    profiles: ["infisical"]
+    restart: unless-stopped
+
+  infisical:
+    image: infisical/infisical:latest
+    profiles: ["infisical"]
+    depends_on:
+      - infisical-db
+      - infisical-redis
+    ports:
+      - "8080:8080"
+    environment:
+      - ENCRYPTION_KEY=${INFISICAL_ENCRYPTION_KEY:-replace_with_32_hex_chars_key}
+      - AUTH_SECRET=${INFISICAL_AUTH_SECRET:-replace_with_32_byte_base64_secret}
+      - DB_CONNECTION_URI=postgres://infisical:${INFISICAL_DB_PASSWORD:-infisical_change_me}@infisical-db:5432/infisical
+      - REDIS_URL=redis://infisical-redis:6379
+      - SITE_URL=${INFISICAL_BASE_URL:-http://localhost:8080}
+    restart: unless-stopped
 
 volumes:
   workshop_data:
+  nango_pgdata:
+  infisical_pgdata:

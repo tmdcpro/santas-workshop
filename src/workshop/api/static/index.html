@@ -215,8 +215,11 @@
         const ids = d.identity_status;
         const ghCfg = (ids.github_apps || []).filter(g => g.configured).length;
         const whCfg = (ids.webhooks && ids.webhooks.configured_channels || []).length;
-        document.getElementById('identityMeta').textContent =
-          `GitHub Apps configured: ${ghCfg}/${(ids.github_apps || []).length} · HITL Webhooks (Discord/Telegram): ${whCfg} active · Virtual Keys stored as SHA-256 hashes only`;
+        const nangoState = (ids.nango && ids.nango.configured) ? 'ACTIVE' : 'READY (NANGO_SECRET_KEY)';
+        const amState = (ids.agentmail && ids.agentmail.configured) ? 'ACTIVE' : 'READY (AGENTMAIL_API_KEY)';
+        const infState = (ids.infisical && ids.infisical.configured) ? 'ACTIVE' : 'READY (INFISICAL_CLIENT_ID)';
+        document.getElementById('identityMeta').innerHTML =
+          `Nango OAuth Proxy: <strong>${nangoState}</strong> · AgentMail Inboxes: <strong>${amState}</strong> · Infisical Vault: <strong>${infState}</strong> · GitHub Apps: ${ghCfg}/${(ids.github_apps || []).length} · Webhooks: ${whCfg}`;
         document.getElementById('virtualKeysBody').innerHTML = (ids.virtual_keys || []).map(k => `
           <tr>
             <td><code>${k.key_prefix}…</code></td>

@@ -28,7 +28,14 @@ from workshop.federation import (
 from workshop.giveaway import GiveawayService
 from workshop.harness import PiRpcWorkerAdapter, SecretLeakError, SkillCrystallizer, SoulRegistry
 from workshop.hitl import AutonomyGraduationService, HITLControlService, LockboxAutonomyError
-from workshop.identity import GitHubAppAuthClient, HITLNotifier, VirtualKeyManager
+from workshop.identity import (
+    AgentMailPodClient,
+    GitHubAppAuthClient,
+    HITLNotifier,
+    InfisicalVaultClient,
+    NangoBrokerClient,
+    VirtualKeyManager,
+)
 from workshop.lanes import BountyCandidate, BountyLane, DigitalProductLane, ForagerLane, fetch_live_github_bounties
 from workshop.policy import NiceListPolicyEngine
 from workshop.runtime import ElfRunner, FreeLLMMultiProviderAdapter, ModelRouter
@@ -141,6 +148,9 @@ class WorkshopApp:
         self.autonomy = AutonomyGraduationService(self.db, self.config.graduation_rule)
         self.virtual_keys = VirtualKeyManager(self.db)
         self.notifier = HITLNotifier()
+        self.nango = NangoBrokerClient(self.db, self.policy)
+        self.agentmail = AgentMailPodClient(self.db, self.policy)
+        self.infisical = InfisicalVaultClient()
         self.hitl = HITLControlService(
             self.db,
             self.runner,
@@ -227,6 +237,9 @@ def create_app(workshop: WorkshopApp | None = None) -> FastAPI:
                 "virtual_keys": ws.virtual_keys.list_keys(),
                 "github_apps": GitHubAppAuthClient.discover_from_env(),
                 "webhooks": ws.notifier.status(),
+                "nango": ws.nango.status(),
+                "agentmail": ws.agentmail.status(),
+                "infisical": ws.infisical.status(),
             },
         }
 
@@ -236,7 +249,21 @@ def create_app(workshop: WorkshopApp | None = None) -> FastAPI:
             "virtual_keys": ws.virtual_keys.list_keys(),
             "github_apps": GitHubAppAuthClient.discover_from_env(),
             "webhooks": ws.notifier.status(),
+            "nango": ws.nango.status(),
+            "agentmail": ws.agentmail.status(),
+            "infisical": ws.infisical.status(),
         }
+
+    @app.post("/api/identity/agentmail/webhook")
+    def agentmail_inbound_webhook(payload: dict[str, Any]) -> dict[str, Any]:
+        event = ws.agentmail.parse_inbound_webhook(payload)
+        ws.db.log_audit(
+            actor_id=event["inbox_id"] or "agentmail",
+            event_type="AGENTMAIL_INBOUND_RECEIVED",
+            severity="INFO",
+            details=event,
+        )
+        return {"accepted": True, "event": event}
 
     @app.post("/api/identity/keys/mint")
     def mint_pod_key(req: MintPodKeyRequest) -> dict[str, Any]:

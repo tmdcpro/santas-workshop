@@ -10,13 +10,13 @@
 
 ---
 
-## Step 1: Secret Vault & Break-Glass Setup (Admin Root)
-1. Create a dedicated organization vault in a password/secrets manager (**Bitwarden Organizations**, **1Password Teams**, or self-hosted **Infisical**).
-2. Create three separated collections inside the vault:
-   * `00-BreakGlass-Admin` (Registrar, DNS, GitHub Org Owner recovery codes, Stripe/Charity treasury, TOTP 2FA seeds — **HITL only**).
-   * `01-Santa-Director` (GitHub App private key for `santa-director[bot]`, master AI gateway admin key, signing key for hash-chained ledger).
-   * `02-Elf-Pods` (Per-pod scoped virtual API keys, per-pod GitHub App keys, per-pod inbound email webhooks).
-3. Store encrypted repo-level non-secret templates using `SOPS` + `age` (never commit plaintext `.env` files).
+## Step 1: Secret Vault & Break-Glass Setup (Infisical + Bitwarden/1Password)
+1. **Human Break-Glass Root Vault:** Create an organization vault in **Bitwarden Organizations** or **1Password Teams** for registrar logins, GitHub Org Owner recovery codes, Stripe/Charity treasury, and TOTP 2FA seeds (**HITL only**).
+2. **Runtime Agent Secrets Vault (Infisical MIT Self-Hosted):**
+   * Spin up the included self-hosted Infisical sidecar: `docker compose --profile infisical up -d` (or use Infisical Cloud's free 5-identity tier).
+   * Create Machine Identities (`Universal Auth`) for `santa-director`, `bounties-pod`, and `products-pod` and populate `INFISICAL_BASE_URL`, `INFISICAL_CLIENT_ID`, `INFISICAL_CLIENT_SECRET`, and `INFISICAL_PROJECT_ID` in `.env`.
+   * Secrets are injected at the network boundary via `InfisicalVaultClient.inject_and_call()` so raw API keys never enter an Elf's LLM context.
+3. Store encrypted repo-level non-secret templates using `SOPS` + `age` (never commit plaintext `.env` files or `*.pem` keys).
 
 ---
 
@@ -24,39 +24,33 @@
 1. **Create a GitHub Organization** (e.g., `santa-claws-workshop`) under your existing GitHub account (you start as sole **Org Owner** with full admin control).
 2. **Transfer or create the Workshop repository** inside the Org (`santa-claws-workshop/santas-workshop`) and enable branch protection on `main` (require PR + passing CI evals).
 3. **Create Independent GitHub Apps** (Org Settings → Developer Settings → GitHub Apps → New GitHub App) for each Pod:
-   * **`santa-director`**
-     * Permissions: `Contents: Read`, `Issues: Read/Write`, `Pull Requests: Read`, `Metadata: Read`.
-     * Purpose: Audits PRs, updates ledger snapshots, manages skill registry metadata.
-   * **`elf-bounties-pod`**
-     * Permissions: `Contents: Read/Write` (feature branches only), `Pull Requests: Read/Write`, `Checks: Read`.
-     * Purpose: Opens transparent, AI-disclosed draft PRs for HITL review.
-   * **`elf-products-pod`**
-     * Permissions: `Contents: Read/Write` (product repos only), `Pages: Write` (after HITL approval).
-     * Purpose: Builds & stages seasonal micro-products.
+   * **`santa-director`** — `Contents: Read`, `Issues: Read/Write`, `Pull Requests: Read`, `Metadata: Read`.
+   * **`elf-bounties-pod`** — `Contents: Read/Write` (feature branches only), `Pull Requests: Read/Write`, `Checks: Read`.
+   * **`elf-products-pod`** — `Contents: Read/Write` (product repos only), `Pages: Write` (after HITL approval).
 4. **Install each App** only on the exact repositories its Tier/Pod is permitted to touch.
-5. Save each App's `APP_ID`, `INSTALLATION_ID`, and `.pem` private key into the corresponding Secret Vault collection (`01-Santa-Director` or `02-Elf-Pods`).
-6. Configure each Pod's `git` identity to its own GitHub App bot identity (`<app-slug>[bot]@users.noreply.github.com`) so every commit and PR is transparently attributed to that Pod.
+5. Store each App's `.pem` private key in Infisical / local `/data/identity/*.pem` (gitignored) and configure `GITHUB_APP_*` env vars so `GitHubAppAuthClient` mints short-lived RS256 JWTs and repo-scoped installation tokens.
 
 ---
 
-## Step 3: Domain-Based Pod Email Identities
-1. Register a single dedicated project domain (e.g., `santaclaws.org`) under your admin account (or dedicated org account).
-2. Enable **Cloudflare Email Routing** (free) with SPF, DKIM, and DMARC records.
-3. Provision independent per-Pod addresses:
-   * `santa@santaclaws.org` — Director & governance notifications
-   * `bounties-pod@santaclaws.org` — Bounty/GitHub notifications
-   * `products-pod@santaclaws.org` — Storefront/support notifications
-   * `treasury@santaclaws.org` — Payment processor & charity receipts (routed strictly to HITL)
-4. Route inbound Pod mail to either a webhook worker (e.g., Cloudflare Email Worker → Control Tower inbox) or dedicated IMAP mailbox; route outbound transactional mail (if ever approved by HITL) through a scoped **Resend / Postmark** API key with strict daily rate caps (never mass cold outreach).
+## Step 3: Dedicated Pod Email Identities (AgentMail Free Tier → Custom Domain)
+1. **Fast Start ($0 — AgentMail Free Tier: 3 inboxes, 3,000 emails/mo, MCP included):**
+   * Create one AgentMail account (`agentmail.to`), save `AGENTMAIL_API_KEY` into Infisical / `.env`.
+   * Provision 3 isolated two-way Pod inboxes via `AgentMailPodClient.provision_pod_inbox()`: `santaclaws-santa`, `santaclaws-bounties-pod`, and `santaclaws-products-pod`.
+   * Point AgentMail's `message.received` webhook at `/api/identity/agentmail/webhook`.
+   * Outbound sending is automatically locked for Tier 0, screened by `NiceListPolicyEngine`, and rate-capped per inbox per day.
+2. **Production Domain Upgrade (Transferable Ownership):**
+   * Register a dedicated project domain (e.g., `santaclaws.org`) with **Cloudflare Email Routing** (SPF/DKIM/DMARC) or bind the custom domain to AgentMail so `santa@`, `bounties-pod@`, `products-pod@`, and `treasury@` (HITL-only) transfer cleanly at handoff.
 
 ---
 
-## Step 4: AI Provider & Free-LLM Gateway Virtual Keys
-1. Register **one legitimate account per standing free-tier provider** (Google AI Studio, Groq, OpenRouter, NVIDIA NIM, Cloudflare Workers AI, Mistral) under `santa@santaclaws.org` or your admin email; store credentials & 2FA recovery codes in `00-BreakGlass-Admin`.
-2. Deploy either:
-   * Built-in `FreeLLMMultiProviderAdapter` inside Santa's Workshop, **or**
-   * Self-hosted **`tashfeenahmed/freellmapi`** / **`0xzr/freellmpool`** / **LiteLLM** behind `FREELM_GATEWAY_URL`.
-3. Issue **separate virtual/scoped API tokens per Pod** with hard RPM/RPD caps so a misbehaving Tier 0–1 Pod can be revoked in 1 click without touching any other Pod.
+## Step 4: Nango OAuth Proxy & Free-LLM Gateway Virtual Keys
+1. **OAuth & Third-Party API Broker (Nango Self-Hosted Auth + Proxy):**
+   * Launch the included self-hosted Nango stack: `docker compose --profile nango up -d` (set `NANGO_ENCRYPTION_KEY`, `NANGO_BASE_URL`, `NANGO_SECRET_KEY`).
+   * Connect external OAuth apps (GitHub, Gumroad, Stripe, Notion, Cloudflare, Discord) via Nango Connect sessions — OAuth tokens remain AES-256-GCM encrypted inside Nango's Postgres and are attached only at Nango's `/proxy/` boundary.
+   * `NangoBrokerClient` enforces per-Pod provider allowlists and HTTP method boundaries (Tier 0 `forager-pod` is hard-locked to `GET` only) and halts immediately on `emergency_halt`.
+2. **AI Providers & Per-Pod Virtual Keys:**
+   * Register one legitimate account per standing free-tier provider (Google AI Studio, Groq, OpenRouter, NVIDIA NIM, Cloudflare Workers AI, Mistral) behind `FreeLLMMultiProviderAdapter` (or `freellmapi`/`freellmpool` via `FREELM_GATEWAY_URL`).
+   * Mint revocable SHA-256-hashed per-Pod virtual keys via `/api/identity/keys/mint` with hard RPM & daily token caps (auto-revoked by the global kill switch).
 
 ---
 
