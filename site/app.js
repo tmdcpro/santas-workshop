@@ -39,7 +39,6 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
-/* URL-safe UTF-8 base64 encoding for zero-server private reveal links */
 function encodeRevealPayload(obj) {
   const json = JSON.stringify(obj);
   const bytes = new TextEncoder().encode(json);
@@ -56,10 +55,9 @@ function decodeRevealPayload(token) {
   return JSON.parse(new TextDecoder().decode(bytes));
 }
 
-/* Guaranteed Backtracking Derangement Solver with Exclusion Constraints */
 function solveSecretSanta(participants, exclusions) {
   if (participants.length < 3) {
-    return { ok: false, error: "Add at least 3 participants so no one knows who drew them." };
+    return { ok: false, error: "Add at least 3 guests first so no one can deduce who drew them." };
   }
   const blocked = new Set();
   for (const ex of exclusions) {
@@ -70,7 +68,6 @@ function solveSecretSanta(participants, exclusions) {
   const ids = participants.map((p) => p.id);
   const byId = Object.fromEntries(participants.map((p) => [p.id, p]));
 
-  // Shuffle receivers for randomness before backtracking
   const pool = [...ids];
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -99,7 +96,7 @@ function solveSecretSanta(participants, exclusions) {
   if (!backtrack(0)) {
     return {
       ok: false,
-      error: "No valid match exists with the current exclusion rules. Try removing one exclusion pair.",
+      error: "No valid match exists with those exclusion rules. Try removing one exclusion pair.",
     };
   }
 
@@ -124,27 +121,79 @@ function solveSecretSanta(participants, exclusions) {
   return { ok: true, matches };
 }
 
-/* Tab Switching */
+/* Tab & Guided Navigation */
+window.switchTab = function (target, scrollToTabs = false) {
+  document.querySelectorAll(".tab-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.tab === target);
+  });
+  document.querySelectorAll(".tab-panel").forEach((p) => {
+    p.classList.toggle("active", p.id === `panel-${target}`);
+  });
+  if (scrollToTabs) {
+    const bar = document.getElementById("toolTabs");
+    if (bar) bar.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+};
+
 function initTabs() {
-  const buttons = document.querySelectorAll(".tab-btn");
-  buttons.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const target = btn.dataset.tab;
-      buttons.forEach((b) => b.classList.toggle("active", b === btn));
-      document.querySelectorAll(".tab-panel").forEach((p) => {
-        p.classList.toggle("active", p.id === `panel-${target}`);
-      });
-    });
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => window.switchTab(btn.dataset.tab));
   });
 }
 
-/* Countdown to Christmas 2026 */
+window.startSecretSanta = function () {
+  window.switchTab("draw", true);
+  setTimeout(() => {
+    const input = document.getElementById("pName");
+    if (input) input.focus();
+  }, 220);
+};
+
+window.tryInstantDemo = function () {
+  window.switchTab("draw");
+  window.loadSampleParty();
+  window.runDraw();
+  const step2 = document.getElementById("step2Card");
+  if (step2) step2.scrollIntoView({ behavior: "smooth", block: "start" });
+};
+
 function updateCountdown() {
   const target = new Date((window.SANTA_CLAWS_CONFIG && window.SANTA_CLAWS_CONFIG.targetDateIso) || "2026-12-25T00:00:00Z");
   const now = new Date();
   const diffDays = Math.max(0, Math.ceil((target - now) / (1000 * 60 * 60 * 24)));
   const el = document.getElementById("daysToXmas");
   if (el) el.textContent = diffDays === 0 ? "Christmas Day!" : `${diffDays} days`;
+}
+
+/* Guided Progress Indicators */
+function updateProgressBadges() {
+  const count = state.participants.length;
+  const tag = document.getElementById("guestProgressTag");
+  const s1 = document.getElementById("step1Badge");
+  const s2 = document.getElementById("step2Badge");
+  const drawBtn = document.getElementById("runDrawBtn");
+
+  if (count >= 3) {
+    tag.textContent = `Ready! ${count} guests added`;
+    tag.className = "status-tag";
+    s1.classList.add("done");
+    s1.textContent = "✓";
+    drawBtn.disabled = false;
+  } else {
+    tag.textContent = `${count} of 3 minimum guests`;
+    tag.className = "status-tag warn";
+    s1.classList.remove("done");
+    s1.textContent = "1";
+    drawBtn.disabled = false;
+  }
+
+  if (state.matches.length > 0) {
+    s2.classList.add("done");
+    s2.textContent = "✓";
+  } else {
+    s2.classList.remove("done");
+    s2.textContent = "2";
+  }
 }
 
 /* Render Secret Santa UI */
@@ -154,7 +203,7 @@ function renderParticipants() {
   const selB = document.getElementById("exB");
 
   if (!state.participants.length) {
-    list.innerHTML = `<li class="muted">No participants yet — add at least 3 names or load a sample party.</li>`;
+    list.innerHTML = `<li class="muted">No guests yet — type a name above or click <strong>Fill 5 Sample Guests</strong> to test immediately.</li>`;
   } else {
     list.innerHTML = state.participants
       .map(
@@ -171,16 +220,21 @@ function renderParticipants() {
   }
 
   const opts = state.participants.map((p) => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("");
-  selA.innerHTML = opts || `<option value="">Add names first</option>`;
-  selB.innerHTML = opts || `<option value="">Add names first</option>`;
+  selA.innerHTML = opts || `<option value="">Add guests first</option>`;
+  selB.innerHTML = opts || `<option value="">Add guests first</option>`;
   if (state.participants.length > 1) selB.selectedIndex = 1;
 
   renderExclusions();
   renderMatches();
+  updateProgressBadges();
 }
 
 function renderExclusions() {
   const list = document.getElementById("exclusionsList");
+  const countLabel = document.getElementById("exclusionCountLabel");
+  if (countLabel) {
+    countLabel.textContent = `${state.exclusions.length} rule${state.exclusions.length === 1 ? "" : "s"}`;
+  }
   const byId = Object.fromEntries(state.participants.map((p) => [p.id, p.name]));
   if (!state.exclusions.length) {
     list.innerHTML = `<li class="muted">No exclusion pairs set.</li>`;
@@ -200,7 +254,7 @@ function renderExclusions() {
 function renderMatches() {
   const box = document.getElementById("matchesBox");
   if (!state.matches.length) {
-    box.innerHTML = `<p class="muted">Click <strong>Run Secret Santa Draw</strong> to generate private, encrypted-in-URL reveal links for each person. Matches stay hidden from you unless you open a link.</p>`;
+    box.innerHTML = `<p class="muted" style="margin:0">Once you have 3+ guests above, click <strong>Generate Private Links →</strong>. You'll get one secret link per guest — click <strong>Preview Unwrap Card</strong> on any link to see exactly what your guests will experience.</p>`;
     return;
   }
   box.innerHTML = `
@@ -210,12 +264,12 @@ function renderMatches() {
           (m, idx) => `
         <li class="item-row">
           <div class="item-main">
-            <strong>For ${escapeHtml(m.giver)}</strong>
-            <div class="item-sub">Private link ready — receiver stays hidden until ${escapeHtml(m.giver)} opens it</div>
+            <strong>Send to ${escapeHtml(m.giver)}</strong>
+            <div class="item-sub">Match stays hidden from you — only ${escapeHtml(m.giver)} sees who they drew</div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <button class="btn btn-primary btn-sm" onclick="copyRevealLink(${idx})">Copy Private Link</button>
-            <a class="btn btn-ghost btn-sm" href="${escapeHtml(m.link)}" target="_blank">Preview Card</a>
+            <button class="btn btn-primary btn-sm" onclick="copyRevealLink(${idx})">Copy Invite Message</button>
+            <a class="btn btn-ghost btn-sm" href="${escapeHtml(m.link)}" target="_blank">Preview Unwrap Card</a>
           </div>
         </li>`
         )
@@ -238,6 +292,7 @@ window.addParticipant = function () {
   state.matches = [];
   nameEl.value = "";
   wishEl.value = "";
+  nameEl.focus();
   saveState();
   renderParticipants();
 };
@@ -284,7 +339,7 @@ window.loadSampleParty = function () {
   document.getElementById("exchangeBudgetInput").value = state.exchangeBudget;
   saveState();
   renderParticipants();
-  showDrawNotice("Loaded 5 sample guests with 1 couple exclusion (Clara ↔ Mateo). Click Run Secret Santa Draw!", "success");
+  showDrawNotice("Loaded 5 sample guests with 1 couple exclusion (Clara ↔ Mateo).", "success");
 };
 
 window.runDraw = function () {
@@ -298,33 +353,48 @@ window.runDraw = function () {
   state.matches = res.matches;
   saveState();
   renderMatches();
-  showDrawNotice(`Success! Generated ${res.matches.length} valid Secret Santa private links with zero exclusion conflicts.`, "success");
+  updateProgressBadges();
+  showDrawNotice(`Done! Generated ${res.matches.length} private reveal links — click "Preview Unwrap Card" on any row to see what your guests receive.`, "success");
 };
 
 window.copyRevealLink = async function (idx) {
   const m = state.matches[idx];
   if (!m) return;
-  const text = `Hi ${m.giver}! Open your private Secret Santa match for ${state.eventName} (${state.exchangeBudget}): ${m.link}`;
+  const text = `Hi ${m.giver}! Tap your private Secret Santa link for ${state.eventName} (${state.exchangeBudget}): ${m.link}`;
   try {
     await navigator.clipboard.writeText(text);
-    showDrawNotice(`Copied private invite message for ${m.giver}.`, "success");
+    showDrawNotice(`Copied private invite message for ${m.giver} — paste it into a text or email!`, "success");
   } catch (_) {
     prompt("Copy private invite link:", m.link);
   }
 };
 
 window.copyAllLinks = async function () {
-  if (!state.matches.length) return;
+  if (!state.matches.length) {
+    showDrawNotice("Generate your private links first before copying.", "error");
+    return;
+  }
   const lines = state.matches.map((m) => `${m.giver}: ${m.link}`).join("\n");
   try {
     await navigator.clipboard.writeText(lines);
-    showDrawNotice("Copied all private reveal links to clipboard.", "success");
+    showDrawNotice("Copied all private reveal links to your clipboard.", "success");
   } catch (_) {
     prompt("Copy all links:", lines);
   }
 };
 
 /* Gift Budget Planner */
+window.loadSampleBudget = function () {
+  state.budgetLimit = 250;
+  state.gifts = [
+    { id: uid(), recipient: "Mom", item: "Cast-iron teapot & loose leaf tea", est: 55, actual: 52, status: "Wrapped" },
+    { id: uid(), recipient: "Alex", item: "Pour-over coffee kit", est: 45, actual: 48, status: "Bought" },
+    { id: uid(), recipient: "Sam", item: "Board game expansion", est: 35, actual: 0, status: "Idea" },
+  ];
+  saveState();
+  renderBudget();
+};
+
 function renderBudget() {
   document.getElementById("budgetLimitInput").value = state.budgetLimit;
   const totalEst = state.gifts.reduce((s, g) => s + Number(g.est || 0), 0);
@@ -344,7 +414,7 @@ function renderBudget() {
 
   const list = document.getElementById("giftsList");
   if (!state.gifts.length) {
-    list.innerHTML = `<li class="muted">No gifts tracked yet — add your first recipient above. All data stays privately in your browser.</li>`;
+    list.innerHTML = `<li class="muted">No gifts tracked yet — add a person above or click <strong>Load Example List</strong>.</li>`;
     return;
   }
   list.innerHTML = state.gifts
