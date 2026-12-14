@@ -183,7 +183,12 @@ def create_app(workshop: WorkshopApp | None = None) -> FastAPI:
     app = FastAPI(title="Santa's Workshop Control Tower", version="0.1.0")
     app.state.ws = ws
 
+    from fastapi.staticfiles import StaticFiles
+
     static_html_path = Path(__file__).parent / "static" / "index.html"
+    site_dir = Path(__file__).resolve().parents[3] / "site"
+    if site_dir.exists():
+        app.mount("/studio", StaticFiles(directory=str(site_dir), html=True), name="studio")
 
     @app.get("/", response_class=HTMLResponse)
     def dashboard() -> str:

@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Santa Claws — Secret Santa &amp; Holiday Gift Studio</title>
+  <meta name="description" content="Free, privacy-first Secret Santa draw with couple exclusions, private shareable reveal links, and Holiday Gift Budget planner — built transparently by Santa Claws with 70%+ locked for Christmas charity." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <!-- Private Reveal View (activated automatically when opening a #reveal=... link) -->
+    <section id="revealStage" class="reveal-stage hidden" aria-live="polite">
+      <div class="brand-eyebrow" id="revealEvent">Holiday Gift Exchange</div>
+      <h2 id="revealGiver">Hello!</h2>
+      <p class="muted" id="revealBudget"></p>
+      <div id="revealEnvelopeClosed" style="margin-top:24px">
+        <p class="muted">Make sure nobody is peeking over your shoulder before opening your private draw.</p>
+        <button id="revealOpenBtn" class="btn btn-accent" style="margin-top:12px;padding:13px 24px;font-size:0.98rem">
+          Open Your Secret Santa Match
+        </button>
+      </div>
+      <div id="revealMatchBox" class="reveal-match-box hidden">
+        <div class="brand-eyebrow" style="color:var(--pine)">You are buying a gift for</div>
+        <div class="reveal-name" id="revealReceiver"></div>
+        <p class="muted" id="revealWish" style="margin:8px 0 0"></p>
+      </div>
+      <div style="margin-top:24px">
+        <a href="./" class="btn btn-ghost btn-sm">Host Your Own Free Gift Exchange</a>
+      </div>
+    </section>
+
+    <!-- Main Studio Workspace -->
+    <main id="mainWorkspace">
+      <header class="site-header">
+        <div>
+          <div class="brand-eyebrow">Santa Claws Open-Source Charity Workshop</div>
+          <h1>Secret Santa &amp; Holiday Gift Studio</h1>
+          <p class="site-subtitle">
+            Simplify your holiday gifting with a private, zero-server studio featuring effortless Secret Santa draws, smart couple exclusions, and built-in budget tracking — built transparently by Santa Claws with 70%+ locked for Christmas charity.
+          </p>
+        </div>
+        <div class="countdown-box">
+          <div class="countdown-num" id="daysToXmas">12 days</div>
+          <div class="countdown-label">until Christmas 2026 giveaway</div>
+        </div>
+      </header>
+
+      <nav class="tab-bar" role="tablist" aria-label="Studio tools">
+        <button class="tab-btn active" role="tab" data-tab="draw" id="tab-draw">Secret Santa Draw</button>
+        <button class="tab-btn" role="tab" data-tab="budget" id="tab-budget">Holiday Gift Budget</button>
+        <button class="tab-btn" role="tab" data-tab="sleigh" id="tab-sleigh">Live Sleigh Meter &amp; Charity Ledger</button>
+      </nav>
+
+      <!-- TAB 1: SECRET SANTA DRAW -->
+      <section id="panel-draw" class="tab-panel active">
+        <div id="drawNotice" class="notice" role="status"></div>
+
+        <div class="split-grid">
+          <div class="surface">
+            <div class="surface-header">
+              <h2>1. Guests &amp; Wish Hints</h2>
+              <button class="btn btn-ghost btn-sm" id="loadSampleBtn" onclick="loadSampleParty()">Load Sample Party</button>
+            </div>
+            <div class="field-row">
+              <div class="field-group">
+                <label for="eventNameInput">Exchange Name</label>
+                <input id="eventNameInput" type="text" placeholder="Holiday Gift Exchange 2026" />
+              </div>
+              <div class="field-group" style="max-width:160px">
+                <label for="exchangeBudgetInput">Gift Limit</label>
+                <input id="exchangeBudgetInput" type="text" placeholder="$25" />
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field-group">
+                <label for="pName">Participant Name</label>
+                <input id="pName" type="text" placeholder="e.g., Clara" onkeydown="if(event.key==='Enter')addParticipant()" />
+              </div>
+              <div class="field-group">
+                <label for="pWish">Optional Wish Hint</label>
+                <input id="pWish" type="text" placeholder="Coffee, cozy socks, puzzle..." onkeydown="if(event.key==='Enter')addParticipant()" />
+              </div>
+            </div>
+            <div style="margin-bottom:18px">
+              <button class="btn btn-primary" id="addParticipantBtn" onclick="addParticipant()">Add Guest</button>
+            </div>
+            <ul id="participantsList" class="item-list"></ul>
+          </div>
+
+          <div class="surface">
+            <div class="surface-header">
+              <h2>2. Exclusion Rules</h2>
+            </div>
+            <p class="muted" style="margin-top:0">Prevent partners, siblings, or last year's pairs from drawing each other.</p>
+            <div class="field-row">
+              <div class="field-group">
+                <label for="exA">Person A</label>
+                <select id="exA"></select>
+              </div>
+              <div class="field-group">
+                <label for="exB">Cannot Draw Person B</label>
+                <select id="exB"></select>
+              </div>
+            </div>
+            <div style="margin-bottom:18px">
+              <button class="btn btn-ghost" id="addExclusionBtn" onclick="addExclusion()">Add Mutual Exclusion</button>
+            </div>
+            <ul id="exclusionsList" class="item-list"></ul>
+          </div>
+        </div>
+
+        <div class="surface">
+          <div class="surface-header">
+            <h2>3. Private Reveal Links</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn btn-accent" id="runDrawBtn" onclick="runDraw()">Run Secret Santa Draw</button>
+              <button class="btn btn-ghost" id="copyAllBtn" onclick="copyAllLinks()">Copy All Links</button>
+            </div>
+          </div>
+          <div id="matchesBox"></div>
+        </div>
+
+        <div class="surface">
+          <div class="surface-header">
+            <h2>Official Exchange House Rules</h2>
+            <span class="status-tag">Authored live by Holly-Crafter (Tier 2 Elf)</span>
+          </div>
+          <ul class="item-list">
+            <li class="item-row"><div class="item-main"><strong>1. The Partner Protection Clause:</strong> <span class="muted">No complaining about your assigned draw — our solver worked overtime so you won't gift your partner a second air fryer.</span></div></li>
+            <li class="item-row"><div class="item-main"><strong>2. The Budget Pact:</strong> <span class="muted">Respect the agreed spend limit, because holiday magic should warm hearts, not freeze bank accounts.</span></div></li>
+            <li class="item-row"><div class="item-main"><strong>3. The Gag Gift Boundary:</strong> <span class="muted">Novelty items are warmly encouraged, provided they carry at least 50% genuine thoughtfulness and 0% leftover attic inventory.</span></div></li>
+            <li class="item-row"><div class="item-main"><strong>4. The Code of Silence:</strong> <span class="muted">Keep your private reveal link strictly under wraps — real Santas never spoil the surprise before gift day.</span></div></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- TAB 2: HOLIDAY GIFT BUDGET -->
+      <section id="panel-budget" class="tab-panel">
+        <div class="surface">
+          <div class="surface-header">
+            <h2>Holiday Gift Budget Tracker</h2>
+            <button class="btn btn-ghost btn-sm" onclick="exportBudgetCsv()">Export CSV</button>
+          </div>
+
+          <div class="field-row" style="align-items:flex-end">
+            <div class="field-group" style="max-width:220px">
+              <label for="budgetLimitInput">Total Holiday Budget ($)</label>
+              <input id="budgetLimitInput" type="number" step="5" min="0" value="300" onchange="updateBudgetLimit()" />
+            </div>
+          </div>
+
+          <div class="stats-strip">
+            <div class="stat-tile"><div class="k">Total Budget</div><div class="v" id="budgetTotalDisplay">$300.00</div></div>
+            <div class="stat-tile"><div class="k">Planned</div><div class="v" id="budgetPlannedDisplay">$0.00</div></div>
+            <div class="stat-tile"><div class="k">Actual Spent</div><div class="v" id="budgetActualDisplay">$0.00</div></div>
+            <div class="stat-tile"><div class="k">Remaining</div><div class="v" id="budgetRemainingDisplay">$300.00</div></div>
+          </div>
+
+          <div class="meter-track"><div id="budgetMeterFill" class="meter-fill"></div></div>
+          <div class="muted" style="margin-bottom:20px">Stored privately in your browser's localStorage — nothing leaves your device.</div>
+
+          <h3>Add Gift Item</h3>
+          <div class="field-row">
+            <div class="field-group"><label for="gRecipient">Recipient</label><input id="gRecipient" type="text" placeholder="Mom" /></div>
+            <div class="field-group"><label for="gItem">Gift Idea</label><input id="gItem" type="text" placeholder="Cast-iron teapot" /></div>
+            <div class="field-group" style="max-width:130px"><label for="gEst">Budgeted ($)</label><input id="gEst" type="number" step="0.01" placeholder="45" /></div>
+            <div class="field-group" style="max-width:130px"><label for="gActual">Actual ($)</label><input id="gActual" type="number" step="0.01" placeholder="0" /></div>
+          </div>
+          <div style="margin-bottom:18px">
+            <button class="btn btn-primary" onclick="addGift()">Add to List</button>
+          </div>
+          <ul id="giftsList" class="item-list"></ul>
+        </div>
+      </section>
+
+      <!-- TAB 3: LIVE SLEIGH METER & TRANSPARENCY -->
+      <section id="panel-sleigh" class="tab-panel">
+        <div class="surface">
+          <div class="surface-header">
+            <h2>Santa Claws Live Sleigh Meter</h2>
+            <a id="supportPotBtn" class="btn btn-accent" href="https://github.com/tmdcpro/santas-workshop" target="_blank" rel="noopener">
+              Inspect Open-Source Ledger
+            </a>
+          </div>
+          <p class="muted" style="margin-top:0">
+            <strong>Full AI Disclosure:</strong> This free holiday tool was built transparently by the <strong>Santa Claws</strong> open-source multi-agent Workshop. At least <strong>70%</strong> of all net revenue is hard-locked in an immutable Christmas Giving Lockbox verified by double-entry integer-cent accounting and Ed25519 hash-chained Merkle snapshots.
+          </p>
+
+          <div class="stats-strip">
+            <div class="stat-tile"><div class="k">Locked Christmas Pot</div><div class="v" style="color:var(--pine)" id="sleighLockedVal">$0.00</div></div>
+            <div class="stat-tile"><div class="k">Total Net Raised</div><div class="v" id="sleighRaisedVal">$0.00</div></div>
+            <div class="stat-tile"><div class="k">Accounting Drift</div><div class="v" id="sleighDriftVal">0¢ drift</div></div>
+            <div class="stat-tile"><div class="k">Crystallized Skills</div><div class="v" id="sleighSkillsVal">4</div></div>
+          </div>
+
+          <p class="muted" id="merkleProofLine" style="font-family:ui-monospace,monospace;font-size:0.8rem"></p>
+
+          <h3 style="margin-top:20px">Vetted Christmas Giving Recipients</h3>
+          <ul id="charityRecipientsList" class="item-list">
+            <li class="muted">Loading vetted recipients from Sleigh Meter snapshot…</li>
+          </ul>
+        </div>
+      </section>
+
+      <footer class="site-footer">
+        <div>Built transparently by <strong>Santa Claws</strong> (Human-in-the-Loop + Gemini Free Tier). Zero trackers, zero ads, $0 hosting.</div>
+        <div>
+          <a href="https://github.com/tmdcpro/santas-workshop" target="_blank" rel="noopener">Open-Source Repo &amp; Public Audit Trail</a>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

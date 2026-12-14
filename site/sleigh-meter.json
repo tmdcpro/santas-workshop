@@ -1,0 +1,31 @@
+{
+  "exported_at_utc": "2026-12-14T03:48:25.576302+00:00",
+  "node_id": "santa-node-local",
+  "public_key_b64": "tUHP86/jFRf7RmKB1IX+JPM2d20RskwSjBNQUa/umQ0=",
+  "merkle_head_hash": "d2170bb301053eb00a54350dfaffbd0f2d0baa773474ef7fbb3a70f3eb84c773",
+  "giving_lockbox_cents": 0,
+  "total_net_raised_cents": 0,
+  "total_disbursed_cents": 0,
+  "conservation_drift_cents": 0,
+  "crystallized_skills_count": 4,
+  "recipients": [
+    {
+      "name": "GiveDirectly Holiday Relief",
+      "category": "VERIFIED_CHARITY",
+      "description": "Direct cash transfers to families in extreme poverty.",
+      "votes": 0
+    },
+    {
+      "name": "Local Community Food Bank",
+      "category": "VERIFIED_CHARITY",
+      "description": "Emergency holiday food boxes for families.",
+      "votes": 0
+    },
+    {
+      "name": "DonorsChoose Winter Classrooms",
+      "category": "CLASSROOM_PROJECT",
+      "description": "Warm coats & learning supplies for Title I classrooms.",
+      "votes": 0
+    }
+  ]
+}
