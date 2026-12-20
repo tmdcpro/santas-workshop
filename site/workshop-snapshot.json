@@ -1,0 +1,77 @@
+{
+  "halted": false,
+  "cycle_number": 0,
+  "giving_lockbox_cents": 0,
+  "reinvestment_pool_cents": 0,
+  "nice_count": 3,
+  "naughty_count": 2,
+  "skills_count": 4,
+  "agents": [
+    {
+      "id": "santa-director",
+      "name": "Santa Director",
+      "role": "Capital Allocator & Nice List Judge",
+      "tier": 3,
+      "floor": 3,
+      "room": "Santa's Observatory Deck (Floor 3)",
+      "lane": "governance",
+      "strategy": "Allocates compute & funds across tiers; guards immutable 70% Christmas Lockbox.",
+      "status": "ORCHESTRATING",
+      "revenue_cents": 0,
+      "fitness_score": 100.0
+    },
+    {
+      "id": "elf_db16589f3a4c",
+      "name": "Holly-Crafter",
+      "role": "Tier 2 \u00b7 digital_products",
+      "tier": 2,
+      "floor": 2,
+      "room": "Toy & Digital Craft Studio (Floor 2)",
+      "lane": "digital_products",
+      "strategy": "Ship holiday web micro-tools",
+      "generation": 0,
+      "status": "BUILDING",
+      "revenue_cents": 0,
+      "attribution_cents": 0,
+      "fitness_score": 0.0
+    },
+    {
+      "id": "elf_a58602f01cc3",
+      "name": "Tinsel-Tinkerer",
+      "role": "Tier 1 \u00b7 bounties",
+      "tier": 1,
+      "floor": 1,
+      "room": "Bounty Engineering Bay (Floor 1)",
+      "lane": "bounties",
+      "strategy": "Ship clean Python bounty fixes",
+      "generation": 0,
+      "status": "BUILDING",
+      "revenue_cents": 0,
+      "attribution_cents": 0,
+      "fitness_score": 0.0
+    },
+    {
+      "id": "elf_3e4bc9682516",
+      "name": "Pip-Apprentice",
+      "role": "Tier 0 \u00b7 forager",
+      "tier": 0,
+      "floor": 1,
+      "room": "Apprentice Research Foundry (Floor 1)",
+      "lane": "forager",
+      "strategy": "Scout zero-cost Cloudflare & Algora leads",
+      "generation": 0,
+      "status": "BUILDING",
+      "revenue_cents": 0,
+      "attribution_cents": 0,
+      "fitness_score": 0.0
+    }
+  ],
+  "activity_feed": [
+    {
+      "category": "live_sprint_a",
+      "lane": "bounties",
+      "lesson": "The current landscape suggests that **antfu/raycast-multi-translate** remains a high-saturation zone where duplicate PR submissions will likely be rejected or deprioritized due to the existing backlog. You should shift your bandit weight immediately to **Holiday Micro-Products**, as these offer lower competition and higher velocity, allowing for rapid accumulation of escrow-ready credentials. Moni",
+      "created_at": "2026-12-14T03:46:32.240935+00:00"
+    }
+  ]
+}

@@ -25,7 +25,7 @@ from workshop.federation import (
     load_or_create_identity,
     verify_chain_events,
 )
-from workshop.giveaway import GiveawayService
+from workshop.giveaway import GiveawayService, ListQuotaError, NiceNaughtyService
 from workshop.harness import PiRpcWorkerAdapter, SecretLeakError, SkillCrystallizer, SoulRegistry
 from workshop.hitl import AutonomyGraduationService, HITLControlService, LockboxAutonomyError
 from workshop.identity import (
@@ -122,6 +122,20 @@ class MintPodKeyRequest(BaseModel):
     daily_token_cap: int = Field(gt=0, default=20_000)
 
 
+class SubmitListNameRequest(BaseModel):
+    display_name: str
+    list_side: str  # NICE | NAUGHTY
+    recipient_email: str
+    submitter_email: str | None = None
+    note: str = ""
+
+
+class DonateSlotsRequest(BaseModel):
+    submitter_email: str
+    donation_cents: int = Field(ge=100)
+    external_ref: str | None = None
+
+
 class WorkshopApp:
     """Dependency container holding all Workshop services for API or direct Python usage."""
 
@@ -163,6 +177,7 @@ class WorkshopApp:
         self.products = DigitalProductLane(self.runner)
         self.forager = ForagerLane(self.runner, self.vault)
         self.giveaway = GiveawayService(self.db, self.ledger)
+        self.nice_naughty = NiceNaughtyService(self.db, self.ledger)
         self.souls = SoulRegistry(pods_dir or (repo_root / "pods"))
         self.skills = SkillCrystallizer(
             skills_dir or (repo_root / "skills"),
@@ -246,6 +261,126 @@ def create_app(workshop: WorkshopApp | None = None) -> FastAPI:
                 "agentmail": ws.agentmail.status(),
                 "infisical": ws.infisical.status(),
             },
+        }
+
+    @app.get("/api/list/public")
+    def list_public_scroll() -> dict[str, Any]:
+        return ws.nice_naughty.public_scroll()
+
+    @app.post("/api/list/submit")
+    def list_submit_name(req: SubmitListNameRequest) -> dict[str, Any]:
+        try:
+            return ws.nice_naughty.submit_name(
+                display_name=req.display_name,
+                list_side=req.list_side,
+                recipient_email=req.recipient_email,
+                submitter_email=req.submitter_email,
+                note=req.note,
+            )
+        except ListQuotaError as exc:
+            raise HTTPException(status_code=402, detail=str(exc))
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
+    @app.post("/api/list/donate-slots")
+    def list_donate_slots(req: DonateSlotsRequest) -> dict[str, Any]:
+        try:
+            return ws.nice_naughty.grant_donor_slots(
+                submitter_email=req.submitter_email,
+                donation_cents=req.donation_cents,
+                external_ref=req.external_ref,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
+    @app.get("/api/list/12-days-plan")
+    def list_12_days_plan() -> dict[str, Any]:
+        plan = ws.nice_naughty.plan_12_days_distribution()
+        # Mask raw recipient emails in summary API while keeping full distribution audit stats
+        return {
+            "total_pot_cents": plan["total_pot_cents"],
+            "distributed_cents": plan["distributed_cents"],
+            "drift_cents": plan["drift_cents"],
+            "nice_recipient_count": plan["nice_recipient_count"],
+            "naughty_coal_count": plan["naughty_coal_count"],
+            "nice_preview": [
+                {"display_name": p["display_name"], "christmas_day": p["christmas_day"], "gift_cents": p["gift_cents"]}
+                for p in plan["nice_payouts"]
+            ],
+            "naughty_preview": [
+                {"display_name": c["display_name"], "christmas_day": c["christmas_day"], "gift_type": c["gift_type"]}
+                for c in plan["naughty_coal_emails"]
+            ],
+        }
+
+    @app.get("/api/workshop/scene")
+    def workshop_3d_scene() -> dict[str, Any]:
+        """Structured live state feed driving the 3D Multi-Floor Santa's Workshop visualization."""
+        bal = ws.ledger.get_balances()
+        elves = ws.db.fetch_all(
+            """
+            SELECT e.elf_id, e.name, e.tier, e.status, e.fitness_score,
+                   e.total_revenue_cents, e.total_attribution_cents, e.total_cost_cents,
+                   g.lane, g.strategy_hypothesis, g.generation
+            FROM elves e JOIN genomes g ON e.genome_id = g.genome_id
+            WHERE e.status = 'ACTIVE'
+            ORDER BY e.tier DESC, e.fitness_score DESC
+            """
+        )
+        recent_mem = ws.db.fetch_all("SELECT category, lane, lesson, created_at FROM workshop_memory ORDER BY created_at DESC LIMIT 8")
+        scroll = ws.nice_naughty.public_scroll(limit=50)
+        skills = ws.skills.list_skill_index()
+        floor_map = {0: 1, 1: 1, 2: 2, 3: 3}
+        room_map = {
+            "forager": "Apprentice Research Foundry (Floor 1)",
+            "bounties": "Bounty Engineering Bay (Floor 1)",
+            "digital_products": "Toy & Digital Craft Studio (Floor 2)",
+            "governance": "Santa's Observatory Deck (Floor 3)",
+        }
+        agents_3d = [
+            {
+                "id": "santa-director",
+                "name": "Santa Director",
+                "role": "Capital Allocator & Nice List Judge",
+                "tier": 3,
+                "floor": 3,
+                "room": "Santa's Observatory Deck (Floor 3)",
+                "lane": "governance",
+                "strategy": "Allocates compute & funds across tiers; guards immutable 70% Christmas Lockbox.",
+                "status": "HALTED" if ws.db.is_halted() else "ORCHESTRATING",
+                "revenue_cents": bal.total_net_inflow_cents,
+                "fitness_score": 100.0,
+            }
+        ]
+        for e in elves:
+            tier = int(e["tier"])
+            agents_3d.append(
+                {
+                    "id": e["elf_id"],
+                    "name": e["name"],
+                    "role": f"Tier {tier} · {e['lane']}",
+                    "tier": tier,
+                    "floor": floor_map.get(tier, 1),
+                    "room": room_map.get(e["lane"], f"Workshop Floor {floor_map.get(tier, 1)}"),
+                    "lane": e["lane"],
+                    "strategy": e["strategy_hypothesis"],
+                    "generation": int(e["generation"]),
+                    "status": "HALTED" if ws.db.is_halted() else "BUILDING",
+                    "revenue_cents": int(e["total_revenue_cents"]),
+                    "attribution_cents": int(e["total_attribution_cents"]),
+                    "fitness_score": float(e["fitness_score"]),
+                }
+            )
+        return {
+            "halted": ws.db.is_halted(),
+            "cycle_number": int(ws.db.get_state("cycle_number", "0")),
+            "giving_lockbox_cents": bal.giving_lockbox_cents,
+            "reinvestment_pool_cents": bal.reinvestment_pool_cents,
+            "nice_count": scroll["nice_count"],
+            "naughty_count": scroll["naughty_count"],
+            "skills_count": len(skills),
+            "agents": agents_3d,
+            "activity_feed": recent_mem,
         }
 
     @app.get("/api/identity/status")
