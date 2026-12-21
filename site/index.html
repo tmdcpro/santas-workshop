@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b4332'/%3E%3Cpath d='M32 10l18 36H14z' fill='%23e8c36c'/%3E%3Ccircle cx='32' cy='48' r='5' fill='%23b3262a'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -145,34 +146,50 @@
     </section>
 
     <!-- =========================================================
-         PILLAR 2: LIVE 3D MULTI-FLOOR SANTA'S WORKSHOP
+         PILLAR 2: LIVE 3D MICRO-VOXEL SANTA'S WORKSHOP
          ========================================================= -->
-    <section id="workshop-3d" aria-label="Santa's Live 3D Multi-Floor Workshop">
+    <section id="workshop-3d" aria-label="Santa's Live 3D Micro-Voxel Workshop">
       <div class="section-header">
         <div>
-          <div class="hero-kicker">Interactive 3D Multi-Floor Factory · Drag to Orbit · Click Any Elf</div>
-          <h2>Santa's Live 3D Workshop</h2>
+          <div class="hero-kicker">3D Micro-Voxel Engine · Cutaway Diorama + Playable 3rd-Person Elf Mode</div>
+          <h2>Santa's Live 3D Voxel Workshop</h2>
         </div>
         <div class="floor-controls">
+          <button id="toggleThirdPersonBtn" class="btn btn-primary btn-sm">Walk as 3rd-Person Elf</button>
           <button class="btn btn-primary btn-sm floor-btn" data-floor="all">All 3 Floors</button>
           <button class="btn btn-ghost btn-sm floor-btn" data-floor="3">Floor 3: Santa's Deck</button>
-          <button class="btn btn-ghost btn-sm floor-btn" data-floor="2">Floor 2: Crafters &amp; Conveyor</button>
-          <button class="btn btn-ghost btn-sm floor-btn" data-floor="1">Floor 1: Apprentices &amp; Foundry</button>
+          <button class="btn btn-ghost btn-sm floor-btn" data-floor="2">Floor 2: Conveyor &amp; Gears</button>
+          <button class="btn btn-ghost btn-sm floor-btn" data-floor="1">Floor 1: Hearth &amp; Foundry</button>
+          <button class="btn btn-ghost btn-sm floor-btn" data-floor="courtyard">Courtyard &amp; Sleigh</button>
         </div>
       </div>
 
       <div class="workshop-3d-grid">
         <div class="viewport-card">
           <canvas id="workshopCanvas"></canvas>
-          <div class="viewport-overlay">
-            Drag to rotate · Scroll to zoom · Click Santa or any Elf to inspect their live mission
+          <div id="voxelStatsBadge" class="voxel-stats-badge">Micro-Voxel Engine · 60 FPS</div>
+          <div id="viewportOverlayHint" class="viewport-overlay">
+            Micro-Voxel Diorama · Drag to orbit · Scroll to zoom · Click Santa/Elves or enter 3rd-Person Elf Mode
+          </div>
+          <div id="thirdPersonDpad" class="dpad-overlay hidden" aria-label="3rd-person movement controls">
+            <div class="dpad-row">
+              <button type="button" class="dpad-btn" data-move-key="q" title="Look Left">↺</button>
+              <button type="button" class="dpad-btn" data-move-key="w" title="Walk Forward">▲</button>
+              <button type="button" class="dpad-btn" data-move-key="e" title="Look Right">↻</button>
+            </div>
+            <div class="dpad-row">
+              <button type="button" class="dpad-btn" data-move-key="a" title="Strafe Left">◀</button>
+              <button type="button" class="dpad-btn" data-move-key="s" title="Walk Back">▼</button>
+              <button type="button" class="dpad-btn" data-move-key="d" title="Strafe Right">▶</button>
+            </div>
+            <button type="button" class="dpad-btn dpad-jump" data-move-key=" ">Jump</button>
           </div>
         </div>
 
         <aside class="inspector-panel">
           <div class="surface">
             <h2>Selected Agent</h2>
-            <div id="agentInspectorDetail" class="muted">Click Santa or any Elf in the 3D Workshop to inspect their live floor, tier, and task.</div>
+            <div id="agentInspectorDetail" class="muted">Click Santa or any Elf in the 3D Workshop (or walk up to them in 3rd-Person Mode) to inspect their live floor, tier, and task.</div>
           </div>
 
           <div class="surface">
