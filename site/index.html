@@ -146,30 +146,33 @@
     </section>
 
     <!-- =========================================================
-         PILLAR 2: LIVE 3D MICRO-VOXEL SANTA'S WORKSHOP
+         PILLAR 2: LIVE 3D MICRO-VOXEL NORTH POLE VILLAGE & WORKSHOP
          ========================================================= -->
-    <section id="workshop-3d" aria-label="Santa's Live 3D Micro-Voxel Workshop">
+    <section id="workshop-3d" aria-label="Santa's Live 3D Micro-Voxel North Pole Village and Workshop">
       <div class="section-header">
         <div>
-          <div class="hero-kicker">3D Micro-Voxel Engine · Cutaway Diorama + Playable 3rd-Person Elf Mode</div>
-          <h2>Santa's Live 3D Voxel Workshop</h2>
+          <div class="hero-kicker">3D Micro-Voxel North Pole Village · HDR Bloom · Playable 3rd-Person Elf Explorer</div>
+          <h2>Santa's Live 3D Voxel Village &amp; Workshop</h2>
         </div>
         <div class="floor-controls">
           <button id="toggleThirdPersonBtn" class="btn btn-primary btn-sm">Walk as 3rd-Person Elf</button>
-          <button class="btn btn-primary btn-sm floor-btn" data-floor="all">All 3 Floors</button>
-          <button class="btn btn-ghost btn-sm floor-btn" data-floor="3">Floor 3: Santa's Deck</button>
-          <button class="btn btn-ghost btn-sm floor-btn" data-floor="2">Floor 2: Conveyor &amp; Gears</button>
-          <button class="btn btn-ghost btn-sm floor-btn" data-floor="1">Floor 1: Hearth &amp; Foundry</button>
-          <button class="btn btn-ghost btn-sm floor-btn" data-floor="courtyard">Courtyard &amp; Sleigh</button>
+          <button class="btn btn-primary btn-sm floor-btn" data-floor="village">Village Vista</button>
+          <button class="btn btn-ghost btn-sm floor-btn" data-floor="all">Workshop</button>
+          <button class="btn btn-ghost btn-sm floor-btn" data-floor="3">Floor 3</button>
+          <button class="btn btn-ghost btn-sm floor-btn" data-floor="2">Floor 2</button>
+          <button class="btn btn-ghost btn-sm floor-btn" data-floor="1">Floor 1</button>
+          <button class="btn btn-ghost btn-sm floor-btn" data-floor="plaza">Town Square</button>
+          <button id="toggleBloomBtn" class="btn btn-ghost btn-sm" title="Toggle HDR Glow Post-Processing">Bloom: On</button>
         </div>
       </div>
 
       <div class="workshop-3d-grid">
         <div class="viewport-card">
           <canvas id="workshopCanvas"></canvas>
-          <div id="voxelStatsBadge" class="voxel-stats-badge">Micro-Voxel Engine · 60 FPS</div>
+          <div id="voxelStatsBadge" class="voxel-stats-badge">Micro-Voxel Village Engine · HDR Bloom</div>
+          <button type="button" id="interactPrompt" class="interact-prompt hidden">[F] Interact</button>
           <div id="viewportOverlayHint" class="viewport-overlay">
-            Micro-Voxel Diorama · Drag to orbit · Scroll to zoom · Click Santa/Elves or enter 3rd-Person Elf Mode
+            North Pole Micro-Voxel Village · Drag to orbit · Scroll to zoom · Click any Cottage, Tree, or Elf · Or enter 3rd-Person Mode
           </div>
           <div id="thirdPersonDpad" class="dpad-overlay hidden" aria-label="3rd-person movement controls">
             <div class="dpad-row">
@@ -188,13 +191,24 @@
 
         <aside class="inspector-panel">
           <div class="surface">
-            <h2>Selected Agent</h2>
-            <div id="agentInspectorDetail" class="muted">Click Santa or any Elf in the 3D Workshop (or walk up to them in 3rd-Person Mode) to inspect their live floor, tier, and task.</div>
+            <h2>Selected Agent / Landmark</h2>
+            <div id="agentInspectorDetail" class="muted">Click any Village Cottage, the Giant Christmas Tree, Santa, or an Elf (or walk up and press F in 3rd-Person Mode) to inspect live AI activity.</div>
           </div>
 
           <div class="surface">
-            <h2>Workshop Roster</h2>
+            <div class="inspector-tabs" role="tablist">
+              <button type="button" id="tabAgentsBtn" class="mini-tab active" onclick="switchInspectorTab('agents')">Live AI Elves</button>
+              <button type="button" id="tabBuildingsBtn" class="mini-tab" onclick="switchInspectorTab('buildings')">Village &amp; Plots</button>
+            </div>
             <ul id="workshopRoster" class="agent-roster"></ul>
+            <div id="villageBuildingsWrap" class="hidden">
+              <ul id="villageBuildingsList" class="agent-roster"></ul>
+              <div style="margin-top:10px">
+                <button type="button" id="exportMcBtn" class="btn btn-ghost btn-sm btn-block" title="Export Santa's Workshop voxel surface blocks as a Minecraft Java .mcfunction datapack file">
+                  Export Minecraft .mcfunction
+                </button>
+              </div>
+            </div>
           </div>
         </aside>
       </div>
@@ -226,6 +240,17 @@
   <script src="./scroll.js"></script>
   <script type="module">
     import { initWorkshop3D } from "./workshop3d.js";
+    window.switchInspectorTab = function (tab) {
+      const showAgents = tab === "agents";
+      const r = document.getElementById("workshopRoster");
+      const b = document.getElementById("villageBuildingsWrap");
+      const tA = document.getElementById("tabAgentsBtn");
+      const tB = document.getElementById("tabBuildingsBtn");
+      if (r) r.classList.toggle("hidden", !showAgents);
+      if (b) b.classList.toggle("hidden", showAgents);
+      if (tA) tA.classList.toggle("active", showAgents);
+      if (tB) tB.classList.toggle("active", !showAgents);
+    };
     const target = new Date("2026-12-25T00:00:00Z");
     const days = Math.max(0, Math.ceil((target - new Date()) / 86400000));
     const el = document.getElementById("daysToXmas");

@@ -337,6 +337,23 @@ def create_app(workshop: WorkshopApp | None = None) -> FastAPI:
             "digital_products": "Toy & Digital Craft Studio (Floor 2)",
             "governance": "Santa's Observatory Deck (Floor 3)",
         }
+        thought_by_lane: dict[str, str] = {}
+        for mem in recent_mem:
+            lane_key = str(mem.get("lane") or "")
+            if lane_key and lane_key not in thought_by_lane:
+                raw_lesson = str(mem.get("lesson") or "")
+                clean = raw_lesson.replace("**", "").replace("`", "").replace("#", "").strip()
+                if len(clean) > 54:
+                    clean = clean[:54].rsplit(" ", 1)[0].rstrip(" ,;:-") + "…"
+                thought_by_lane[lane_key] = clean
+
+        default_thoughts = {
+            "governance": f"Guarding ${bal.giving_lockbox_cents / 100:.2f} Lockbox · {scroll['nice_count']} Nice / {scroll['naughty_count']} Naughty",
+            "digital_products": "Polishing Secret Santa Studio & holiday tools",
+            "bounties": "Scanning 0-PR Algora bounties & sandbox tests",
+            "forager": f"Foraging $0 free APIs · {len(skills)} Vault skills",
+        }
+
         agents_3d = [
             {
                 "id": "santa-director",
@@ -347,23 +364,28 @@ def create_app(workshop: WorkshopApp | None = None) -> FastAPI:
                 "room": "Santa's Observatory Deck (Floor 3)",
                 "lane": "governance",
                 "strategy": "Allocates compute & funds across tiers; guards immutable 70% Christmas Lockbox.",
+                "thought": default_thoughts["governance"],
                 "status": "HALTED" if ws.db.is_halted() else "ORCHESTRATING",
                 "revenue_cents": bal.total_net_inflow_cents,
                 "fitness_score": 100.0,
             }
         ]
+        active_lanes: set[str] = set()
         for e in elves:
             tier = int(e["tier"])
+            lane = str(e["lane"])
+            active_lanes.add(lane)
             agents_3d.append(
                 {
                     "id": e["elf_id"],
                     "name": e["name"],
-                    "role": f"Tier {tier} · {e['lane']}",
+                    "role": f"Tier {tier} · {lane}",
                     "tier": tier,
                     "floor": floor_map.get(tier, 1),
-                    "room": room_map.get(e["lane"], f"Workshop Floor {floor_map.get(tier, 1)}"),
-                    "lane": e["lane"],
+                    "room": room_map.get(lane, f"Workshop Floor {floor_map.get(tier, 1)}"),
+                    "lane": lane,
                     "strategy": e["strategy_hypothesis"],
+                    "thought": thought_by_lane.get(lane) or default_thoughts.get(lane, "Working on Workshop mission"),
                     "generation": int(e["generation"]),
                     "status": "HALTED" if ws.db.is_halted() else "BUILDING",
                     "revenue_cents": int(e["total_revenue_cents"]),
@@ -371,6 +393,72 @@ def create_app(workshop: WorkshopApp | None = None) -> FastAPI:
                     "fitness_score": float(e["fitness_score"]),
                 }
             )
+
+        village_buildings = [
+            {
+                "id": "grand-workshop",
+                "name": "Grand Santa's Workshop Hall",
+                "kind": "workshop_hall",
+                "status": "ACTIVE",
+                "tier_owner": "All Tiers (0–3)",
+                "summary": "3-story cutaway hub: Floor 1 Hearth & Foundry, Floor 2 Conveyor & Gears, Floor 3 Santa's Observatory & Golden Lockbox.",
+                "action_label": "Inspect 12 Days Lockbox",
+                "action_type": "lockbox",
+            },
+            {
+                "id": "holiday-craft-shop",
+                "name": "Elves' Craft & Tools Shop",
+                "kind": "craft_shop",
+                "status": "ACTIVE" if "digital_products" in active_lanes or len(elves) > 0 else "PLANNED",
+                "tier_owner": "Tier 2 · Holly-Crafter",
+                "summary": "Shipped Product #1: Free zero-server Secret Santa Draw & Holiday Gift Budget Planner.",
+                "action_label": "Open Secret Santa Studio",
+                "action_type": "link",
+                "action_url": "./studio-tools.html",
+            },
+            {
+                "id": "bounty-guildhall",
+                "name": "Bounty Forge & Code Guildhall",
+                "kind": "bounty_forge",
+                "status": "ACTIVE" if "bounties" in active_lanes or len(elves) > 1 else "PLANNED",
+                "tier_owner": "Tier 1 · Tinsel-Tinkerer",
+                "summary": "Escrow-verified Algora & GitHub bounty hunter lodge running isolated Pi sandbox builds.",
+                "action_label": "Inspect Bounty Engineer",
+                "action_type": "agent",
+                "target_lane": "bounties",
+            },
+            {
+                "id": "post-office",
+                "name": "North Pole Scroll & Post Office",
+                "kind": "post_office",
+                "status": "ACTIVE",
+                "tier_owner": "Santa Director · Giving Engine",
+                "summary": f"{scroll['nice_count']} Nice List & {scroll['naughty_count']} Naughty List entries queued for the 12 Days of Christmas.",
+                "action_label": "Sign Nice & Naughty Scroll",
+                "action_type": "scroll",
+            },
+            {
+                "id": "expansion-plot-east",
+                "name": "East Village Expansion Plot",
+                "kind": "growth_plot",
+                "status": "ACTIVE" if len(elves) >= 5 else "CONSTRUCTION",
+                "tier_owner": "Unlocks at 5 Active Elves / Pod #2",
+                "summary": "Cleared cobblestone foundation ready to materialize the next Elf Pod cottage as the Workshop scales.",
+                "action_label": "View Growth Roadmap",
+                "action_type": "growth",
+            },
+            {
+                "id": "expansion-plot-west",
+                "name": "West Federated Node Cabin Plot",
+                "kind": "growth_plot",
+                "status": "ACTIVE" if len(skills) >= 6 else "PLANNED",
+                "tier_owner": f"Unlocks at 6 Vault Skills ({len(skills)}/6)",
+                "summary": "Reserved North Pole plot for a community-hosted federated Santa Claws workshop node.",
+                "action_label": "View Federation Status",
+                "action_type": "growth",
+            },
+        ]
+
         return {
             "halted": ws.db.is_halted(),
             "cycle_number": int(ws.db.get_state("cycle_number", "0")),
@@ -380,6 +468,7 @@ def create_app(workshop: WorkshopApp | None = None) -> FastAPI:
             "naughty_count": scroll["naughty_count"],
             "skills_count": len(skills),
             "agents": agents_3d,
+            "village_buildings": village_buildings,
             "activity_feed": recent_mem,
         }
 

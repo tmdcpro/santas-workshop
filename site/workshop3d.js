@@ -1,30 +1,61 @@
-/* Santa Claws — Hybrid 3D Micro-Voxel Workshop & Playable 3rd-Person Elf Game
-   Powered by our zero-dependency Three.js Micro-Voxel Engine (site/voxel-engine.js):
-   - Fuses Concept A (Cozy Cutaway Diorama), Concept B (Walkable 3rd-Person Elf Interior),
-     and Concept C (3-Story North Pole Lodge + Snowy Sleigh Courtyard & Aurora Sky).
-   - Syncs live agent state from /api/workshop/scene (or ./workshop-snapshot.json on GitHub Pages).
+/* Santa Claws — Expanded 3D Micro-Voxel North Pole Village & Playable 3rd-Person Elf World
+   Upgrades v2:
+   #1 Higher-Fidelity Lighting & Post-Processing:
+      - Selective HDR UnrealBloomPass (golden glow on moon, tree star, hearth, lanterns, cottage windows)
+      - Full Arctic Moon, twinkling starfield, Northern Lights aurora, volumetric window light shafts, chimney smoke
+   #2 Expanded North Pole Village & Finer Micro-Voxel Detail:
+      - Sweeping snow-capped Voxel Alpine Mountain Ring & pine groves
+      - Towering Giant Town Square Christmas Tree + data-driven Elf Pod Cottages & Expansion Plots
+      - Rich Workshop interior: 3 meshed Create-Mod brass gears, Nutcrackers, Gift Cart, chugging Floor 1 Toy Train
+      - One-click Minecraft .mcfunction blueprint export
+   #3 Interactive Gameplay & Live AI Activity:
+      - Live floating AI thought/activity bubbles synced from /api/workshop/scene
+      - Walk-up [F] / click-to-interact world stations (Craft Shop, Bounty Forge, Post Office, Golden Lockbox, Plots)
+      - Full-village walkable 3rd-Person Explorer Elf mode with handheld glowing lantern + Diorama Orbit views
 */
 
 import * as THREE from "https://esm.sh/three@0.170.0";
 import { OrbitControls } from "https://esm.sh/three@0.170.0/examples/jsm/controls/OrbitControls.js";
+import { EffectComposer } from "https://esm.sh/three@0.170.0/examples/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "https://esm.sh/three@0.170.0/examples/jsm/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "https://esm.sh/three@0.170.0/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "https://esm.sh/three@0.170.0/examples/jsm/postprocessing/OutputPass.js";
 import { VoxelGrid, VoxelPalette, createVoxelModel } from "./voxel-engine.js";
+import {
+  buildVillageValleyFloor,
+  buildGiantVillageTree,
+  buildVillageBuilding,
+  buildAlpineMountainRing,
+  buildNutcracker,
+  buildGiftCart,
+  buildMiniatureToyTrain,
+  buildMoonlightShafts,
+} from "./village-builders.js";
 
 const VOXEL_SIZE = 0.25;
 const GRID_X = 88;
 const GRID_Y = 48;
 const GRID_Z = 68;
 
-// Floor surface Y in voxel units (world Y = vy * VOXEL_SIZE)
 const FLOOR1_VY = 2;
 const FLOOR2_VY = 15;
 const FLOOR3_VY = 28;
 
 const CAMERA_PRESETS = {
-  all: { pos: [17.5, 13.8, 19.5], target: [0.0, 4.4, 0.2] },
-  3: { pos: [8.8, 12.0, 9.2], target: [0.0, 8.2, -2.5] },
-  2: { pos: [11.5, 8.4, 11.0], target: [0.6, 4.9, -1.8] },
-  1: { pos: [10.5, 4.8, 11.8], target: [-0.4, 1.8, -1.6] },
-  courtyard: { pos: [-11.5, 6.2, 16.5], target: [-1.5, 1.4, 4.5] },
+  village: { pos: [26.5, 19.5, 36.5], target: [0.0, 4.8, 7.5] },
+  all: { pos: [16.5, 13.0, 18.8], target: [0.0, 4.4, -0.5] },
+  3: { pos: [8.4, 11.8, 8.8], target: [0.0, 8.2, -2.5] },
+  2: { pos: [11.2, 8.2, 10.6], target: [0.6, 4.9, -1.8] },
+  1: { pos: [10.2, 4.8, 11.4], target: [-0.4, 1.8, -1.6] },
+  plaza: { pos: [-14.5, 9.2, 29.5], target: [0.0, 3.6, 15.5] },
+};
+
+const BUILDING_PLACEMENT = {
+  "holiday-craft-shop": { x: -14.5, z: 13.5, rotY: 0.42 },
+  "bounty-guildhall": { x: 14.5, z: 13.5, rotY: -0.42 },
+  "post-office": { x: -12.5, z: 24.5, rotY: 0.65 },
+  "expansion-plot-east": { x: 13.5, z: 24.5, rotY: -0.55 },
+  "expansion-plot-west": { x: -23.5, z: 4.0, rotY: 1.05 },
 };
 
 const DEFAULT_AGENTS = [
@@ -37,6 +68,7 @@ const DEFAULT_AGENTS = [
     room: "Santa's Attic Observatory (Floor 3)",
     lane: "governance",
     strategy: "Allocates compute & funds across tiers; guards immutable 70% Christmas Lockbox.",
+    thought: "Guarding 70% Christmas Lockbox & Nice/Naughty Scroll",
     status: "ORCHESTRATING",
     revenue_cents: 0,
     fitness_score: 100,
@@ -50,6 +82,7 @@ const DEFAULT_AGENTS = [
     room: "Conveyor & Toy Studio (Floor 2)",
     lane: "digital_products",
     strategy: "Ships zero-server holiday tools & loads gift parcels onto the Sleigh Conveyor.",
+    thought: "Polishing Secret Santa Studio & loading gifts onto conveyor",
     status: "BUILDING",
     revenue_cents: 0,
     fitness_score: 18.4,
@@ -63,6 +96,7 @@ const DEFAULT_AGENTS = [
     room: "Bounty Engineering Bay (Floor 1)",
     lane: "bounties",
     strategy: "Watches for 0-PR escrow-funded Algora bounties & builds verified sandbox fixes.",
+    thought: "Scanning 0-PR Algora bounties & running sandbox evals",
     status: "BUILDING",
     revenue_cents: 0,
     fitness_score: 11.2,
@@ -76,9 +110,75 @@ const DEFAULT_AGENTS = [
     room: "Apprentice Research Foundry (Floor 1)",
     lane: "forager",
     strategy: "Starts at $0; scouts free-tier APIs & crystallizes reusable Vault skills.",
+    thought: "Foraging $0 free-tier APIs & crystallizing Vault skills",
     status: "SCOUTING",
     revenue_cents: 0,
     fitness_score: 8.5,
+  },
+];
+
+const DEFAULT_BUILDINGS = [
+  {
+    id: "grand-workshop",
+    name: "Grand Santa's Workshop Hall",
+    kind: "workshop_hall",
+    status: "ACTIVE",
+    tier_owner: "All Tiers (0–3)",
+    summary: "3-story cutaway hub: Floor 1 Hearth & Train, Floor 2 Conveyor & Gears, Floor 3 Santa's Observatory & Lockbox.",
+    action_label: "Inspect 12 Days Lockbox",
+    action_type: "lockbox",
+  },
+  {
+    id: "holiday-craft-shop",
+    name: "Elves' Craft & Tools Shop",
+    kind: "craft_shop",
+    status: "ACTIVE",
+    tier_owner: "Tier 2 · Holly-Crafter",
+    summary: "Shipped Product #1: Free zero-server Secret Santa Draw & Holiday Gift Budget Planner.",
+    action_label: "Open Secret Santa Studio",
+    action_type: "link",
+    action_url: "./studio-tools.html",
+  },
+  {
+    id: "bounty-guildhall",
+    name: "Bounty Forge & Code Guildhall",
+    kind: "bounty_forge",
+    status: "ACTIVE",
+    tier_owner: "Tier 1 · Tinsel-Tinkerer",
+    summary: "Escrow-verified Algora & GitHub bounty hunter lodge running isolated Pi sandbox builds.",
+    action_label: "Inspect Bounty Engineer",
+    action_type: "agent",
+    target_lane: "bounties",
+  },
+  {
+    id: "post-office",
+    name: "North Pole Scroll & Post Office",
+    kind: "post_office",
+    status: "ACTIVE",
+    tier_owner: "Santa Director · Giving Engine",
+    summary: "Collects Nice & Naughty inscriptions and dispatches 12 Days gifts & Virtual Coal.",
+    action_label: "Sign Nice & Naughty Scroll",
+    action_type: "scroll",
+  },
+  {
+    id: "expansion-plot-east",
+    name: "East Village Expansion Plot",
+    kind: "growth_plot",
+    status: "CONSTRUCTION",
+    tier_owner: "Unlocks at 5 Active Elves / Pod #2",
+    summary: "Cleared cobblestone foundation ready to materialize the next Elf Pod cottage as the Workshop scales.",
+    action_label: "View Growth Roadmap",
+    action_type: "growth",
+  },
+  {
+    id: "expansion-plot-west",
+    name: "West Federated Node Cabin Plot",
+    kind: "growth_plot",
+    status: "PLANNED",
+    tier_owner: "Unlocks at 6 Vault Skills",
+    summary: "Reserved North Pole plot for a community-hosted federated Santa Claws workshop node.",
+    action_label: "View Growth Roadmap",
+    action_type: "growth",
   },
 ];
 
@@ -92,7 +192,6 @@ function escHtml(s) {
 
 function buildPalette() {
   const p = new VoxelPalette();
-  // Exterior snow & stone
   p.add("snow", 0xeaf2f8, { jitter: 0.025 });
   p.add("snowShadow", 0xcbdbe8, { jitter: 0.02 });
   p.add("cobble", 0x7a746c, { jitter: 0.06 });
@@ -100,7 +199,6 @@ function buildPalette() {
   p.add("pineLeaf", 0x1b4d34, { jitter: 0.05 });
   p.add("pineDark", 0x133826, { jitter: 0.04 });
 
-  // Warm timber & masonry
   p.add("timberDark", 0x4b2e1b, { jitter: 0.04 });
   p.add("timberMid", 0x73492c, { jitter: 0.045 });
   p.add("plankLight", 0x9b6d43, { jitter: 0.04 });
@@ -110,7 +208,6 @@ function buildPalette() {
   p.add("brick", 0x9e4234, { jitter: 0.055 });
   p.add("shingle", 0x4c372a, { jitter: 0.04 });
 
-  // Holiday & workshop details
   p.add("crimson", 0xb3262a, { jitter: 0.03 });
   p.add("garland", 0x225c39, { jitter: 0.045 });
   p.add("gold", 0xe0b243, { jitter: 0.03 });
@@ -124,53 +221,36 @@ function buildPalette() {
   p.add("bookTeal", 0x287368, { jitter: 0.03 });
   p.add("woodToy", 0xc9965b, { jitter: 0.03 });
 
-  // Emissive glowing micro-voxels (fire, lanterns, frost windows, magic scroll, screens)
-  p.add("frostGlow", 0x9ed4f5, { emissive: true, jitter: 0.02 });
-  p.add("lanternGlow", 0xffd782, { emissive: true, jitter: 0.01 });
-  p.add("fireCore", 0xffe484, { emissive: true, jitter: 0.02 });
-  p.add("fireOrange", 0xff7b29, { emissive: true, jitter: 0.03 });
-  p.add("bulbRed", 0xff5464, { emissive: true, jitter: 0.01 });
-  p.add("bulbGold", 0xffe073, { emissive: true, jitter: 0.01 });
-  p.add("screenGlow", 0x62e6b8, { emissive: true, jitter: 0.01 });
-  p.add("vaultGlow", 0xffcc4d, { emissive: true, jitter: 0.02 });
+  // HDR emissive voxels (bloom > 1.0 triggers selective UnrealBloomPass halo!)
+  p.add("frostGlow", 0x92cdf5, { emissive: true, bloom: 1.35, jitter: 0.02 });
+  p.add("lanternGlow", 0xffd782, { emissive: true, bloom: 1.85, jitter: 0.01 });
+  p.add("fireCore", 0xffe484, { emissive: true, bloom: 2.0, jitter: 0.02 });
+  p.add("fireOrange", 0xff7b29, { emissive: true, bloom: 1.75, jitter: 0.03 });
+  p.add("bulbRed", 0xff5464, { emissive: true, bloom: 1.7, jitter: 0.01 });
+  p.add("bulbGold", 0xffe073, { emissive: true, bloom: 1.8, jitter: 0.01 });
+  p.add("screenGlow", 0x62e6b8, { emissive: true, bloom: 1.5, jitter: 0.01 });
+  p.add("vaultGlow", 0xffcc4d, { emissive: true, bloom: 2.0, jitter: 0.02 });
   return p;
 }
 
 /**
- * Sculpts the entire 3-Story Cutaway North Pole Workshop Lodge + Snowy Courtyard
- * into our 88x48x68 micro-voxel grid (~287k cells).
+ * Sculpts the centerpiece 3-Story Cutaway Santa's Workshop Hall + immediate courtyard pads.
  */
 function buildWorkshopVoxelWorld() {
   const pal = buildPalette();
   const M = (name) => pal.id(name);
   const grid = new VoxelGrid(GRID_X, GRID_Y, GRID_Z, VOXEL_SIZE, pal);
 
-  // 1. SNOWY COURTYARD BASE (y = 0..1)
-  grid.fillBox(0, 0, 0, GRID_X - 1, 1, GRID_Z - 1, (x, y, z) => {
-    if (y === 0) return M("snowShadow");
-    return M("snow");
-  });
+  // Ground snow slab (y=0..1 -> top surface world Y = 0.5)
+  grid.fillBox(0, 0, 0, GRID_X - 1, 1, GRID_Z - 1, (x, y) => (y === 0 ? M("snowShadow") : M("snow")));
 
-  // Gentle perimeter snowbanks around the edges of the courtyard
-  for (let z = 0; z < GRID_Z; z++) {
-    for (let x = 0; x < GRID_X; x++) {
-      const edge = Math.min(x, GRID_X - 1 - x, z, GRID_Z - 1 - z);
-      if (edge < 4 && z > 44 && (x < 34 || x > 53)) {
-        const h = Math.max(0, 3 - edge + Math.floor(Math.sin(x * 0.35 + z * 0.25) + 1));
-        for (let dy = 0; dy < h; dy++) grid.set(x, 2 + dy, z, M("snow"));
-      }
-    }
-  }
-
-  // Cobblestone walkway leading from the front courtyard into the lodge
-  grid.fillBox(37, 1, 44, 50, 1, 66, (x, y, z) => ((x + z) % 3 === 0 ? M("cobbleDark") : M("cobble")));
-  // Branching stone path to Sleigh Pad (left) and Reindeer Corral (right)
+  // Main cobblestone walkway connecting Workshop front to the Town Square
+  grid.fillBox(37, 1, 44, 50, 1, 67, (x, y, z) => ((x + z) % 3 === 0 ? M("cobbleDark") : M("cobble")));
   grid.fillBox(19, 1, 52, 37, 1, 56, (x, y, z) => ((x + z) % 3 === 0 ? M("cobbleDark") : M("cobble")));
   grid.fillBox(50, 1, 52, 68, 1, 56, (x, y, z) => ((x + z) % 3 === 0 ? M("cobbleDark") : M("cobble")));
 
-  // Sleigh Launch Pad (left courtyard: x=5..20, z=48..61)
-  grid.fillBox(5, 1, 48, 20, 2, 61, (x, y, z) => (y === 2 ? (x % 3 === 0 ? M("plankWarm") : M("plankLight")) : M("timberDark")));
-  // Low wooden fence around launch pad (open toward the walkway)
+  // Sleigh Launch Pad (left front courtyard)
+  grid.fillBox(5, 1, 48, 20, 2, 61, (x, y) => (y === 2 ? (x % 3 === 0 ? M("plankWarm") : M("plankLight")) : M("timberDark")));
   for (let x = 5; x <= 20; x++) {
     grid.set(x, 3, 48, x % 3 === 0 ? M("timberDark") : M("timberMid"));
     grid.set(x, 3, 61, x % 3 === 0 ? M("timberDark") : M("timberMid"));
@@ -179,7 +259,7 @@ function buildWorkshopVoxelWorld() {
     grid.set(5, 3, z, z % 3 === 0 ? M("timberDark") : M("timberMid"));
   }
 
-  // Reindeer Corral (right courtyard: x=68..83, z=49..62)
+  // Reindeer Corral (right front courtyard)
   grid.fillBox(68, 1, 49, 83, 1, 62, M("plankWarm"));
   for (let x = 68; x <= 83; x++) {
     if (x % 3 === 0) {
@@ -194,26 +274,19 @@ function buildWorkshopVoxelWorld() {
     grid.set(83, 3, z, M("timberMid"));
   }
 
-  // Courtyard Glowing Lampposts
-  const lampSpots = [
-    [35, 48],
-    [52, 48],
-    [21, 50],
-    [66, 50],
-  ];
-  for (const [lx, lz] of lampSpots) {
+  // Courtyard Entrance Lampposts
+  for (const [lx, lz] of [[35, 48], [52, 48], [21, 50], [66, 50]]) {
     grid.fillBox(lx, 2, lz, lx, 8, lz, M("iron"));
     grid.set(lx, 9, lz, M("lanternGlow"));
     grid.set(lx, 10, lz, M("iron"));
   }
 
-  // Snow-Dusted Voxel Pine Trees framing the Lodge
+  // Framing Snow-Dusted Pine Trees flanking the main Lodge
   const addPineTree = (tx, tz, height = 16, baseR = 5) => {
     grid.fillBox(tx, 2, tz, tx, 5, tz, M("timberDark"));
-    const tiers = 3;
-    for (let t = 0; t < tiers; t++) {
-      const yStart = 5 + t * Math.floor((height - 5) / tiers);
-      const h = Math.floor((height - 4) / tiers) + 3;
+    for (let t = 0; t < 3; t++) {
+      const yStart = 5 + t * Math.floor((height - 5) / 3);
+      const h = Math.floor((height - 4) / 3) + 3;
       const r = Math.max(2, baseR - t * 1.3);
       grid.fillCone(tx, yStart, tz, h, r, 0.5, (x, y, z, dy) => {
         if (dy >= h - 2 || (dy === 0 && (x + z) % 2 === 0)) return M("snow");
@@ -221,30 +294,23 @@ function buildWorkshopVoxelWorld() {
       });
     }
   };
-  addPineTree(8, 22, 18, 5);
-  addPineTree(10, 38, 15, 4.5);
+  addPineTree(8, 20, 18, 5);
+  addPineTree(10, 36, 15, 4.5);
   addPineTree(79, 20, 19, 5.5);
   addPineTree(77, 36, 15, 4.5);
-  addPineTree(12, 10, 16, 4.5);
-  addPineTree(75, 10, 16, 4.5);
 
-  // =========================================================
-  // 2. MAIN 3-STORY TIMBER WORKSHOP LODGE (x=18..69, z=8..43)
-  // =========================================================
+  // MAIN 3-STORY TIMBER WORKSHOP LODGE (x=18..69, z=8..43)
   const LX0 = 18;
   const LX1 = 69;
   const LZ0 = 8;
   const LZ1 = 43;
 
-  // Stone Foundation Perimeter
   grid.fillBox(LX0 - 1, 1, LZ0 - 1, LX1 + 1, 1, LZ1 + 1, M("stone"));
+  grid.fillBox(LX0 + 1, 1, LZ0 + 1, LX1 - 1, 1, LZ1, (x, y, z) =>
+    z % 2 === 0 ? (x % 7 === 0 ? M("timberMid") : M("plankLight")) : M("plankWarm")
+  );
 
-  // Floor 1 Oak Plank Floor (y=1 -> walking surface is y=2)
-  grid.fillBox(LX0 + 1, 1, LZ0 + 1, LX1 - 1, 1, LZ1, (x, y, z) => {
-    return (z % 2 === 0 ? (x % 7 === 0 ? M("timberMid") : M("plankLight")) : M("plankWarm"));
-  });
-
-  // Intricate Micro-Voxel Holiday Rug in center of Great Hall
+  // Micro-Voxel Holiday Persian Rug
   grid.fillBox(30, 1, 20, 52, 1, 34, (x, y, z) => {
     const border = x === 30 || x === 52 || z === 20 || z === 34;
     const inner = x === 32 || x === 50 || z === 22 || z === 32;
@@ -252,8 +318,8 @@ function buildWorkshopVoxelWorld() {
     return (x + z) % 4 === 0 ? M("rugGold") : M("rugRed");
   });
 
-  // Back Wall (z=8..9) & Left Wall (x=18..19) up to Floor 3 eaves (y=2..33)
-  grid.fillBox(LX0, 2, LZ0, LX1, 33, LZ0 + 1, (x, y, z) => {
+  // Timber-Framed Walls
+  grid.fillBox(LX0, 2, LZ0, LX1, 33, LZ0 + 1, (x, y) => {
     if (y === 2 || y === 14 || y === 27 || y === 33) return M("timberDark");
     if (x === LX0 || x === LX1 || x === 34 || x === 53) return M("timberDark");
     return M("plaster");
@@ -263,110 +329,71 @@ function buildWorkshopVoxelWorld() {
     if (z === LZ0 || z === LZ1 || z === 25) return M("timberDark");
     return M("plaster");
   });
-  // Partial Right Wall (back half closed, front-right open cutaway so conveyor & stairs shine!)
   grid.fillBox(LX1 - 1, 2, LZ0, LX1, 33, 24, (x, y, z) => {
     if (y === 2 || y === 14 || y === 27 || y === 33) return M("timberDark");
     if (z === LZ0 || z === 24) return M("timberDark");
     return M("plaster");
   });
-  // Structural Front Corner Timber Pillars
   grid.fillBox(LX0, 2, LZ1 - 1, LX0 + 1, 33, LZ1, M("timberDark"));
   grid.fillBox(LX1 - 1, 2, LZ1 - 1, LX1, 33, LZ1, M("timberDark"));
 
-  // Arched Snow-Frosted Windows (Cool Arctic Blue Glow contrasting warm fire!)
-  // Floor 1 windows
-  grid.buildArchedWindow(26, 4, LZ0 + 1, 7, 8, M("timberDark"), M("frostGlow"), "z");
-  grid.buildArchedWindow(26, 4, LZ0, 7, 8, M("timberDark"), M("frostGlow"), "z");
+  // Arched Snow-Frosted Windows
+  for (const wy of [4, 17]) {
+    grid.buildArchedWindow(26, wy, LZ0 + 1, 7, 8, M("timberDark"), M("frostGlow"), "z");
+    grid.buildArchedWindow(26, wy, LZ0, 7, 8, M("timberDark"), M("frostGlow"), "z");
+    grid.buildArchedWindow(LX0 + 1, wy, 17, 7, 8, M("timberDark"), M("frostGlow"), "x");
+    grid.buildArchedWindow(LX0, wy, 17, 7, 8, M("timberDark"), M("frostGlow"), "x");
+    grid.buildArchedWindow(LX0 + 1, wy, 34, 7, 8, M("timberDark"), M("frostGlow"), "x");
+    grid.buildArchedWindow(LX0, wy, 34, 7, 8, M("timberDark"), M("frostGlow"), "x");
+  }
   grid.buildArchedWindow(58, 4, LZ0 + 1, 7, 8, M("timberDark"), M("frostGlow"), "z");
   grid.buildArchedWindow(58, 4, LZ0, 7, 8, M("timberDark"), M("frostGlow"), "z");
-  grid.buildArchedWindow(LX0 + 1, 4, 17, 7, 8, M("timberDark"), M("frostGlow"), "x");
-  grid.buildArchedWindow(LX0, 4, 17, 7, 8, M("timberDark"), M("frostGlow"), "x");
-  grid.buildArchedWindow(LX0 + 1, 4, 34, 7, 8, M("timberDark"), M("frostGlow"), "x");
-  grid.buildArchedWindow(LX0, 4, 34, 7, 8, M("timberDark"), M("frostGlow"), "x");
 
-  // Floor 2 windows
-  grid.buildArchedWindow(26, 17, LZ0 + 1, 7, 8, M("timberDark"), M("frostGlow"), "z");
-  grid.buildArchedWindow(26, 17, LZ0, 7, 8, M("timberDark"), M("frostGlow"), "z");
-  grid.buildArchedWindow(LX0 + 1, 17, 17, 7, 8, M("timberDark"), M("frostGlow"), "x");
-  grid.buildArchedWindow(LX0, 17, 17, 7, 8, M("timberDark"), M("frostGlow"), "x");
-  grid.buildArchedWindow(LX0 + 1, 17, 34, 7, 8, M("timberDark"), M("frostGlow"), "x");
-  grid.buildArchedWindow(LX0, 17, 34, 7, 8, M("timberDark"), M("frostGlow"), "x");
-
-  // =========================================================
-  // 3. GRAND STONE HEARTH FIREPLACE & BRICK CHIMNEY
-  // =========================================================
-  // Stone hearth base on Floor 1 (x=37..49, z=10..14, y=2..11)
+  // GRAND STONE HEARTH FIREPLACE & BRICK CHIMNEY
   grid.fillBox(37, 2, 10, 49, 10, 13, (x, y, z) => ((x + y + z) % 3 === 0 ? M("cobbleDark") : M("stone")));
-  // Wooden mantel beam
   grid.fillBox(36, 11, 10, 50, 11, 14, M("timberDark"));
-  // Carve glowing arched firebox opening
   grid.carveBox(40, 2, 11, 46, 7, 14);
-  // Hearth floor & embers
   grid.fillBox(40, 2, 11, 46, 2, 12, M("fireOrange"));
   grid.fillBox(41, 3, 11, 45, 3, 12, M("fireCore"));
-  // Festive holly garland & stockings along the mantel
   grid.fillBox(37, 12, 14, 49, 12, 14, (x) => (x % 3 === 0 ? M("bulbGold") : M("garland")));
   for (const sx of [38, 43, 48]) {
     grid.fillBox(sx, 9, 14, sx, 10, 14, M("crimson"));
     grid.set(sx, 11, 14, M("snow"));
   }
-  // Brick Chimney rising cleanly up through Floors 2, 3, and Snow Roof!
-  grid.fillBox(40, 12, 10, 46, 46, 13, (x, y, z) => ((x + y) % 2 === 0 ? M("brick") : M("stone")));
-  // Wreath on chimney breast
+  grid.fillBox(40, 12, 10, 46, 46, 13, (x, y) => ((x + y) % 2 === 0 ? M("brick") : M("stone")));
   grid.fillBox(41, 13, 14, 45, 17, 14, (x, y) => {
-    const dx = x - 43;
-    const dy = y - 15;
-    const d2 = dx * dx + dy * dy;
-    if (d2 >= 2 && d2 <= 5) return d2 === 4 && dy === -2 ? M("crimson") : M("garland");
+    const d2 = (x - 43) ** 2 + (y - 15) ** 2;
+    if (d2 >= 2 && d2 <= 5) return d2 === 4 && y === 13 ? M("crimson") : M("garland");
     return 0;
   });
-  // Firewood log pile next to fireplace
   grid.fillBox(33, 2, 11, 36, 4, 13, M("timberMid"));
 
-  // =========================================================
-  // 4. FLOOR 1 FURNITURE (Foundry & Bounty Engineering Bay)
-  // =========================================================
-  const buildWorkbench = (x0, y0, z0, w, d, withScreen = true) => {
-    // 4 legs
-    grid.fillBox(x0, y0, z0, x0, y0 + 2, z0, M("timberDark"));
-    grid.fillBox(x0 + w - 1, y0, z0, x0 + w - 1, y0 + 2, z0, M("timberDark"));
-    grid.fillBox(x0, y0, z0 + d - 1, x0, y0 + 2, z0 + d - 1, M("timberDark"));
-    grid.fillBox(x0 + w - 1, y0, z0 + d - 1, x0 + w - 1, y0 + 2, z0 + d - 1, M("timberDark"));
-    // Tabletop
-    grid.fillBox(x0, y0 + 3, z0, x0 + w - 1, y0 + 3, z0 + d - 1, M("plankLight"));
-    // Tools, paper, tiny lamp, optional glowing monitor
-    if (withScreen) {
-      grid.fillBox(x0 + 2, y0 + 4, z0 + 1, x0 + 4, y0 + 6, z0 + 1, M("iron"));
-      grid.fillBox(x0 + 2, y0 + 5, z0 + 2, x0 + 4, y0 + 6, z0 + 2, M("screenGlow"));
+  // Workbenches & Packed Toy Shelves
+  const buildWorkbench = (x0, y0, z0, w, d) => {
+    for (const [lx, lz] of [[x0, z0], [x0 + w - 1, z0], [x0, z0 + d - 1], [x0 + w - 1, z0 + d - 1]]) {
+      grid.fillBox(lx, y0, lz, lx, y0 + 2, lz, M("timberDark"));
     }
+    grid.fillBox(x0, y0 + 3, z0, x0 + w - 1, y0 + 3, z0 + d - 1, M("plankLight"));
+    grid.fillBox(x0 + 2, y0 + 4, z0 + 1, x0 + 4, y0 + 6, z0 + 1, M("iron"));
+    grid.fillBox(x0 + 2, y0 + 5, z0 + 2, x0 + 4, y0 + 6, z0 + 2, M("screenGlow"));
     grid.set(x0 + w - 2, y0 + 4, z0 + 1, M("lanternGlow"));
     grid.set(x0 + 1, y0 + 4, z0 + d - 2, M("woodToy"));
+    grid.set(x0 + w - 3, y0 + 4, z0 + d - 2, M("crimson"));
   };
+  buildWorkbench(23, FLOOR1_VY, 15, 8, 5);
+  buildWorkbench(23, FLOOR1_VY, 29, 8, 5);
 
-  // Pip-Apprentice Research Foundry Workbench (left-back)
-  buildWorkbench(23, FLOOR1_VY, 15, 8, 5, true);
-  // Tinsel-Tinkerer Bounty Engineering Workbench (left-front)
-  buildWorkbench(23, FLOOR1_VY, 29, 8, 5, true);
-
-  // Packed Toy & Book Shelves along Left Wall (Floor 1)
   grid.fillBox(20, 2, 22, 21, 11, 27, (x, y, z) => {
     if (y % 3 === 0 || z === 22 || z === 27) return M("timberDark");
-    const toyColors = [M("crimson"), M("bookBlue"), M("gold"), M("bookTeal"), M("woodToy")];
-    return toyColors[(y * 5 + z * 3) % toyColors.length];
+    const toys = [M("crimson"), M("bookBlue"), M("gold"), M("bookTeal"), M("woodToy")];
+    return toys[(y * 5 + z * 3) % toys.length];
   });
 
-  // =========================================================
-  // 5. FLOOR 2 MEZZANINE BALCONY & CONVEYOR DECK (y=14 slab -> surface y=15)
-  // =========================================================
-  // Floor 2 slab with open center-front atrium so Floor 1 fireplace is visible from above!
-  // Left wing (x=20..39, z=10..38)
-  grid.fillBox(20, 14, 10, 39, 14, 38, (x, y, z) => (x % 3 === 0 ? M("plankWarm") : M("plankLight")));
-  // Back bridge (x=39..68, z=10..24)
+  // FLOOR 2 MEZZANINE BALCONY & CONVEYOR GALLERY
+  grid.fillBox(20, 14, 10, 39, 14, 38, (x) => (x % 3 === 0 ? M("plankWarm") : M("plankLight")));
   grid.fillBox(39, 14, 10, 68, 14, 24, (x, y, z) => (z % 3 === 0 ? M("plankWarm") : M("plankLight")));
-  // Right conveyor gallery (x=47..68, z=24..41)
-  grid.fillBox(47, 14, 24, 68, 14, 41, (x, y, z) => (x % 3 === 0 ? M("plankWarm") : M("plankLight")));
+  grid.fillBox(47, 14, 24, 68, 14, 41, (x) => (x % 3 === 0 ? M("plankWarm") : M("plankLight")));
 
-  // Wooden Balustrade Railings overlooking the Great Hall atrium
   const buildRailingX = (x0, x1, y0, z) => {
     for (let x = x0; x <= x1; x++) {
       grid.set(x, y0 + 2, z, M("timberDark"));
@@ -385,35 +412,26 @@ function buildWorkshopVoxelWorld() {
   buildRailingZ(47, FLOOR2_VY, 24, 41);
   buildRailingX(47, 68, FLOOR2_VY, 41);
 
-  // WALKABLE STAIRCASE #1: Floor 1 (y=2) -> Floor 2 (y=15) along Right Side (x=62..67)
-  // Carve stairwell opening in Floor 2 slab first!
+  // Walkable Staircase #1 (Floor 1 -> Floor 2)
   grid.carveBox(62, 14, 16, 67, 14, 40);
   for (let s = 0; s < 13; s++) {
     const sy = FLOOR1_VY + s;
     const sz = 40 - s * 2;
     grid.fillBox(62, sy, sz - 1, 67, sy, sz, M("plankLight"));
-    // Support beam under steps
     if (s > 0) grid.fillBox(62, sy - 1, sz - 1, 62, sy - 1, sz, M("timberDark"));
   }
-  // Ensure clean landing at top of Staircase #1 (z=10..15, x=62..67)
   grid.fillBox(62, 14, 10, 67, 14, 15, M("plankLight"));
 
-  // Floor 2 Master Crafter Workbench (Holly-Crafter)
-  buildWorkbench(27, FLOOR2_VY, 14, 9, 5, true);
+  buildWorkbench(27, FLOOR2_VY, 14, 9, 5);
+  grid.fillBox(49, FLOOR2_VY, 30, 60, FLOOR2_VY + 1, 35, (x, y, z) =>
+    y === FLOOR2_VY + 1 && z >= 31 && z <= 34 ? M("beltRubber") : x % 3 === 0 ? M("brass") : M("iron")
+  );
 
-  // Floor 2 Conveyor Belt Base (running along x=49..60, z=29..36, y=15..16)
-  grid.fillBox(49, FLOOR2_VY, 30, 60, FLOOR2_VY + 1, 35, (x, y, z) => {
-    if (y === FLOOR2_VY + 1 && z >= 31 && z <= 34) return M("beltRubber");
-    return (x % 3 === 0 ? M("brass") : M("iron"));
-  });
-
-  // =========================================================
-  // 6. FLOOR 3 SANTA'S ATTIC OBSERVATORY & GOLDEN LOCKBOX (y=27 slab -> y=28 surface)
-  // =========================================================
+  // FLOOR 3 SANTA'S ATTIC OBSERVATORY & GOLDEN LOCKBOX
   grid.fillBox(20, 27, 10, 67, 27, 33, (x, y, z) => (z % 2 === 0 ? M("plankLight") : M("plankWarm")));
   buildRailingX(26, 67, FLOOR3_VY, 33);
 
-  // WALKABLE STAIRCASE #2: Floor 2 (y=15) -> Floor 3 (y=28) along Left Side (x=20..25)
+  // Walkable Staircase #2 (Floor 2 -> Floor 3)
   grid.carveBox(20, 27, 13, 25, 27, 34);
   for (let s = 0; s < 13; s++) {
     const sy = FLOOR2_VY + s;
@@ -423,90 +441,60 @@ function buildWorkshopVoxelWorld() {
   }
   grid.fillBox(20, 27, 10, 25, 27, 12, M("plankLight"));
 
-  // Santa Director's Desk + Illuminated Nice & Naughty Parchment Scroll draping over front!
-  grid.fillBox(34, FLOOR3_VY, 19, 44, FLOOR3_VY + 3, 24, (x, y, z) => (y === FLOOR3_VY + 3 ? M("plankLight") : M("timberDark")));
-  // Parchment scroll on desk cascading down front edge
+  // Santa's Desk + Cascading Nice & Naughty Scroll
+  grid.fillBox(34, FLOOR3_VY, 19, 44, FLOOR3_VY + 3, 24, (x, y) => (y === FLOOR3_VY + 3 ? M("plankLight") : M("timberDark")));
   grid.fillBox(37, FLOOR3_VY + 4, 21, 41, FLOOR3_VY + 4, 24, M("parchment"));
   grid.fillBox(37, FLOOR3_VY + 1, 25, 41, FLOOR3_VY + 3, 25, M("parchment"));
-  // Santa's crimson wingback chair
   grid.fillBox(38, FLOOR3_VY, 16, 40, FLOOR3_VY + 4, 17, M("crimson"));
 
-  // Golden Christmas Giving Lockbox Vault (Floor 3 right: x=52..58, z=17..21)
+  // Golden Christmas Giving Lockbox Vault
   grid.fillBox(52, FLOOR3_VY, 17, 58, FLOOR3_VY + 3, 21, (x, y, z) => {
     const edge = x === 52 || x === 58 || z === 17 || z === 21 || y === FLOOR3_VY + 3;
     if (y === FLOOR3_VY + 2 && z === 21 && x === 55) return M("vaultGlow");
     return edge ? M("gold") : M("timberDark");
   });
-  // Glowing Lockbox crown jewels on top
   grid.fillBox(53, FLOOR3_VY + 4, 18, 57, FLOOR3_VY + 4, 20, M("vaultGlow"));
 
-  // Attic Circular Snowy Window (Floor 3 back gable left: cx=31, cy=33, z=8..9)
+  // Circular Frosted Attic Window
   for (let dy = -3; dy <= 3; dy++) {
     for (let dx = -3; dx <= 3; dx++) {
       const d2 = dx * dx + dy * dy;
       if (d2 <= 10) {
-        const isRim = d2 >= 7 || dx === 0 || dy === 0;
-        const m = isRim ? M("timberDark") : M("frostGlow");
+        const m = d2 >= 7 || dx === 0 || dy === 0 ? M("timberDark") : M("frostGlow");
         grid.set(31 + dx, 33 + dy, LZ0, m);
         grid.set(31 + dx, 33 + dy, LZ0 + 1, m);
       }
     }
   }
 
-  // =========================================================
-  // 7. GABLED SNOW-COVERED VOXEL ROOF & TWINKLING STRING LIGHTS
-  // =========================================================
+  // Snow-Covered Gabled Roof + String Lights + Hanging Lanterns
   const roofCenterX = Math.floor((LX0 + LX1) / 2);
-  const roofPeakY = 44;
   for (let x = LX0 - 2; x <= LX1 + 2; x++) {
-    const dist = Math.abs(x - roofCenterX);
-    const roofY = Math.max(33, roofPeakY - Math.floor(dist * 0.42));
-    // Back gable fill wall on Floor 3
-    if (x >= LX0 && x <= LX1) {
-      grid.fillBox(x, 34, LZ0, x, roofY - 1, LZ0 + 1, M("plaster"));
-    }
-    // Sloped roof timber underside + snow layer on top (covering back 2/3 so cutaway stays bright & readable!)
+    const roofY = Math.max(33, 44 - Math.floor(Math.abs(x - roofCenterX) * 0.42));
+    if (x >= LX0 && x <= LX1) grid.fillBox(x, 34, LZ0, x, roofY - 1, LZ0 + 1, M("plaster"));
     for (let z = LZ0 - 1; z <= 35; z++) {
       grid.set(x, roofY, z, M("shingle"));
       grid.set(x, roofY + 1, z, (x + z) % 7 === 0 ? M("snowShadow") : M("snow"));
     }
   }
-  // Exposed overhead timber rafters
-  for (const rx of [25, 36, 48, 60]) {
-    grid.fillBox(rx, 33, LZ0 + 1, rx, 33, 35, M("timberDark"));
-  }
-
-  // Festive Twinkling String Lights along mezzanine & eaves
+  for (const rx of [25, 36, 48, 60]) grid.fillBox(rx, 33, LZ0 + 1, rx, 33, 35, M("timberDark"));
   for (let x = 21; x <= 67; x += 3) {
     const bulb = x % 6 === 0 ? M("bulbRed") : M("bulbGold");
     grid.set(x, 13, 38, bulb);
     grid.set(x, 26, 33, bulb);
     grid.set(x, 32, 35, bulb);
   }
-
-  // Hanging Brass Lanterns on every floor
-  const hangLantern = (lx, yTop, lz) => {
+  for (const [lx, yTop, lz] of [[33, 13, 25], [53, 13, 25], [33, 26, 20], [55, 26, 24], [38, 36, 22], [55, 36, 20]]) {
     grid.fillBox(lx, yTop - 2, lz, lx, yTop, lz, M("iron"));
     grid.set(lx, yTop - 3, lz, M("lanternGlow"));
-  };
-  hangLantern(33, 13, 25);
-  hangLantern(53, 13, 25);
-  hangLantern(33, 26, 20);
-  hangLantern(55, 26, 24);
-  hangLantern(38, 36, 22);
-  hangLantern(55, 36, 20);
+  }
 
   return grid;
 }
 
-/**
- * Builds an articulated micro-voxel character (Santa, AI Elf, or Playable 3rd-Person Explorer Elf!)
- * Each voxel is 0.095 world units (~13 voxels tall for Elves, ~15 for Santa).
- */
 function buildVoxelCharacter(opts) {
   const {
     isSanta = false,
-    isPlayer = false,
     coatHex = 0x1b6b43,
     hatHex = 0xb3262a,
     trimHex = 0xe8c36c,
@@ -517,7 +505,6 @@ function buildVoxelCharacter(opts) {
   const vs = isSanta ? 0.115 : 0.098;
   const root = new THREE.Group();
 
-  // Left & Right Legs (articulated pivots for smooth walking!)
   const makeLeg = () =>
     createVoxelModel(3, 5, 3, vs, (g, p) => {
       const boot = p.add("boot", 0x2a1c14);
@@ -533,7 +520,6 @@ function buildVoxelCharacter(opts) {
   rightLeg.position.set(1.6 * vs, 0, 0);
   root.add(leftLeg, rightLeg);
 
-  // Upper Body + Head + Pointy Hat (bobbing torso group)
   const upper = new THREE.Group();
   upper.position.y = 4.6 * vs;
   const torsoMesh = createVoxelModel(9, 13, 9, vs, (g, p) => {
@@ -549,15 +535,11 @@ function buildVoxelCharacter(opts) {
     const pack = p.add("pack", 0x7b4c28);
     const strap = p.add("strap", 0x4b2e19);
 
-    // Coat torso
     g.fillBox(2, 0, 2, 6, 5, 6, coat);
-    // Fur/gold lower trim
     g.fillBox(2, 0, 2, 6, 0, 6, trim);
-    // Belt & gold buckle
     g.fillBox(2, 2, 2, 6, 2, 6, belt);
     g.set(4, 2, 6, buckle);
 
-    // Explorer leather backpack on back (-Z is back when facing +Z)
     if (hasBackpack) {
       g.fillBox(2, 1, 0, 6, 4, 1, pack);
       g.set(4, 3, 0, buckle);
@@ -565,29 +547,21 @@ function buildVoxelCharacter(opts) {
       g.fillBox(6, 1, 2, 6, 5, 2, strap);
     }
 
-    // Head
     g.fillBox(2, 6, 2, 6, 9, 6, skin);
-    // Hair back & sides
     g.fillBox(2, 7, 2, 6, 9, 3, isSanta ? beard : hair);
-    // Eyes on +Z front face
     g.set(3, 8, 6, eye);
     g.set(5, 8, 6, eye);
-
-    // Santa's lush voxel beard
     if (isSanta) {
       g.fillBox(2, 5, 5, 6, 7, 7, beard);
       g.fillBox(3, 4, 6, 5, 5, 7, beard);
     }
-
-    // Festive Pointy Voxel Hat
     g.fillBox(1, 10, 1, 7, 10, 7, trim);
     g.fillBox(2, 11, 2, 6, 11, 6, hat);
     g.fillBox(3, 12, 2, 5, 12, 5, hat);
-    g.set(4, 12, 1, trim); // Pom-pom bobble!
+    g.set(4, 12, 1, trim);
   });
   upper.add(torsoMesh);
 
-  // Arms
   const makeArm = () =>
     createVoxelModel(2, 5, 2, vs, (g, p) => {
       const coat = p.add("coat", coatHex);
@@ -595,19 +569,17 @@ function buildVoxelCharacter(opts) {
       g.fillBox(0, 1, 0, 1, 4, 1, coat);
       g.fillBox(0, 0, 0, 1, 0, 1, glove);
     });
-
   const leftArm = makeArm();
   leftArm.position.set(-3.4 * vs, 1.0 * vs, 0);
   const rightArm = makeArm();
   rightArm.position.set(3.4 * vs, 1.0 * vs, 0);
   upper.add(leftArm, rightArm);
 
-  // Handheld Glowing Brass Voxel Lantern for our 3rd-Person Explorer Elf!
   let lanternLight = null;
   if (hasLantern) {
     const lantern = createVoxelModel(3, 4, 3, 0.065, (g, p) => {
       const iron = p.add("iron", 0x3a322c);
-      const glow = p.add("glow", 0xffd773, { emissive: true });
+      const glow = p.add("glow", 0xffd773, { emissive: true, bloom: 2.0 });
       g.fillBox(0, 0, 0, 2, 0, 2, iron);
       g.fillBox(0, 3, 0, 2, 3, 2, iron);
       g.fillBox(1, 1, 1, 1, 2, 1, glow);
@@ -615,7 +587,7 @@ function buildVoxelCharacter(opts) {
     lantern.position.set(0, -0.22, 0.16);
     rightArm.add(lantern);
 
-    lanternLight = new THREE.PointLight(0xffcb74, 2.6, 8.5, 1.5);
+    lanternLight = new THREE.PointLight(0xffcb74, 3.0, 9.5, 1.45);
     lanternLight.position.set(0, -0.1, 0.25);
     rightArm.add(lanternLight);
   }
@@ -625,9 +597,6 @@ function buildVoxelCharacter(opts) {
   return root;
 }
 
-/**
- * Builds Santa's Ornate Red-and-Gold Micro-Voxel Sleigh piled with Gift Sacks!
- */
 function buildVoxelSleigh() {
   return createVoxelModel(22, 13, 14, 0.14, (g, p) => {
     const gold = p.add("gold", 0xe5b84b);
@@ -636,32 +605,26 @@ function buildVoxelSleigh() {
     const sack = p.add("sack", 0xb99467);
     const green = p.add("green", 0x1d6b41);
     const blue = p.add("blue", 0x2b6cb0);
-    const lantern = p.add("lantern", 0xffe082, { emissive: true });
+    const lantern = p.add("lantern", 0xffe082, { emissive: true, bloom: 1.9 });
 
-    // Curved Golden Runners
     for (let x = 2; x <= 19; x++) {
       g.set(x, 0, 2, gold);
       g.set(x, 0, 11, gold);
     }
     g.fillBox(19, 1, 2, 20, 2, 2, gold);
     g.fillBox(19, 1, 11, 20, 2, 11, gold);
-    // Struts
     for (const sx of [5, 11, 16]) {
       g.fillBox(sx, 1, 2, sx, 2, 2, gold);
       g.fillBox(sx, 1, 11, sx, 2, 11, gold);
     }
-    // Crimson Sleigh Body
     g.fillBox(3, 3, 2, 17, 6, 11, red);
     g.carveBox(5, 4, 3, 16, 6, 10);
-    // High Curved Backrest
     g.fillBox(2, 6, 2, 4, 9, 11, red);
     g.fillBox(2, 9, 2, 4, 9, 11, trim);
-    // Front Dashboard + Glowing Sleigh Headlamps
     g.fillBox(16, 6, 2, 17, 7, 11, trim);
     g.set(18, 6, 2, lantern);
     g.set(18, 6, 11, lantern);
 
-    // Overflowing Burlap Gift Sacks & Colorful Voxel Presents!
     g.fillSphere(8, 7, 6.5, 3.2, sack);
     g.fillSphere(12, 6.5, 5.5, 2.6, sack);
     g.fillBox(13, 5, 7, 15, 7, 9, green);
@@ -671,9 +634,6 @@ function buildVoxelSleigh() {
   });
 }
 
-/**
- * Builds a Spinning Brass Micro-Voxel Gear for the Conveyor Wall!
- */
 function buildVoxelGear(radiusVox = 7) {
   const size = radiusVox * 2 + 3;
   const c = Math.floor(size / 2);
@@ -684,7 +644,7 @@ function buildVoxelGear(radiusVox = 7) {
       for (let x = 0; x < size; x++) {
         const dx = x - c;
         const dy = y - c;
-        const r = Math.sqrt(dx * dx + dy * dy);
+        const r = Math.hypot(dx, dy);
         const angle = Math.atan2(dy, dx);
         const tooth = Math.sin(angle * 8) > 0.35 && r <= radiusVox + 0.9 && r >= radiusVox - 1.2;
         const rim = r <= radiusVox - 0.8 && r >= radiusVox - 2.3;
@@ -697,14 +657,10 @@ function buildVoxelGear(radiusVox = 7) {
       }
     }
   });
-  // Re-center vertically so rotation.z spins cleanly around axle
   mesh.children.forEach((child) => child.position.set(0, -(size * 0.14) / 2, 0));
   return mesh;
 }
 
-/**
- * Builds miniature voxel gifts, trains, and teddy bears riding the Floor 2 Conveyor!
- */
 function buildConveyorParcel(kind) {
   if (kind === "train") {
     return createVoxelModel(7, 5, 4, 0.08, (g, p) => {
@@ -735,11 +691,7 @@ function buildConveyorParcel(kind) {
       g.set(3, 4, 3, eye);
     });
   }
-  const colors = [
-    [0xb82428, 0xf2d16b],
-    [0x1b6b43, 0xe8c36c],
-    [0x2563eb, 0xfef3c7],
-  ];
+  const colors = [[0xb82428, 0xf2d16b], [0x1b6b43, 0xe8c36c], [0x2563eb, 0xfef3c7]];
   const [boxHex, ribHex] = colors[kind % colors.length];
   return createVoxelModel(5, 5, 5, 0.085, (g, p) => {
     const box = p.add("box", boxHex);
@@ -748,53 +700,46 @@ function buildConveyorParcel(kind) {
   });
 }
 
-/**
- * Builds a cute Micro-Voxel Reindeer for the Snowy Courtyard Corral!
- */
 function buildVoxelReindeer() {
   return createVoxelModel(9, 9, 5, 0.095, (g, p) => {
     const brown = p.add("brown", 0x7c4e2d);
     const tan = p.add("tan", 0xb88b5e);
     const horn = p.add("horn", 0xd8c39e);
-    const nose = p.add("nose", 0xe63946, { emissive: true });
-    // Legs
+    const nose = p.add("nose", 0xff4757, { emissive: true, bloom: 2.0 });
     for (const [lx, lz] of [[1, 1], [1, 3], [6, 1], [6, 3]]) g.fillBox(lx, 0, lz, lx, 2, lz, brown);
-    // Body
     g.fillBox(1, 3, 1, 6, 4, 3, brown);
-    g.set(0, 4, 2, tan); // Tail
-    // Neck & Head
+    g.set(0, 4, 2, tan);
     g.fillBox(6, 5, 1, 7, 6, 3, brown);
-    g.set(8, 5, 2, nose); // Rudolph nose!
-    // Antlers
+    g.set(8, 5, 2, nose);
     g.fillBox(6, 7, 1, 6, 8, 1, horn);
     g.fillBox(6, 7, 3, 6, 8, 3, horn);
   });
 }
 
 /**
- * Floating Crisp Canvas Sprite Badge above each AI Agent in 3D space.
+ * Floating Crisp Canvas Thought & Activity Bubble above each AI Agent or Village Landmark.
  */
-function createNameTag(title, subtitle) {
+function createActivityBadge(title, subtitle, accentColor = "#e8c36c", isBuilding = false) {
   const cvs = document.createElement("canvas");
-  cvs.width = 256;
-  cvs.height = 68;
+  cvs.width = 340;
+  cvs.height = 88;
   const ctx = cvs.getContext("2d");
-  ctx.fillStyle = "rgba(20, 26, 33, 0.84)";
+  ctx.fillStyle = isBuilding ? "rgba(18, 34, 28, 0.88)" : "rgba(18, 25, 34, 0.88)";
   ctx.beginPath();
-  ctx.roundRect(6, 6, 244, 56, 14);
+  ctx.roundRect(6, 6, 328, 76, 16);
   ctx.fill();
-  ctx.strokeStyle = "rgba(232, 195, 108, 0.65)";
-  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = accentColor;
+  ctx.lineWidth = 2.6;
   ctx.stroke();
 
   ctx.fillStyle = "#f9f3e5";
-  ctx.font = "700 21px 'Plus Jakarta Sans', sans-serif";
+  ctx.font = "700 22px 'Plus Jakarta Sans', sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText(title.slice(0, 20), 128, 30);
+  ctx.fillText(title.slice(0, 26), 170, 34);
 
-  ctx.fillStyle = "#e8c36c";
-  ctx.font = "600 14px 'Plus Jakarta Sans', sans-serif";
-  ctx.fillText(subtitle.slice(0, 26), 128, 50);
+  ctx.fillStyle = accentColor;
+  ctx.font = "600 15px 'Plus Jakarta Sans', sans-serif";
+  ctx.fillText(subtitle.slice(0, 36), 170, 62);
 
   const tex = new THREE.CanvasTexture(cvs);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -802,8 +747,8 @@ function createNameTag(title, subtitle) {
     new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false })
   );
   sprite.renderOrder = 999;
-  sprite.scale.set(1.55, 0.42, 1);
-  sprite.position.y = 2.08;
+  sprite.scale.set(isBuilding ? 3.2 : 2.15, isBuilding ? 0.82 : 0.56, 1);
+  sprite.position.y = isBuilding ? 7.8 : 2.25;
   return sprite;
 }
 
@@ -811,11 +756,15 @@ export async function initWorkshop3D() {
   const canvas = document.getElementById("workshopCanvas");
   if (!canvas) return;
 
-  // 1. Load Live Agents from FastAPI or Static Snapshot
+  // 1. Fetch Live Agents & Village Buildings from FastAPI or Static Snapshot
   let sceneData = {
     halted: false,
     giving_lockbox_cents: 0,
+    nice_count: 3,
+    naughty_count: 2,
+    skills_count: 2,
     agents: DEFAULT_AGENTS,
+    village_buildings: DEFAULT_BUILDINGS,
     activity_feed: [],
   };
   try {
@@ -829,63 +778,110 @@ export async function initWorkshop3D() {
     } catch (_) {}
   }
   const agents = sceneData.agents && sceneData.agents.length ? sceneData.agents : DEFAULT_AGENTS;
+  const buildings =
+    sceneData.village_buildings && sceneData.village_buildings.length
+      ? sceneData.village_buildings
+      : DEFAULT_BUILDINGS;
 
-  // 2. Renderer, Twilight Aurora Scene & Camera
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.shadowMap.enabled = true;
+  // 2. Renderer, Twilight Starry Sky & Selective HDR Bloom Composer (#1)
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
+  let isSoftwareRenderer = false;
+  try {
+    const gl = renderer.getContext();
+    const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+    if (dbg) {
+      const rStr = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "").toLowerCase();
+      isSoftwareRenderer = rStr.includes("swiftshader") || rStr.includes("llvmpipe") || rStr.includes("software");
+    }
+  } catch (_) {}
+
+  renderer.setPixelRatio(isSoftwareRenderer ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.shadowMap.enabled = !isSoftwareRenderer;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false; // Bake crisp static moonlight shadows once -> 0ms/frame shadow cost!
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1.08;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0f1a28);
-  scene.fog = new THREE.FogExp2(0x0f1a28, 0.014);
+  scene.background = new THREE.Color(0x0c1726);
+  scene.fog = new THREE.FogExp2(0x0c1726, 0.0085);
 
-  const camera = new THREE.PerspectiveCamera(44, canvas.clientWidth / 560, 0.1, 140);
-  camera.position.set(...CAMERA_PRESETS.all.pos);
+  const camera = new THREE.PerspectiveCamera(44, canvas.clientWidth / 610, 0.1, 220);
+  camera.position.set(...CAMERA_PRESETS.village.pos);
 
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.dampingFactor = 0.07;
-  controls.target.set(...CAMERA_PRESETS.all.target);
+  controls.target.set(...CAMERA_PRESETS.village.target);
   controls.minDistance = 4.5;
-  controls.maxDistance = 36;
+  controls.maxDistance = 62;
   controls.maxPolarAngle = Math.PI / 2 - 0.04;
 
-  // 3. Cinema Warm-vs-Cool Voxel Lighting (Arctic Moon + Flickering Hearth + Floor Lanterns!)
-  scene.add(new THREE.HemisphereLight(0x9fc5e8, 0x3b2618, 0.72));
+  // Lazy-initialized Selective HDR UnrealBloomPass (ON by default on hardware GPUs, click Bloom to toggle anytime)
+  let bloomEnabled = !isSoftwareRenderer;
+  let composer = null;
+  let bloomPass = null;
+  function ensureComposer() {
+    if (composer) return true;
+    try {
+      const w = Math.max(320, canvas.clientWidth || 760);
+      const h = Math.max(540, canvas.clientHeight || 610);
+      composer = new EffectComposer(renderer);
+      composer.addPass(new RenderPass(scene, camera));
+      bloomPass = new UnrealBloomPass(new THREE.Vector2(Math.floor(w / 2), Math.floor(h / 2)), 0.42, 0.5, 0.94);
+      composer.addPass(bloomPass);
+      composer.addPass(new OutputPass());
+      composer.setSize(w, h);
+      return true;
+    } catch (_) {
+      bloomEnabled = false;
+      return false;
+    }
+  }
+  if (bloomEnabled) ensureComposer();
 
-  const moonDir = new THREE.DirectionalLight(0xcbe4ff, 1.05);
-  moonDir.position.set(-14, 24, 18);
-  moonDir.castShadow = true;
+  const initBloomBtn = document.getElementById("toggleBloomBtn");
+  if (initBloomBtn) {
+    initBloomBtn.textContent = bloomEnabled ? "Bloom: On" : "Bloom: Off";
+  }
+
+  // 3. Cinema Arctic Moonlight + Full Moon + Starfield + Aurora + Warm Hearth Lighting
+  scene.add(new THREE.HemisphereLight(0x9bc4ec, 0x352417, 0.72));
+
+  const moonDir = new THREE.DirectionalLight(0xcde5ff, 1.18);
+  moonDir.position.set(-24, 34, -22);
+  moonDir.castShadow = !isSoftwareRenderer;
   moonDir.shadow.mapSize.set(1024, 1024);
-  moonDir.shadow.camera.left = -18;
-  moonDir.shadow.camera.right = 18;
-  moonDir.shadow.camera.top = 18;
-  moonDir.shadow.camera.bottom = -16;
-  moonDir.shadow.bias = -0.0005;
+  moonDir.shadow.camera.left = -36;
+  moonDir.shadow.camera.right = 36;
+  moonDir.shadow.camera.top = 36;
+  moonDir.shadow.camera.bottom = -32;
+  moonDir.shadow.bias = -0.0004;
   scene.add(moonDir);
 
-  // Warm interior hearth & floor glow lights
-  const hearthPos = new THREE.Vector3(0, 1.6, -5.0);
-  const hearthLight = new THREE.PointLight(0xff8c36, 4.2, 16, 1.5);
-  hearthLight.position.copy(hearthPos);
-  scene.add(hearthLight);
+  // Huge Luminous Full Moon nestled over the North Pole peaks (HDR bloom!)
+  const fullMoon = new THREE.Mesh(
+    new THREE.SphereGeometry(3.8, 20, 16),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.48, 1.32), toneMapped: false })
+  );
+  fullMoon.position.set(-22, 29, -46);
+  scene.add(fullMoon);
 
-  const floor2Light = new THREE.PointLight(0xffd280, 2.8, 15, 1.4);
-  floor2Light.position.set(1.2, 5.8, -2.5);
-  scene.add(floor2Light);
+  // Starry Arctic Sky Points
+  const starCount = 320;
+  const starPos = new Float32Array(starCount * 3);
+  for (let i = 0; i < starCount; i++) {
+    const theta = Math.random() * Math.PI * 2;
+    const rad = 52 + Math.random() * 45;
+    starPos[i * 3] = Math.cos(theta) * rad;
+    starPos[i * 3 + 1] = 16 + Math.random() * 42;
+    starPos[i * 3 + 2] = Math.sin(theta) * rad;
+  }
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
+  scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xe6f2ff, size: 0.32 })));
 
-  const floor3Light = new THREE.PointLight(0xffd269, 3.2, 14, 1.4);
-  floor3Light.position.set(0.5, 8.8, -3.0);
-  scene.add(floor3Light);
-
-  const lockboxLight = new THREE.PointLight(0xffc940, 2.5, 8, 1.5);
-  lockboxLight.position.set(2.9, 8.2, -3.5);
-  scene.add(lockboxLight);
-
-  // Subtle Emerald-and-Gold Northern Lights Ribbon in Background Sky
+  // Subtle Emerald Northern Lights Ribbon
   const auroraGroup = new THREE.Group();
   const auroraMat = new THREE.MeshBasicMaterial({
     color: 0x38d39f,
@@ -894,31 +890,184 @@ export async function initWorkshop3D() {
     side: THREE.DoubleSide,
   });
   for (let i = 0; i < 3; i++) {
-    const ribbon = new THREE.Mesh(new THREE.PlaneGeometry(36, 4.5, 16, 1), auroraMat);
-    ribbon.position.set(-4 + i * 6, 16 + i * 1.4, -22 - i * 3);
-    ribbon.rotation.y = (i - 1) * 0.22;
+    const ribbon = new THREE.Mesh(new THREE.PlaneGeometry(54, 5.5, 16, 1), auroraMat);
+    ribbon.position.set(-6 + i * 9, 25 + i * 2.0, -40 - i * 4);
+    ribbon.rotation.y = (i - 1) * 0.24;
     auroraGroup.add(ribbon);
   }
   scene.add(auroraGroup);
 
-  // 4. BUILD THE MICRO-VOXEL WORKSHOP WORLD!
+  // Warm Interior Hearth & Attic Observatory Lights (fast Lambertian 4-light budget!)
+  const hearthLight = new THREE.PointLight(0xff9640, 4.8, 22, 1.35);
+  hearthLight.position.set(0, 2.2, -4.5);
+  scene.add(hearthLight);
+
+  const floor3Light = new THREE.PointLight(0xffd269, 3.8, 18, 1.35);
+  floor3Light.position.set(1.2, 8.6, -3.2);
+  scene.add(floor3Light);
+
+  // Volumetric Arctic Moonlight Shafts streaming through Floor 1 & Floor 2 arched windows!
+  scene.add(
+    buildMoonlightShafts([
+      [-4.2, 2.2, -5.2],
+      [3.5, 2.2, -5.2],
+      [-4.2, 5.5, -5.2],
+    ])
+  );
+
+  // 4. BUILD THE CENTERPIECE MICRO-VOXEL WORKSHOP + EXPANDED NORTH POLE VILLAGE (#2)
+  let totalVoxels = 0;
+  let totalQuads = 0;
+  const addStats = (st) => {
+    if (!st) return;
+    totalVoxels += st.solidVoxels || 0;
+    totalQuads += st.exposedQuads || 0;
+  };
+
   const worldGrid = buildWorkshopVoxelWorld();
   const worldMesh = worldGrid.buildMesh({ ao: true, roughness: 0.87, metalness: 0.04 });
   scene.add(worldMesh);
+  addStats(worldMesh.userData.voxelStats);
 
-  // Update Voxel Engine Stats Badge in HUD
+  // Extended Snowy Valley Floor, Town Square Plaza & Mountain Horizon
+  const valley = buildVillageValleyFloor();
+  scene.add(valley.group);
+  addStats(valley.stats);
+
+  const mountains = buildAlpineMountainRing();
+  scene.add(mountains.group);
+  addStats(mountains.stats);
+
+  // Giant Illuminated Town Square Christmas Tree at (0, 0.5, 16.5)
+  const giantTree = buildGiantVillageTree();
+  giantTree.group.position.set(0, 0.5, 16.5);
+  scene.add(giantTree.group);
+  addStats(giantTree.stats);
+
+  // Village Colliders & Interactive Stations Registry (#3)
+  const villageColliders = [{ minX: -2.4, maxX: 2.4, minZ: 14.1, maxZ: 18.9 }];
+  const interactiveStations = [];
+  const clickableRoots = [];
+  const chimneyOrigins = [worldGrid.voxelToWorld(43, 46.5, 11.5)];
+
+  // Register Giant Tree as Interactive Village Monument
+  const treeStation = {
+    id: "town-tree",
+    name: "North Pole Village Tree",
+    kind: "monument",
+    status: "ACTIVE",
+    tier_owner: "Community Giving Hub",
+    summary: `Locked Pot: $${((sceneData.giving_lockbox_cents || 0) / 100).toFixed(2)} · ${sceneData.nice_count || 0} Nice & ${sceneData.naughty_count || 0} Naughty inscribed. Wrapped gifts grow under the tree as the Lockbox fills!`,
+    action_label: "Sign Nice & Naughty Scroll",
+    action_type: "scroll",
+    worldPos: new THREE.Vector3(0, 0.5, 16.5),
+    interactRadius: 6.8,
+  };
+  giantTree.group.userData.station = treeStation;
+  clickableRoots.push(giantTree.group);
+  interactiveStations.push(treeStation);
+
+  // Register Santa's Golden Lockbox on Floor 3 as Interactive Station
+  const lockboxStation = {
+    id: "golden-lockbox",
+    name: "Golden Christmas Giving Lockbox",
+    kind: "lockbox",
+    status: "ACTIVE",
+    tier_owner: "Immutable 70%+ Vault (Floor 3)",
+    summary: `Current Balance: $${((sceneData.giving_lockbox_cents || 0) / 100).toFixed(2)} · Split evenly across Dec 25–Jan 5 to all ${sceneData.nice_count || 0} Nice List recipients (0¢ drift).`,
+    action_label: "Inspect 12 Days Distribution",
+    action_type: "lockbox",
+    worldPos: worldGrid.voxelToWorld(55, FLOOR3_VY, 19),
+    interactRadius: 3.4,
+  };
+  interactiveStations.push(lockboxStation);
+
+  // Mount Data-Driven Modular Village Buildings & Expansion Plots!
+  buildings.forEach((b) => {
+    const place = BUILDING_PLACEMENT[b.id];
+    if (!place) {
+      // grand-workshop centerpiece metadata
+      interactiveStations.push({
+        ...b,
+        worldPos: new THREE.Vector3(0, 0.5, 3.5),
+        interactRadius: 0, // navigated via interior stations
+      });
+      return;
+    }
+    const built = buildVillageBuilding(b);
+    built.group.position.set(place.x, 0.5, place.z);
+    built.group.rotation.y = place.rotY;
+
+    const badgeColor =
+      b.status === "ACTIVE" ? "#7be3a8" : b.status === "CONSTRUCTION" ? "#f5c451" : "#9dc6e8";
+    const statusLabel =
+      b.status === "ACTIVE"
+        ? b.tier_owner || "ACTIVE"
+        : b.status === "CONSTRUCTION"
+          ? "IN CONSTRUCTION · Next Pod"
+          : "EXPANSION PLOT";
+    built.group.add(createActivityBadge(b.name, statusLabel, badgeColor, true));
+
+    const station = {
+      ...b,
+      worldPos: new THREE.Vector3(place.x, 0.5, place.z),
+      frontPos: new THREE.Vector3(
+        place.x + Math.sin(place.rotY) * 4.8,
+        0.5,
+        place.z + Math.cos(place.rotY) * 4.8
+      ),
+      interactRadius: 5.5,
+    };
+    built.group.userData.station = station;
+    scene.add(built.group);
+    clickableRoots.push(built.group);
+    interactiveStations.push(station);
+    addStats(built.stats);
+
+    // Register AABB collider so Explorer Elf walks around cottages cleanly
+    villageColliders.push({
+      minX: place.x - built.colliderHalf.x,
+      maxX: place.x + built.colliderHalf.x,
+      minZ: place.z - built.colliderHalf.z,
+      maxZ: place.z + built.colliderHalf.z,
+    });
+
+    if (built.chimneyLocal) {
+      const worldChimney = built.chimneyLocal.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), place.rotY);
+      worldChimney.add(built.group.position);
+      chimneyOrigins.push(worldChimney);
+    }
+  });
+
+  // Update Voxel Engine Stats Badge
   const statsEl = document.getElementById("voxelStatsBadge");
-  if (statsEl && worldMesh.userData.voxelStats) {
-    const { solidVoxels, exposedQuads } = worldMesh.userData.voxelStats;
-    statsEl.textContent = `${solidVoxels.toLocaleString()} micro-voxels · ${exposedQuads.toLocaleString()} culled quads`;
+  if (statsEl) {
+    statsEl.textContent = `${totalVoxels.toLocaleString()} micro-voxels · ${totalQuads.toLocaleString()} culled quads`;
   }
 
-  // 5. ANIMATED VOXEL PROPS (Sleigh, Spinning Brass Gears, Fire Flames, Conveyor Parcels, Reindeer)
+  // 5. RICH INTERIOR & COURTYARD ANIMATED PROPS (Nutcrackers, Toy Train, Gift Cart, 3 Meshed Gears, Sleigh, Smoke)
   const sleigh = buildVoxelSleigh();
-  const sleighPos = worldGrid.voxelToWorld(12, 3, 55);
-  sleigh.position.copy(sleighPos);
+  sleigh.position.copy(worldGrid.voxelToWorld(12, 3, 55));
   sleigh.rotation.y = 0.25;
   scene.add(sleigh);
+
+  // Ceremonial Nutcracker Toy Soldiers flanking the Workshop Entrance!
+  const nutLeft = buildNutcracker(false);
+  nutLeft.position.copy(worldGrid.voxelToWorld(34, FLOOR1_VY, 41));
+  const nutRight = buildNutcracker(true);
+  nutRight.position.copy(worldGrid.voxelToWorld(53, FLOOR1_VY, 41));
+  scene.add(nutLeft, nutRight);
+
+  // Wooden-Wheeled Gift Cart on Floor 1
+  const giftCart = buildGiftCart();
+  giftCart.position.copy(worldGrid.voxelToWorld(52, FLOOR1_VY, 31));
+  giftCart.rotation.y = -0.5;
+  scene.add(giftCart);
+
+  // Miniature Chugging Wooden Toy Train Loop on Floor 1!
+  const toyTrain = buildMiniatureToyTrain();
+  toyTrain.group.position.copy(worldGrid.voxelToWorld(54, FLOOR1_VY, 19));
+  scene.add(toyTrain.group);
 
   // Reindeer in Right Courtyard Corral
   const reindeerList = [];
@@ -930,18 +1079,23 @@ export async function initWorkshop3D() {
     reindeerList.push({ mesh: rMesh, baseY: rMesh.position.y, phase: rx });
   }
 
-  // Spinning Brass Voxel Gears on Floor 2 Back-Right Wall
+  // 3 Meshed Create-Mod-Style Spinning Brass Gears on Floor 2 Back-Right Wall!
   const gear1 = buildVoxelGear(7);
-  gear1.position.copy(worldGrid.voxelToWorld(54, 21, 11));
+  gear1.position.copy(worldGrid.voxelToWorld(53, 21, 11));
   const gear2 = buildVoxelGear(5);
-  gear2.position.copy(worldGrid.voxelToWorld(61, 18, 11));
-  scene.add(gear1, gear2);
+  gear2.position.copy(worldGrid.voxelToWorld(60, 18, 11));
+  const gear3 = buildVoxelGear(4);
+  gear3.position.copy(worldGrid.voxelToWorld(60, 24, 11));
+  scene.add(gear1, gear2, gear3);
 
-  // Animated Hearth Fire Flame Cubes
+  // Hearth Fire Flame Cubes (HDR Bloom!)
   const flameCubes = [];
   const flameGeo = new THREE.BoxGeometry(0.24, 0.28, 0.24);
   for (let i = 0; i < 8; i++) {
-    const mat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xffa62b : 0xffe478 });
+    const mat = new THREE.MeshBasicMaterial({
+      color: i % 2 === 0 ? new THREE.Color(1.8, 1.05, 0.25) : new THREE.Color(2.0, 1.75, 0.8),
+      toneMapped: false,
+    });
     const f = new THREE.Mesh(flameGeo, mat);
     const fp = worldGrid.voxelToWorld(41 + (i % 5), 3.4, 11.4 + (i % 2) * 0.4);
     f.position.copy(fp);
@@ -951,7 +1105,7 @@ export async function initWorkshop3D() {
     flameCubes.push(f);
   }
 
-  // Moving Voxel Parcels (Gifts, Wooden Trains, Teddy Bears) on Floor 2 Conveyor Belt
+  // Moving Voxel Parcels on Floor 2 Conveyor Belt
   const conveyorStart = worldGrid.voxelToWorld(49, FLOOR2_VY + 2, 32.5);
   const conveyorEnd = worldGrid.voxelToWorld(60, FLOOR2_VY + 2, 32.5);
   const conveyorItems = [];
@@ -965,25 +1119,40 @@ export async function initWorkshop3D() {
     conveyorItems.push(item);
   }
 
-  // Falling Micro-Voxel Cube Snowflakes!
-  const snowCount = 260;
-  const snowGeo = new THREE.BoxGeometry(0.11, 0.11, 0.11);
+  // Rising Voxel Chimney Smoke Puffs (Workshop + Active Village Cottages!)
+  const smokePuffs = [];
+  const smokeGeo = new THREE.BoxGeometry(0.38, 0.38, 0.38);
+  chimneyOrigins.forEach((orig, cIdx) => {
+    for (let i = 0; i < 5; i++) {
+      const puff = new THREE.Mesh(
+        smokeGeo,
+        new THREE.MeshBasicMaterial({ color: 0xdce7f2, transparent: true, opacity: 0.45 })
+      );
+      puff.userData = { origin: orig.clone(), phase: i * 0.2 + cIdx * 0.13 };
+      scene.add(puff);
+      smokePuffs.push(puff);
+    }
+  });
+
+  // Falling Micro-Voxel Cube Snowflakes across the entire North Pole Valley!
+  const snowCount = 420;
+  const snowGeo = new THREE.BoxGeometry(0.12, 0.12, 0.12);
   const snowMat = new THREE.MeshBasicMaterial({ color: 0xf4f9ff });
   const snowInst = new THREE.InstancedMesh(snowGeo, snowMat, snowCount);
   const snowData = [];
   const dummy = new THREE.Object3D();
   for (let i = 0; i < snowCount; i++) {
     snowData.push({
-      x: (Math.random() - 0.5) * 32,
-      y: Math.random() * 18,
-      z: (Math.random() - 0.5) * 26,
-      spd: 0.018 + Math.random() * 0.02,
+      x: (Math.random() - 0.5) * 62,
+      y: Math.random() * 24,
+      z: (Math.random() - 0.3) * 56,
+      spd: 0.018 + Math.random() * 0.022,
       drift: Math.random() * Math.PI * 2,
     });
   }
   scene.add(snowInst);
 
-  // 6. SPAWN ANIMATED LIVE AI AGENTS ON THEIR ASSIGNED FLOORS
+  // 6. SPAWN ANIMATED LIVE AI AGENTS WITH FLOATING THOUGHT BUBBLES (#3)
   const aiCharacters = [];
   const floorSlots = {
     3: [
@@ -1016,8 +1185,10 @@ export async function initWorkshop3D() {
     const mesh = buildVoxelCharacter({ isSanta, coatHex, hatHex, trimHex });
     mesh.position.copy(slot.desk);
     mesh.userData.agent = ag;
-    mesh.add(createNameTag(ag.name, `${ag.status} · Floor ${fl}`));
+    const thoughtLine = ag.thought || `${ag.status} · Floor ${fl}`;
+    mesh.add(createActivityBadge(ag.name, thoughtLine, isSanta ? "#f5c451" : "#7be3a8", false));
     scene.add(mesh);
+    clickableRoots.push(mesh);
 
     aiCharacters.push({
       mesh,
@@ -1029,22 +1200,21 @@ export async function initWorkshop3D() {
     });
   });
 
-  // 7. PLAYABLE 3RD-PERSON EXPLORER ELF AVATAR (Concept B Hero!)
+  // 7. PLAYABLE 3RD-PERSON EXPLORER ELF AVATAR (Walkable Across Entire North Pole Village!)
   const playerMesh = buildVoxelCharacter({
-    isPlayer: true,
     coatHex: 0x1e7a48,
     hatHex: 0x165e37,
     trimHex: 0xe6b84c,
     hasLantern: true,
     hasBackpack: true,
   });
-  const playerSpawn = worldGrid.voxelToWorld(43, FLOOR1_VY, 48);
+  const playerSpawn = new THREE.Vector3(0, 0.5, 9.2); // Standing between Town Square & Workshop Door!
   playerMesh.position.copy(playerSpawn);
-  playerMesh.rotation.y = Math.PI; // Facing into the glowing workshop!
+  playerMesh.rotation.y = Math.PI;
   scene.add(playerMesh);
 
   const playerState = {
-    mode: "diorama", // "diorama" | "thirdperson"
+    mode: "diorama",
     pos: playerSpawn.clone(),
     velY: 0,
     grounded: true,
@@ -1055,26 +1225,26 @@ export async function initWorkshop3D() {
     lastMouseX: 0,
     lastMouseY: 0,
     walkAnim: 0,
-    nearestAgent: null,
+    nearbyTarget: null, // { type: "agent"|"station", obj }
   };
 
-  // Keyboard & Pointer controls for 3rd-Person Mode
+  // Keyboard & Pointer controls
   const keys = new Set();
-  const isTypingInForm = () => {
+  const isTyping = () => {
     const tag = (document.activeElement && document.activeElement.tagName) || "";
     return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
   };
 
   window.addEventListener("keydown", (e) => {
-    if (isTypingInForm()) return;
+    if (isTyping()) return;
     const k = e.key.toLowerCase();
     if (playerState.mode === "thirdperson") {
       if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright", " ", "shift", "q", "e"].includes(k)) {
         keys.add(k);
         if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault();
       }
-      if (k === "f" && playerState.nearestAgent) {
-        selectAgent(playerState.nearestAgent, false);
+      if (k === "f" && playerState.nearbyTarget) {
+        triggerInteraction(playerState.nearbyTarget);
       }
       if (k === "escape") setCameraMode("diorama");
     }
@@ -1102,23 +1272,29 @@ export async function initWorkshop3D() {
     playerState.draggingLook = false;
   });
 
-  // 8. INSPECTOR & HYBRID MODE UI WIRING
+  // 8. INSPECTOR, INTERACTIVE STATIONS, VILLAGE DIRECTORY & HUD WIRING
   const rosterEl = document.getElementById("workshopRoster");
+  const buildingsEl = document.getElementById("villageBuildingsList");
   const detailEl = document.getElementById("agentInspectorDetail");
   const overlayEl = document.getElementById("viewportOverlayHint");
   const modeBtn = document.getElementById("toggleThirdPersonBtn");
+  const bloomBtn = document.getElementById("toggleBloomBtn");
   const dpadEl = document.getElementById("thirdPersonDpad");
+  const interactPromptEl = document.getElementById("interactPrompt");
+  const exportMcBtn = document.getElementById("exportMcBtn");
 
-  // Smooth Camera Transitions (Diorama Mode)
   let camTargetPos = null;
   let camTargetLook = null;
 
   function focusFloor(floorKey) {
     if (playerState.mode === "thirdperson") {
-      // In 3rd-person mode, floor buttons act as instant Elf Teleport Pads!
+      if (floorKey === "village") {
+        setCameraMode("diorama");
+        return;
+      }
       const warps = {
-        all: worldGrid.voxelToWorld(43, FLOOR1_VY, 48),
-        courtyard: worldGrid.voxelToWorld(27, FLOOR1_VY, 54),
+        all: new THREE.Vector3(0, 0.5, 9.2),
+        plaza: new THREE.Vector3(0, 0.5, 22.0),
         1: worldGrid.voxelToWorld(43, FLOOR1_VY, 32),
         2: worldGrid.voxelToWorld(35, FLOOR2_VY, 26),
         3: worldGrid.voxelToWorld(43, FLOOR3_VY, 28),
@@ -1129,13 +1305,90 @@ export async function initWorkshop3D() {
       playerMesh.position.copy(dest);
       return;
     }
-    const preset = CAMERA_PRESETS[floorKey] || CAMERA_PRESETS.all;
+    const preset = CAMERA_PRESETS[floorKey] || CAMERA_PRESETS.village;
     camTargetPos = new THREE.Vector3(...preset.pos);
     camTargetLook = new THREE.Vector3(...preset.target);
     document.querySelectorAll(".floor-btn").forEach((b) => {
       b.classList.toggle("btn-primary", b.dataset.floor === String(floorKey));
       b.classList.toggle("btn-ghost", b.dataset.floor !== String(floorKey));
     });
+  }
+
+  function runStationAction(st) {
+    if (!st) return;
+    if (st.action_type === "scroll") {
+      const sec = document.getElementById("the-scroll");
+      if (sec) sec.scrollIntoView({ behavior: "smooth" });
+      const inp = document.getElementById("scrollDisplayName");
+      if (inp) setTimeout(() => inp.focus(), 450);
+    } else if (st.action_type === "link" && st.action_url) {
+      window.location.href = st.action_url;
+    } else if (st.action_type === "agent" && st.target_lane) {
+      const ag = agents.find((a) => a.lane === st.target_lane) || agents[0];
+      if (ag) selectAgent(ag, true);
+    } else {
+      selectStation(st, false);
+    }
+  }
+
+  function triggerInteraction(target) {
+    if (!target) return;
+    if (target.type === "agent") {
+      selectAgent(target.obj, false);
+    } else {
+      selectStation(target.obj, false);
+      runStationAction(target.obj);
+    }
+  }
+
+  if (interactPromptEl) {
+    interactPromptEl.addEventListener("click", () => {
+      if (playerState.nearbyTarget) triggerInteraction(playerState.nearbyTarget);
+    });
+  }
+
+  function selectStation(st, moveCamera = true) {
+    document.querySelectorAll(".agent-chip").forEach((c) => c.classList.toggle("selected", c.dataset.id === st.id));
+    if (detailEl) {
+      const actionBtnHtml = st.action_label
+        ? `<div style="margin-top:10px"><button type="button" id="inspectorActionBtn" class="btn btn-primary btn-sm btn-block">${escHtml(st.action_label)} →</button></div>`
+        : "";
+      detailEl.innerHTML = `
+        <div style="font-weight:700;font-size:1rem;color:var(--pine)">${escHtml(st.name)}</div>
+        <div class="muted" style="margin-bottom:6px">${escHtml(st.tier_owner || "North Pole Village")} · <strong>${escHtml(st.status || "ACTIVE")}</strong></div>
+        <div style="font-size:0.84rem;line-height:1.45">${escHtml(st.summary)}</div>
+        ${actionBtnHtml}
+      `;
+      const btn = document.getElementById("inspectorActionBtn");
+      if (btn) btn.addEventListener("click", () => runStationAction(st));
+    }
+    if (moveCamera && st.worldPos) {
+      if (playerState.mode === "thirdperson" && st.frontPos) {
+        playerState.pos.copy(st.frontPos);
+        playerMesh.position.copy(st.frontPos);
+      } else if (playerState.mode === "diorama") {
+        camTargetPos = st.worldPos.clone().add(new THREE.Vector3(11.5, 9.0, 12.5));
+        camTargetLook = st.worldPos.clone().add(new THREE.Vector3(0, 2.2, 0));
+      }
+    }
+  }
+
+  function selectAgent(ag, moveCamera = true) {
+    document.querySelectorAll(".agent-chip").forEach((c) => c.classList.toggle("selected", c.dataset.id === ag.id));
+    if (detailEl) {
+      detailEl.innerHTML = `
+        <div style="font-weight:700;font-size:1rem;color:var(--pine)">${escHtml(ag.name)}</div>
+        <div class="muted" style="margin-bottom:6px">${escHtml(ag.room || `Floor ${ag.floor}`)} · Tier ${Number(ag.tier || 0)}</div>
+        <div style="font-size:0.83rem;background:var(--pine-tint);color:var(--pine);padding:6px 9px;border-radius:8px;margin-bottom:8px">
+          <strong>Live Activity:</strong> ${escHtml(ag.thought || ag.status)}
+        </div>
+        <div style="font-size:0.83rem;margin-bottom:6px">${escHtml(ag.strategy || ag.role)}</div>
+        <div class="muted">Status: <strong>${escHtml(ag.status)}</strong> · Fitness: <strong>${Number(ag.fitness_score || 0).toFixed(1)}</strong></div>
+      `;
+    }
+    if (moveCamera && playerState.mode === "diorama") {
+      focusFloor(ag.floor || "all");
+    }
   }
 
   function setCameraMode(nextMode) {
@@ -1147,20 +1400,17 @@ export async function initWorkshop3D() {
     keys.clear();
 
     if (modeBtn) {
-      modeBtn.textContent = is3p ? "Exit to Diorama View" : "Walk as 3rd-Person Elf";
+      modeBtn.textContent = is3p ? "Exit to Village Vista" : "Walk as 3rd-Person Elf";
       modeBtn.className = `btn btn-sm ${is3p ? "btn-accent" : "btn-primary"}`;
     }
     if (overlayEl) {
       overlayEl.textContent = is3p
-        ? "3rd-Person Elf Mode · WASD/Arrows to walk & climb stairs · Drag or Q/E to look · Space to jump · Click or F to inspect Elves"
-        : "Micro-Voxel Diorama · Drag to orbit · Scroll to zoom · Click Santa/Elves or enter 3rd-Person Elf Mode";
+        ? "3rd-Person Village Mode · WASD/Arrows to explore Village & climb Workshop stairs · Drag or Q/E to look · Space to jump · [F] to interact"
+        : "North Pole Micro-Voxel Village · Drag to orbit · Scroll to zoom · Click any Cottage, Tree, or Elf · Or enter 3rd-Person Mode";
     }
-    if (dpadEl) {
-      dpadEl.classList.toggle("hidden", !is3p);
-    }
-    if (!is3p) {
-      focusFloor("all");
-    }
+    if (dpadEl) dpadEl.classList.toggle("hidden", !is3p);
+    if (interactPromptEl && !is3p) interactPromptEl.classList.add("hidden");
+    if (!is3p) focusFloor("village");
   }
 
   if (modeBtn) {
@@ -1169,7 +1419,31 @@ export async function initWorkshop3D() {
     });
   }
 
-  // Optional Touch / Click Mini D-Pad buttons for 3rd-person movement
+  if (bloomBtn) {
+    bloomBtn.addEventListener("click", () => {
+      if (!bloomEnabled) {
+        bloomEnabled = ensureComposer();
+      } else {
+        bloomEnabled = false;
+      }
+      bloomBtn.textContent = bloomEnabled ? "Bloom: On" : "Bloom: Off";
+      bloomBtn.classList.toggle("btn-ghost", !bloomEnabled);
+    });
+  }
+
+  if (exportMcBtn) {
+    exportMcBtn.addEventListener("click", () => {
+      const mcText = worldGrid.exportToMinecraftFunction(14000);
+      const blob = new Blob([mcText], { type: "text/plain" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "santa-claws-workshop.mcfunction";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  }
+
   document.querySelectorAll("[data-move-key]").forEach((btn) => {
     const mk = btn.dataset.moveKey;
     const down = (ev) => {
@@ -1182,28 +1456,14 @@ export async function initWorkshop3D() {
     btn.addEventListener("pointerleave", up);
   });
 
-  const selectAgent = (ag, moveCamera = true) => {
-    document.querySelectorAll(".agent-chip").forEach((c) => c.classList.toggle("selected", c.dataset.id === ag.id));
-    if (detailEl) {
-      detailEl.innerHTML = `
-        <div style="font-weight:700;font-size:1rem;color:var(--pine)">${escHtml(ag.name)}</div>
-        <div class="muted" style="margin-bottom:6px">${escHtml(ag.room || `Floor ${ag.floor}`)} · Tier ${Number(ag.tier || 0)}</div>
-        <div style="font-size:0.84rem;margin-bottom:6px">${escHtml(ag.strategy || ag.role)}</div>
-        <div class="muted">Status: <strong>${escHtml(ag.status)}</strong> · Fitness: <strong>${Number(ag.fitness_score || 0).toFixed(1)}</strong></div>
-      `;
-    }
-    if (moveCamera && playerState.mode === "diorama") {
-      focusFloor(ag.floor || "all");
-    }
-  };
-
+  // Render Agents Roster + Modular Village Buildings Directory
   if (rosterEl) {
     rosterEl.innerHTML = agents
       .map(
         (ag) => `
       <li class="agent-chip" data-id="${escHtml(ag.id)}">
         <strong>${escHtml(ag.name)}</strong>
-        <span>Floor ${Number(ag.floor || 1)} · ${escHtml(ag.role)}</span>
+        <span>Floor ${Number(ag.floor || 1)} · ${escHtml(ag.thought || ag.role)}</span>
       </li>`
       )
       .join("");
@@ -1216,6 +1476,25 @@ export async function initWorkshop3D() {
     if (agents[0]) selectAgent(agents[0], false);
   }
 
+  if (buildingsEl) {
+    const visibleStations = interactiveStations.filter((s) => s.id !== "grand-workshop");
+    buildingsEl.innerHTML = visibleStations
+      .map(
+        (st) => `
+      <li class="agent-chip" data-id="${escHtml(st.id)}">
+        <strong>${escHtml(st.name)}</strong>
+        <span>${escHtml(st.status || "ACTIVE")} · ${escHtml(st.tier_owner || "")}</span>
+      </li>`
+      )
+      .join("");
+    buildingsEl.querySelectorAll(".agent-chip").forEach((li) => {
+      li.addEventListener("click", () => {
+        const found = visibleStations.find((s) => s.id === li.dataset.id);
+        if (found) selectStation(found, true);
+      });
+    });
+  }
+
   document.querySelectorAll(".floor-btn").forEach((btn) => {
     btn.addEventListener("click", () => focusFloor(btn.dataset.floor));
   });
@@ -1224,7 +1503,7 @@ export async function initWorkshop3D() {
     camTargetLook = null;
   });
 
-  // Click Picking in 3D via Raycaster
+  // Click Picking in 3D via Raycaster (Agents + Village Buildings + Giant Tree)
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   canvas.addEventListener("click", (ev) => {
@@ -1232,21 +1511,26 @@ export async function initWorkshop3D() {
     pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
     pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
-    const roots = aiCharacters.map((c) => c.mesh);
-    const hits = raycaster.intersectObjects(roots, true);
+    const hits = raycaster.intersectObjects(clickableRoots, true);
     if (hits.length) {
       let obj = hits[0].object;
-      while (obj.parent && !obj.userData.agent) obj = obj.parent;
+      while (obj.parent && !obj.userData.agent && !obj.userData.station) obj = obj.parent;
       if (obj.userData.agent) selectAgent(obj.userData.agent, playerState.mode === "diorama");
+      else if (obj.userData.station) selectStation(obj.userData.station, playerState.mode === "diorama");
     }
   });
 
-  // Responsive Full-Height Resize
+  // Bake crisp static Arctic moonlight shadows once across the village (0ms/frame overhead!)
+  renderer.shadowMap.needsUpdate = true;
+
+  // Full-Height Responsive Resize (keeps renderer razor sharp & Bloom pass fast at half-res!)
   function handleResize() {
     const parent = canvas.parentElement;
     const w = Math.max(320, parent.clientWidth);
-    const h = Math.max(560, parent.clientHeight);
+    const h = Math.max(580, parent.clientHeight);
     renderer.setSize(w, h, false);
+    if (composer) composer.setSize(w, h);
+    if (bloomPass) bloomPass.resolution.set(Math.floor(w / 2), Math.floor(h / 2));
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   }
@@ -1256,7 +1540,7 @@ export async function initWorkshop3D() {
     new ResizeObserver(handleResize).observe(canvas.parentElement);
   }
 
-  // 9. MAIN 60 FPS VOXEL GAME LOOP
+  // 9. MAIN 60 FPS NORTH POLE VILLAGE LOOP
   const clock = new THREE.Clock();
   const desiredCamPos = new THREE.Vector3();
   const desiredCamLook = new THREE.Vector3();
@@ -1266,9 +1550,9 @@ export async function initWorkshop3D() {
     const dt = Math.min(0.05, clock.getDelta());
     const t = clock.elapsedTime;
 
-    // Flickering Cozy Fireplace & Pulsing Golden Lockbox
-    hearthLight.intensity = 3.8 + Math.sin(t * 9.5) * 0.45 + Math.cos(t * 15.2) * 0.25;
-    lockboxLight.intensity = 2.2 + Math.sin(t * 2.6) * 0.7;
+    // Flickering Cozy Hearth & Pulsing Observatory Vault Glow
+    hearthLight.intensity = 4.4 + Math.sin(t * 9.5) * 0.45 + Math.cos(t * 15.2) * 0.25;
+    floor3Light.intensity = 3.5 + Math.sin(t * 2.6) * 0.55;
 
     flameCubes.forEach((fc) => {
       const f = Math.sin(t * 11 + fc.userData.phase);
@@ -1277,40 +1561,62 @@ export async function initWorkshop3D() {
       fc.scale.set(sc, sc * 1.25, sc);
     });
 
-    // Spinning Brass Voxel Gears
+    // 3 Meshed Create-Mod Spinning Brass Gears
     gear1.rotation.z = t * 0.75;
     gear2.rotation.z = -t * 1.05;
+    gear3.rotation.z = t * 1.3;
+
+    // Miniature Floor 1 Toy Train Chugging around Wooden Loop!
+    const trainAngle = t * 0.95;
+    toyTrain.engine.position.set(
+      Math.cos(trainAngle) * toyTrain.radius,
+      0.1,
+      Math.sin(trainAngle) * toyTrain.radius
+    );
+    toyTrain.engine.rotation.y = -trainAngle + Math.PI / 2;
+
+    // Rising Translucent Voxel Chimney Smoke Puffs
+    smokePuffs.forEach((p) => {
+      const prog = (t * 0.22 + p.userData.phase) % 1;
+      p.position.set(
+        p.userData.origin.x + Math.sin(t * 0.9 + p.userData.phase * 6) * 0.45 * prog + prog * 0.8,
+        p.userData.origin.y + prog * 3.8,
+        p.userData.origin.z + Math.cos(t * 0.7 + p.userData.phase * 5) * 0.35 * prog
+      );
+      const sc = 0.45 + prog * 1.2;
+      p.scale.setScalar(sc);
+      p.material.opacity = (1 - prog) * 0.42;
+    });
 
     // Subtle Aurora Wave
     auroraGroup.children.forEach((rib, idx) => {
-      rib.position.y = 16 + idx * 1.4 + Math.sin(t * 0.5 + idx) * 0.55;
+      rib.position.y = 25 + idx * 2.0 + Math.sin(t * 0.5 + idx) * 0.7;
     });
 
-    // Conveyor Belt Moving Voxel Gifts, Trains & Teddy Bears
+    // Moving Voxel Parcels on Floor 2 Conveyor Belt
     conveyorItems.forEach((item) => {
       item.userData.t = (item.userData.t + dt * 0.14) % 1;
       item.position.lerpVectors(conveyorStart, conveyorEnd, item.userData.t);
       item.rotation.y = Math.sin(t * 1.5 + item.userData.t * 6) * 0.14;
     });
 
-    // Reindeer gentle breathing / head nod
     reindeerList.forEach((r) => {
       r.mesh.position.y = r.baseY + Math.sin(t * 2.2 + r.phase) * 0.025;
     });
 
-    // Falling Tiny-Cube Snowflakes
+    // Falling Tiny-Cube Snowflakes across Village
     for (let i = 0; i < snowCount; i++) {
       const s = snowData[i];
       s.y -= s.spd;
-      if (s.y < 0.2) s.y = 17.5;
-      dummy.position.set(s.x + Math.sin(t * 0.8 + s.drift) * 0.35, s.y, s.z + Math.cos(t * 0.6 + s.drift) * 0.35);
+      if (s.y < 0.3) s.y = 23.5;
+      dummy.position.set(s.x + Math.sin(t * 0.8 + s.drift) * 0.4, s.y, s.z + Math.cos(t * 0.6 + s.drift) * 0.4);
       dummy.rotation.set(t + s.drift, t * 0.7, 0);
       dummy.updateMatrix();
       snowInst.setMatrixAt(i, dummy.matrix);
     }
     snowInst.instanceMatrix.needsUpdate = true;
 
-    // Articulated AI Santa & Elves patrolling their floors
+    // Articulated Live AI Santa & Elves
     aiCharacters.forEach((c) => {
       const cycle = (Math.sin(t * 0.42 + c.phase) + 1) / 2;
       const walkWeight = cycle > 0.62 ? (cycle - 0.62) / 0.38 : 0;
@@ -1334,7 +1640,7 @@ export async function initWorkshop3D() {
       }
     });
 
-    // 3rd-Person Playable Explorer Elf Physics & Over-the-Shoulder Camera!
+    // 3rd-Person Playable Explorer Elf Physics & Proximity Interaction System
     const pRig = playerMesh.userData.rig;
     if (playerState.mode === "thirdperson") {
       if (keys.has("q")) playerState.camYaw += 2.0 * dt;
@@ -1348,13 +1654,12 @@ export async function initWorkshop3D() {
       if (keys.has("a") || keys.has("arrowleft")) moveRight -= 1;
 
       const isMoving = moveFwd !== 0 || moveRight !== 0;
-      const speed = keys.has("shift") ? 6.2 : 3.9;
+      const speed = keys.has("shift") ? 7.2 : 4.5;
 
       if (isMoving) {
         const len = Math.hypot(moveFwd, moveRight);
         const nf = moveFwd / len;
         const nr = moveRight / len;
-        // Forward vector in XZ from camYaw (facing +Z when yaw=0, -Z when yaw=PI)
         const fwdX = Math.sin(playerState.camYaw);
         const fwdZ = Math.cos(playerState.camYaw);
         const rightX = -Math.cos(playerState.camYaw);
@@ -1369,23 +1674,27 @@ export async function initWorkshop3D() {
         while (diff < -Math.PI) diff += Math.PI * 2;
         playerState.facingYaw += diff * Math.min(1, dt * 12);
 
-        const resolved = worldGrid.resolvePlayerMove(
+        const resolved = worldGrid.resolveWorldMove(
           playerState.pos,
           playerState.pos.x + dx,
-          playerState.pos.z + dz
+          playerState.pos.z + dz,
+          villageColliders
         );
         playerState.pos.x = resolved.x;
         playerState.pos.z = resolved.z;
 
-        // Smooth stair-up & gravity down
         if (playerState.grounded && resolved.groundY > playerState.pos.y) {
           playerState.pos.y = resolved.groundY;
         }
         playerState.walkAnim += dt * (keys.has("shift") ? 14 : 10);
       }
 
-      // Vertical gravity + Jump (Space)
-      const groundCheck = worldGrid.resolvePlayerMove(playerState.pos, playerState.pos.x, playerState.pos.z);
+      const groundCheck = worldGrid.resolveWorldMove(
+        playerState.pos,
+        playerState.pos.x,
+        playerState.pos.z,
+        villageColliders
+      );
       if (keys.has(" ") && playerState.grounded) {
         playerState.velY = 5.4;
         playerState.grounded = false;
@@ -1401,7 +1710,6 @@ export async function initWorkshop3D() {
       playerMesh.position.copy(playerState.pos);
       playerMesh.rotation.y = playerState.facingYaw;
 
-      // Animate Elf limbs + lantern swing
       if (isMoving) {
         const sw = Math.sin(playerState.walkAnim) * 0.55;
         pRig.leftLeg.rotation.x = sw;
@@ -1415,8 +1723,7 @@ export async function initWorkshop3D() {
         pRig.rightArm.rotation.x = 0.22 + Math.sin(t * 2.5) * 0.05;
       }
 
-      // Over-the-Shoulder 3rd-Person Game Camera
-      const camDist = 5.2;
+      const camDist = 5.4;
       const horiz = Math.cos(playerState.camPitch) * camDist;
       const vert = Math.sin(playerState.camPitch) * camDist + 1.65;
       desiredCamPos.set(
@@ -1425,31 +1732,45 @@ export async function initWorkshop3D() {
         playerState.pos.z - Math.cos(playerState.camYaw) * horiz
       );
       desiredCamLook.set(
-        playerState.pos.x + Math.sin(playerState.camYaw) * 1.4,
+        playerState.pos.x + Math.sin(playerState.camYaw) * 1.5,
         playerState.pos.y + 1.25,
-        playerState.pos.z + Math.cos(playerState.camYaw) * 1.4
+        playerState.pos.z + Math.cos(playerState.camYaw) * 1.5
       );
       camera.position.lerp(desiredCamPos, Math.min(1, dt * 8.5));
       camera.lookAt(desiredCamLook);
 
-      // Proximity auto-detect nearest AI Elf for quick [F] inspection
-      let closest = null;
-      let closestDist = 3.2;
+      // Proximity Detector for Nearest Agent OR Village Station -> Shows crisp [F] Prompt!
+      let nearest = null;
+      let bestDist = Infinity;
       for (const c of aiCharacters) {
         const d = c.mesh.position.distanceTo(playerState.pos);
-        if (d < closestDist) {
-          closestDist = d;
-          closest = c.agent;
+        if (d < 3.4 && d < bestDist) {
+          bestDist = d;
+          nearest = { type: "agent", obj: c.agent, prompt: `[F] Inspect ${c.agent.name} (${c.agent.status})` };
         }
       }
-      if (closest && closest !== playerState.nearestAgent) {
-        playerState.nearestAgent = closest;
-        selectAgent(closest, false);
-      } else if (!closest) {
-        playerState.nearestAgent = null;
+      for (const st of interactiveStations) {
+        if (!st.interactRadius || !st.worldPos) continue;
+        const d = st.worldPos.distanceTo(playerState.pos);
+        if (d < st.interactRadius && d < bestDist) {
+          bestDist = d;
+          nearest = {
+            type: "station",
+            obj: st,
+            prompt: `[F] ${st.name} — ${st.action_label || "Inspect"}`,
+          };
+        }
+      }
+      playerState.nearbyTarget = nearest;
+      if (interactPromptEl) {
+        if (nearest) {
+          interactPromptEl.textContent = nearest.prompt;
+          interactPromptEl.classList.remove("hidden");
+        } else {
+          interactPromptEl.classList.add("hidden");
+        }
       }
     } else {
-      // Diorama Orbit Mode: Explorer Elf idles welcomingly by the front door
       pRig.rightArm.rotation.x = 0.25 + Math.sin(t * 2.5) * 0.08;
       if (camTargetPos && camTargetLook) {
         camera.position.lerp(camTargetPos, 0.07);
@@ -1462,7 +1783,11 @@ export async function initWorkshop3D() {
       controls.update();
     }
 
-    renderer.render(scene, camera);
+    if (bloomEnabled && composer) {
+      composer.render();
+    } else {
+      renderer.render(scene, camera);
+    }
   }
   animate();
 }

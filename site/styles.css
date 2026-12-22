@@ -524,7 +524,8 @@ input:focus, select:focus {
   overflow: hidden;
   border: 1px solid var(--border-strong);
   background: #0f1a28;
-  min-height: 560px;
+  height: 610px;
+  min-height: 540px;
   display: flex;
   box-shadow: var(--shadow-scroll);
 }
@@ -532,7 +533,6 @@ input:focus, select:focus {
 #workshopCanvas {
   width: 100%;
   height: 100%;
-  min-height: 560px;
   display: block;
   cursor: grab;
   touch-action: none;
@@ -568,7 +568,7 @@ input:focus, select:focus {
   color: #f4efe6;
   padding: 8px 13px;
   border-radius: 10px;
-  font-size: 0.78rem;
+  font-size: 0.77rem;
   border: 1px solid rgba(255, 255, 255, 0.14);
   pointer-events: none;
 }
@@ -615,6 +615,58 @@ input:focus, select:focus {
   font-size: 0.73rem;
 }
 
+.interact-prompt {
+  position: absolute;
+  left: 50%;
+  bottom: 72px;
+  transform: translateX(-50%);
+  max-width: calc(100% - 190px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: rgba(27, 67, 50, 0.94);
+  color: #fff8eb;
+  border: 1.5px solid #e8c36c;
+  border-radius: 999px;
+  padding: 7px 16px;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  z-index: 5;
+}
+
+.interact-prompt:hover {
+  background: #235942;
+}
+
+.inspector-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.mini-tab {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-canvas);
+  color: var(--ink-secondary);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.mini-tab.active {
+  background: var(--pine);
+  border-color: var(--pine);
+  color: #fff;
+}
+
 .inspector-panel {
   display: flex;
   flex-direction: column;
@@ -628,6 +680,8 @@ input:focus, select:focus {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  max-height: 280px;
+  overflow-y: auto;
 }
 
 .agent-chip {

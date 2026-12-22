@@ -16,6 +16,7 @@
       "room": "Santa's Observatory Deck (Floor 3)",
       "lane": "governance",
       "strategy": "Allocates compute & funds across tiers; guards immutable 70% Christmas Lockbox.",
+      "thought": "Guarding $0.00 Lockbox \u00b7 3 Nice / 2 Naughty",
       "status": "ORCHESTRATING",
       "revenue_cents": 0,
       "fitness_score": 100.0
@@ -29,6 +30,7 @@
       "room": "Toy & Digital Craft Studio (Floor 2)",
       "lane": "digital_products",
       "strategy": "Ship holiday web micro-tools",
+      "thought": "Polishing Secret Santa Studio & holiday tools",
       "generation": 0,
       "status": "BUILDING",
       "revenue_cents": 0,
@@ -44,6 +46,7 @@
       "room": "Bounty Engineering Bay (Floor 1)",
       "lane": "bounties",
       "strategy": "Ship clean Python bounty fixes",
+      "thought": "The current landscape suggests that\u2026",
       "generation": 0,
       "status": "BUILDING",
       "revenue_cents": 0,
@@ -59,11 +62,76 @@
       "room": "Apprentice Research Foundry (Floor 1)",
       "lane": "forager",
       "strategy": "Scout zero-cost Cloudflare & Algora leads",
+      "thought": "Foraging $0 free APIs \u00b7 4 Vault skills",
       "generation": 0,
       "status": "BUILDING",
       "revenue_cents": 0,
       "attribution_cents": 0,
       "fitness_score": 0.0
+    }
+  ],
+  "village_buildings": [
+    {
+      "id": "grand-workshop",
+      "name": "Grand Santa's Workshop Hall",
+      "kind": "workshop_hall",
+      "status": "ACTIVE",
+      "tier_owner": "All Tiers (0\u20133)",
+      "summary": "3-story cutaway hub: Floor 1 Hearth & Foundry, Floor 2 Conveyor & Gears, Floor 3 Santa's Observatory & Golden Lockbox.",
+      "action_label": "Inspect 12 Days Lockbox",
+      "action_type": "lockbox"
+    },
+    {
+      "id": "holiday-craft-shop",
+      "name": "Elves' Craft & Tools Shop",
+      "kind": "craft_shop",
+      "status": "ACTIVE",
+      "tier_owner": "Tier 2 \u00b7 Holly-Crafter",
+      "summary": "Shipped Product #1: Free zero-server Secret Santa Draw & Holiday Gift Budget Planner.",
+      "action_label": "Open Secret Santa Studio",
+      "action_type": "link",
+      "action_url": "./studio-tools.html"
+    },
+    {
+      "id": "bounty-guildhall",
+      "name": "Bounty Forge & Code Guildhall",
+      "kind": "bounty_forge",
+      "status": "ACTIVE",
+      "tier_owner": "Tier 1 \u00b7 Tinsel-Tinkerer",
+      "summary": "Escrow-verified Algora & GitHub bounty hunter lodge running isolated Pi sandbox builds.",
+      "action_label": "Inspect Bounty Engineer",
+      "action_type": "agent",
+      "target_lane": "bounties"
+    },
+    {
+      "id": "post-office",
+      "name": "North Pole Scroll & Post Office",
+      "kind": "post_office",
+      "status": "ACTIVE",
+      "tier_owner": "Santa Director \u00b7 Giving Engine",
+      "summary": "3 Nice List & 2 Naughty List entries queued for the 12 Days of Christmas.",
+      "action_label": "Sign Nice & Naughty Scroll",
+      "action_type": "scroll"
+    },
+    {
+      "id": "expansion-plot-east",
+      "name": "East Village Expansion Plot",
+      "kind": "growth_plot",
+      "status": "CONSTRUCTION",
+      "tier_owner": "Unlocks at 5 Active Elves / Pod #2",
+      "summary": "Cleared cobblestone foundation ready to materialize the next Elf Pod cottage as the Workshop scales.",
+      "action_label": "View Growth Roadmap",
+      "action_type": "growth"
+    },
+    {
+      "id": "expansion-plot-west",
+      "name": "West Federated Node Cabin Plot",
+      "kind": "growth_plot",
+      "status": "PLANNED",
+      "tier_owner": "Unlocks at 6 Vault Skills (4/6)",
+      "summary": "Reserved North Pole plot for a community-hosted federated Santa Claws workshop node.",
+      "action_label": "View Federation Status",
+      "action_type": "growth"
     }
   ],
   "activity_feed": [
