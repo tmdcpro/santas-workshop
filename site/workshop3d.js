@@ -30,13 +30,21 @@ import {
   buildGiftCart,
   buildMiniatureToyTrain,
   buildMoonlightShafts,
-  buildSteampunkFoundryWing,
-  buildCoalCrystalMine,
   buildWaterwheelSawmill,
   buildSleighHangar,
   buildSantaClawsExpressSystem,
   buildPlaceableStructure,
 } from "./village-builders.js";
+import {
+  buildRearClocktowerHall,
+  buildSteampunkPipeFacade,
+  buildElevatedSkybridge,
+  buildTriadFoundryWing,
+  buildCliffsideWaterfalls,
+  buildDoubleTrestleMine,
+  buildSleighRunwayAndFence,
+  buildReindeerSleighTeam,
+} from "./complex-factory.js";
 import {
   buildPaintedSkyDome,
   buildSnowLightPools,
@@ -56,25 +64,25 @@ const FLOOR2_VY = 15;
 const FLOOR3_VY = 28;
 
 const CAMERA_PRESETS = {
-  village: { pos: [31.5, 22.5, 42.0], target: [0.0, 4.5, 8.5] },
+  village: { pos: [-2.0, 21.0, 56.5], target: [1.5, 9.2, 2.0] },
   all: { pos: [16.5, 13.0, 18.8], target: [0.0, 4.4, -0.5] },
   3: { pos: [8.4, 11.8, 8.8], target: [0.0, 8.2, -2.5] },
   2: { pos: [11.2, 8.2, 10.6], target: [0.6, 4.9, -1.8] },
   1: { pos: [10.2, 4.8, 11.4], target: [-0.4, 1.8, -1.6] },
-  plaza: { pos: [-14.5, 9.2, 29.5], target: [0.0, 3.6, 15.5] },
-  express: { pos: [16.0, 10.5, 44.0], target: [0.0, 2.5, 29.5] },
-  mine: { pos: [34.0, 12.5, 15.5], target: [21.5, 3.8, -2.0] },
-  foundry: { pos: [21.5, 11.5, 14.5], target: [13.5, 4.2, -1.5] },
-  sawmill: { pos: [-35.5, 12.5, 12.0], target: [-22.5, 3.2, -2.5] },
-  hangar: { pos: [-34.5, 11.0, 27.5], target: [-22.5, 3.0, 14.5] },
+  plaza: { pos: [-6.5, 10.5, 31.5], target: [6.0, 3.6, 17.5] },
+  express: { pos: [19.0, 12.5, 49.0], target: [6.0, 2.5, 34.0] },
+  mine: { pos: [14.0, 13.0, 20.5], target: [24.5, 4.5, 2.5] },
+  foundry: { pos: [20.5, 13.5, 19.0], target: [14.5, 5.5, -1.0] },
+  sawmill: { pos: [-32.5, 12.0, 15.0], target: [-21.0, 3.2, 1.2] },
+  hangar: { pos: [-22.5, 11.5, 31.5], target: [-14.5, 3.2, 16.5] },
 };
 
 const BUILDING_PLACEMENT = {
-  "holiday-craft-shop": { x: -13.0, z: 14.5, rotY: 0.42 },
-  "bounty-guildhall": { x: 14.0, z: 14.5, rotY: -0.42 },
-  "post-office": { x: -12.0, z: 24.5, rotY: 0.65 },
-  "expansion-plot-east": { x: 13.5, z: 24.5, rotY: -0.55 },
-  "expansion-plot-west": { x: -25.0, z: 24.5, rotY: 0.72 },
+  "holiday-craft-shop": { x: -2.2, z: 13.8, rotY: 0.52 },
+  "bounty-guildhall": { x: 14.5, z: 13.2, rotY: -0.58 },
+  "post-office": { x: 20.8, z: 20.5, rotY: -0.82 },
+  "expansion-plot-east": { x: 24.5, z: 28.5, rotY: -0.65 },
+  "expansion-plot-west": { x: -26.5, z: 26.5, rotY: 0.65 },
 };
 
 const LOCAL_BUILDS_KEY = "santa_claws_village_builds_v1";
@@ -859,13 +867,13 @@ export async function initWorkshop3D() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false; // Bake crisp static moonlight shadows once -> 0ms/frame shadow cost!
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 1.15;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0c1726);
-  scene.fog = new THREE.FogExp2(0x0c1726, 0.0085);
+  scene.background = new THREE.Color(0x0d1b2e);
+  scene.fog = new THREE.FogExp2(0x102036, 0.0046);
 
-  const camera = new THREE.PerspectiveCamera(44, canvas.clientWidth / 610, 0.1, 220);
+  const camera = new THREE.PerspectiveCamera(44, canvas.clientWidth / 610, 0.1, 250);
   camera.position.set(...CAMERA_PRESETS.village.pos);
 
   const controls = new OrbitControls(camera, canvas);
@@ -873,7 +881,7 @@ export async function initWorkshop3D() {
   controls.dampingFactor = 0.07;
   controls.target.set(...CAMERA_PRESETS.village.target);
   controls.minDistance = 4.5;
-  controls.maxDistance = 62;
+  controls.maxDistance = 84;
   controls.maxPolarAngle = Math.PI / 2 - 0.04;
 
   // Lazy-initialized Selective HDR UnrealBloomPass (ON by default on hardware GPUs, click Bloom to toggle anytime)
@@ -887,7 +895,7 @@ export async function initWorkshop3D() {
       const h = Math.max(540, canvas.clientHeight || 610);
       composer = new EffectComposer(renderer);
       composer.addPass(new RenderPass(scene, camera));
-      bloomPass = new UnrealBloomPass(new THREE.Vector2(Math.floor(w / 2), Math.floor(h / 2)), 0.42, 0.5, 0.94);
+      bloomPass = new UnrealBloomPass(new THREE.Vector2(Math.floor(w / 2), Math.floor(h / 2)), 0.44, 0.52, 0.92);
       composer.addPass(bloomPass);
       composer.addPass(new OutputPass());
       composer.setSize(w, h);
@@ -904,17 +912,17 @@ export async function initWorkshop3D() {
     initBloomBtn.textContent = bloomEnabled ? "Bloom: On" : "Bloom: Off";
   }
 
-  // 3. Cinema Arctic Moonlight + Full Moon + Starfield + Aurora + Warm Hearth Lighting
-  scene.add(new THREE.HemisphereLight(0x9bc4ec, 0x352417, 0.72));
+  // 3. Cinema Arctic Moonlight (Front-Left Key Light so log cabins & brick glow warmly!) + Full Moon + Aurora
+  scene.add(new THREE.HemisphereLight(0xb5daf8, 0x6b4b30, 1.05));
 
-  const moonDir = new THREE.DirectionalLight(0xcde5ff, 1.18);
-  moonDir.position.set(-24, 34, -22);
+  const moonDir = new THREE.DirectionalLight(0xdceeff, 1.48);
+  moonDir.position.set(-26, 36, 26);
   moonDir.castShadow = !isSoftwareRenderer;
   moonDir.shadow.mapSize.set(1024, 1024);
-  moonDir.shadow.camera.left = -36;
-  moonDir.shadow.camera.right = 36;
-  moonDir.shadow.camera.top = 36;
-  moonDir.shadow.camera.bottom = -32;
+  moonDir.shadow.camera.left = -44;
+  moonDir.shadow.camera.right = 44;
+  moonDir.shadow.camera.top = 42;
+  moonDir.shadow.camera.bottom = -38;
   moonDir.shadow.bias = -0.0004;
   scene.add(moonDir);
 
@@ -922,42 +930,30 @@ export async function initWorkshop3D() {
   const skyDome = buildPaintedSkyDome("./assets/north-pole-sky.webp");
   scene.add(skyDome);
 
-  // Subtle Luminous Moon Glow Sprite reinforcing HDR Bloom in the sky dome
+  // Luminous Full Moon sitting upper-left-center right above the Alpine saddle (exact Concept #1 placement!)
   const fullMoon = new THREE.Mesh(
-    new THREE.SphereGeometry(2.6, 16, 12),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(1.45, 1.42, 1.25), toneMapped: false })
+    new THREE.SphereGeometry(3.4, 20, 14),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(1.55, 1.52, 1.38), toneMapped: false })
   );
-  fullMoon.position.set(-28, 30, -58);
+  fullMoon.position.set(-18, 29, -54);
   scene.add(fullMoon);
 
   // Starry Arctic Sky Points
-  const starCount = 320;
+  const starCount = 360;
   const starPos = new Float32Array(starCount * 3);
   for (let i = 0; i < starCount; i++) {
     const theta = Math.random() * Math.PI * 2;
-    const rad = 52 + Math.random() * 45;
+    const rad = 54 + Math.random() * 48;
     starPos[i * 3] = Math.cos(theta) * rad;
-    starPos[i * 3 + 1] = 16 + Math.random() * 42;
+    starPos[i * 3 + 1] = 17 + Math.random() * 42;
     starPos[i * 3 + 2] = Math.sin(theta) * rad;
   }
   const starGeo = new THREE.BufferGeometry();
   starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
-  scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xe6f2ff, size: 0.32 })));
+  scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xeaf4ff, size: 0.34 })));
 
-  // Subtle Emerald Northern Lights Ribbon
+  // Let the high-resolution painted north-pole-sky.webp Aurora Borealis & starfield shine seamlessly without hard-edged plane strips!
   const auroraGroup = new THREE.Group();
-  const auroraMat = new THREE.MeshBasicMaterial({
-    color: 0x38d39f,
-    transparent: true,
-    opacity: 0.14,
-    side: THREE.DoubleSide,
-  });
-  for (let i = 0; i < 3; i++) {
-    const ribbon = new THREE.Mesh(new THREE.PlaneGeometry(54, 5.5, 16, 1), auroraMat);
-    ribbon.position.set(-6 + i * 9, 25 + i * 2.0, -40 - i * 4);
-    ribbon.rotation.y = (i - 1) * 0.24;
-    auroraGroup.add(ribbon);
-  }
   scene.add(auroraGroup);
 
   // Warm Interior Hearth & Attic Observatory Lights (fast Lambertian 4-light budget!)
@@ -1001,17 +997,23 @@ export async function initWorkshop3D() {
   scene.add(mountains.group);
   addStats(mountains.stats);
 
-  // Giant Illuminated Town Square Christmas Tree at (0, 0.5, 16.5)
+  // Twin Basalt Cliffside Waterfalls & Shimmering Arctic Lagoon Pools (Left behind Sawmill + Right behind Mine!)
+  const waterfalls = buildCliffsideWaterfalls();
+  scene.add(waterfalls.group);
+  addStats(waterfalls.stats);
+
+  // Giant Illuminated Town Square Christmas Tree at (6.0, 0.5, 17.5) — exact Concept #1 front-center-right!
   const giantTree = buildGiantVillageTree();
-  giantTree.group.position.set(0, 0.5, 16.5);
+  giantTree.group.position.set(6.0, 0.5, 17.5);
   scene.add(giantTree.group);
   addStats(giantTree.stats);
 
   // Village Colliders & Interactive Stations Registry (#3)
-  const villageColliders = [{ minX: -2.4, maxX: 2.4, minZ: 14.1, maxZ: 18.9 }];
+  const villageColliders = [{ minX: 3.4, maxX: 8.6, minZ: 14.9, maxZ: 20.1 }];
   const interactiveStations = [];
   const clickableRoots = [];
   const chimneyOrigins = [worldGrid.voxelToWorld(43, 46.5, 11.5)];
+  const factoryRoofGears = [];
 
   // Register Giant Tree as Interactive Village Monument
   const treeStation = {
@@ -1023,7 +1025,7 @@ export async function initWorkshop3D() {
     summary: `Locked Pot: $${((sceneData.giving_lockbox_cents || 0) / 100).toFixed(2)} · ${sceneData.nice_count || 0} Nice & ${sceneData.naughty_count || 0} Naughty inscribed. Wrapped gifts grow under the tree as the Lockbox fills!`,
     action_label: "Sign Nice & Naughty Scroll",
     action_type: "scroll",
-    worldPos: new THREE.Vector3(0, 0.5, 16.5),
+    worldPos: new THREE.Vector3(6.0, 0.5, 17.5),
     interactRadius: 6.8,
   };
   giantTree.group.userData.station = treeStation;
@@ -1045,15 +1047,14 @@ export async function initWorkshop3D() {
   };
   interactiveStations.push(lockboxStation);
 
-  // Mount Data-Driven Modular Village Buildings & Expansion Plots!
+  // Mount Data-Driven Modular Village Buildings & Expansion Plots framing the Town Square!
   buildings.forEach((b) => {
     const place = BUILDING_PLACEMENT[b.id];
     if (!place) {
-      // grand-workshop centerpiece metadata
       interactiveStations.push({
         ...b,
         worldPos: new THREE.Vector3(0, 0.5, 3.5),
-        interactRadius: 0, // navigated via interior stations
+        interactRadius: 0,
       });
       return;
     }
@@ -1087,7 +1088,6 @@ export async function initWorkshop3D() {
     interactiveStations.push(station);
     addStats(built.stats);
 
-    // Register AABB collider so Explorer Elf walks around cottages cleanly
     villageColliders.push({
       minX: place.x - built.colliderHalf.x,
       maxX: place.x + built.colliderHalf.x,
@@ -1102,106 +1102,161 @@ export async function initWorkshop3D() {
     }
   });
 
-  // 4B. MOUNT STEAMPUNK INDUSTRIAL COMPLEX DISTRICTS & SANTA CLAWS EXPRESS RAILWAY!
-  // 1) Steampunk Foundry Annex + Enclosed Conveyor Skybridge (East Factory Wing)
-  const foundryWing = buildSteampunkFoundryWing();
-  foundryWing.group.position.set(16.5, 0.5, -1.5);
+  // Front-Right Corner Gift & Wrapping Cottage + Rear Woodcutter's Cabin (completing Concept #1's exact village!)
+  const cornerGiftShop = buildVillageBuilding({ id: "corner-gift-shop", kind: "gift_cottage", status: "ACTIVE" });
+  cornerGiftShop.group.position.set(13.8, 0.5, 25.4);
+  cornerGiftShop.group.rotation.y = -0.45;
+  scene.add(cornerGiftShop.group);
+  villageColliders.push({ minX: 10.7, maxX: 16.9, minZ: 22.7, maxZ: 28.1 });
+  chimneyOrigins.push(
+    cornerGiftShop.chimneyLocal.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), -0.45).add(cornerGiftShop.group.position)
+  );
+  addStats(cornerGiftShop.stats);
+
+  const woodcutterCabin = buildVillageBuilding({ id: "woodcutter-cabin", kind: "craft_shop", status: "ACTIVE" });
+  woodcutterCabin.group.scale.setScalar(0.76);
+  woodcutterCabin.group.position.set(-20.2, 0.5, -11.4);
+  woodcutterCabin.group.rotation.y = 0.35;
+  scene.add(woodcutterCabin.group);
+  villageColliders.push({ minX: -22.8, maxX: -17.6, minZ: -13.6, maxZ: -9.2 });
+  addStats(woodcutterCabin.stats);
+
+  // 4B. MOUNT MONUMENTAL 3-WING STEAMPUNK GRAND FACTORY TRIAD & DISTRICTS (CONCEPT #1!)
+  // Wing A — Rear Central Grand Clocktower Hall (tallest, giant spinning ridge gear, twin smokestacks!)
+  const clocktowerHall = buildRearClocktowerHall();
+  clocktowerHall.group.position.set(3.0, 0.5, -15.5);
+  scene.add(clocktowerHall.group);
+  villageColliders.push({ minX: -2.0, maxX: 8.0, minZ: -19.0, maxZ: -12.0 });
+  clocktowerHall.chimneyLocals.forEach((c) => chimneyOrigins.push(c.clone().add(clocktowerHall.group.position)));
+  factoryRoofGears.push(...clocktowerHall.gears);
+  addStats(clocktowerHall.stats);
+
+  // Wing B Attachment — Steampunk Boiler Pipe Facade, Left Corner Brick Smokestack & Roof Cupola!
+  const pipeFacade = buildSteampunkPipeFacade();
+  pipeFacade.group.position.set(-10.8, 0.5, -1.2);
+  scene.add(pipeFacade.group);
+  chimneyOrigins.push(pipeFacade.chimneyLocal.clone().add(pipeFacade.group.position));
+  addStats(pipeFacade.stats);
+
+  // Skybridge #1 (Wing A Rear Clocktower <-> Wing B Grand Workshop) + Skybridge #3 (Wing A <-> Wing C Foundry!)
+  const bridgeAB = buildElevatedSkybridge(32, 0.25);
+  bridgeAB.position.set(-1.5, 5.2, -9.8);
+  bridgeAB.rotation.y = Math.PI * 0.44;
+  scene.add(bridgeAB);
+
+  const bridgeAC = buildElevatedSkybridge(34, 0.25);
+  bridgeAC.position.set(10.2, 5.1, -9.2);
+  bridgeAC.rotation.y = -Math.PI * 0.36;
+  scene.add(bridgeAC);
+
+  // Wing C — Front-Right Steampunk Foundry Wing (3 GIANT roof cogwheels, roaring furnace & Skybridge #2!)
+  const foundryWing = buildTriadFoundryWing();
+  foundryWing.group.position.set(14.8, 0.5, -1.0);
   const foundryStation = {
     id: "steampunk-foundry",
-    name: "Steampunk Foundry & Skybridge",
+    name: "Steampunk Foundry & Skybridge Triad",
     kind: "foundry",
     status: "ACTIVE",
-    tier_owner: "Compute Boiler & Conveyor Wing",
-    summary: "Twin brick smokestacks, copper steam pipes, and an enclosed overhead conveyor skybridge linking Floor 2 to the smelter.",
+    tier_owner: "Compute Boiler & Smelting Wing",
+    summary: "3 giant interlocking roof cogwheels, twin brick smokestacks, roaring smelting hearth, and enclosed timber skybridges uniting the 3-wing factory triad.",
     action_label: "Open Master Site Plan",
     action_type: "siteplan",
-    worldPos: new THREE.Vector3(16.5, 0.5, -1.5),
-    frontPos: new THREE.Vector3(16.5, 0.5, 3.8),
+    worldPos: new THREE.Vector3(14.8, 0.5, -1.0),
+    frontPos: new THREE.Vector3(14.8, 0.5, 4.8),
     interactRadius: 5.8,
   };
   foundryWing.group.userData.station = foundryStation;
-  foundryWing.group.add(createActivityBadge("Steampunk Foundry Wing", "Boilers & Overhead Skybridge", "#f5a962", true));
+  foundryWing.group.add(createActivityBadge("Steampunk Foundry Triad", "3 Roof Gears & Skybridges", "#f5a962", true));
   scene.add(foundryWing.group);
   clickableRoots.push(foundryWing.group);
   interactiveStations.push(foundryStation);
-  villageColliders.push({ minX: 13.3, maxX: 19.7, minZ: -4.7, maxZ: 1.7 });
-  chimneyOrigins.push(foundryWing.chimneyLocal.clone().add(foundryWing.group.position));
+  villageColliders.push({ minX: 11.0, maxX: 18.8, minZ: -4.6, maxZ: 2.6 });
+  foundryWing.chimneyLocals.forEach((c) => chimneyOrigins.push(c.clone().add(foundryWing.group.position)));
+  factoryRoofGears.push(...foundryWing.gears);
   addStats(foundryWing.stats);
 
-  // 2) East Cliffside Coal & Crystal Mine + Wooden Minecart Trestle
-  const coalMine = buildCoalCrystalMine();
-  coalMine.group.position.set(27.5, 0.5, -2.5);
+  // 2) East Cliffside Coal & Crystal Mine + Sweeping Curved Double Timber Trestle Railway!
+  const coalMine = buildDoubleTrestleMine();
+  coalMine.group.position.set(25.0, 0.5, 2.5);
   const mineStation = {
     id: "coal-crystal-mine",
     name: "North Pole Coal & Crystal Mine",
     kind: "mine",
     status: "ACTIVE",
     tier_owner: "Tier 0 Forager & Naughty Coal Supply",
-    summary: "Cliffside lantern-lit mine with wooden minecart trestle feeding free-tier resources to the Foundry and Virtual Coal to the Naughty List.",
+    summary: "Pine-topped rocky cliff mine with glowing cyan & violet crystals and curved elevated wooden trestles hauling ore straight into the Foundry furnace.",
     action_label: "Sign Nice & Naughty Scroll",
     action_type: "scroll",
-    worldPos: new THREE.Vector3(27.5, 0.5, -2.5),
-    frontPos: new THREE.Vector3(22.0, 0.5, 1.5),
-    interactRadius: 6.2,
+    worldPos: new THREE.Vector3(25.0, 0.5, 2.5),
+    frontPos: new THREE.Vector3(20.0, 0.5, 5.8),
+    interactRadius: 6.5,
   };
   coalMine.group.userData.station = mineStation;
-  coalMine.group.add(createActivityBadge("Coal & Crystal Mine", "Feeds Furnace & Naughty Coal", "#7be3ff", true));
+  coalMine.group.add(createActivityBadge("Coal & Crystal Mine", "Curved Trestle & Giant Crystals", "#7be3ff", true));
   scene.add(coalMine.group);
   clickableRoots.push(coalMine.group);
   interactiveStations.push(mineStation);
-  villageColliders.push({ minX: 24.0, maxX: 31.5, minZ: -6.0, maxZ: 1.0 });
+  villageColliders.push({ minX: 21.0, maxX: 30.0, minZ: -2.0, maxZ: 7.0 });
   addStats(coalMine.stats);
 
-  // 3) West Evergreen Logging Forest & Waterwheel Sawmill
+  // 3) West Evergreen Logging Forest & Waterwheel Sawmill (angled toward valley road just like Concept #1!)
   const sawmill = buildWaterwheelSawmill();
-  sawmill.group.position.set(-23.5, 0.5, -3.0);
+  sawmill.group.position.set(-21.2, 0.5, 1.2);
+  sawmill.group.rotation.y = 0.42;
   const sawmillStation = {
     id: "timber-sawmill",
     name: "Evergreen Timber & Waterwheel Sawmill",
     kind: "sawmill",
     status: "ACTIVE",
     tier_owner: "Hermes Skill & Open-Source Mill",
-    summary: "Waterwheel-powered timber mill processing snow-dusted forest logs into Workshop skills, tooling, and wooden toys.",
+    summary: "Waterwheel-powered timber mill fed by the West Cliff Waterfall, turning snow-dusted evergreen logs into Workshop skills, tooling, and wooden toys.",
     action_label: "Hire Builder Elf (Build Mode)",
     action_type: "buildmode",
-    worldPos: new THREE.Vector3(-23.5, 0.5, -3.0),
-    frontPos: new THREE.Vector3(-22.0, 0.5, 2.2),
-    interactRadius: 5.5,
+    worldPos: new THREE.Vector3(-21.2, 0.5, 1.2),
+    frontPos: new THREE.Vector3(-18.2, 0.5, 6.2),
+    interactRadius: 5.8,
   };
   sawmill.group.userData.station = sawmillStation;
   sawmill.group.add(createActivityBadge("Waterwheel Sawmill", "Timber & Vault Skills", "#7be3a8", true));
   scene.add(sawmill.group);
   clickableRoots.push(sawmill.group);
   interactiveStations.push(sawmillStation);
-  villageColliders.push({ minX: -26.5, maxX: -20.5, minZ: -5.6, maxZ: -0.4 });
+  villageColliders.push({ minX: -24.8, maxX: -17.6, minZ: -1.8, maxZ: 4.2 });
+  if (sawmill.chimneyLocal) {
+    chimneyOrigins.push(sawmill.chimneyLocal.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.42).add(sawmill.group.position));
+  }
   addStats(sawmill.stats);
 
-  // 4) West-Front Sleigh Hangar & Snow Launchpad
+  // 4) Front-Left Arched-Roof Sleigh Hangar & Striped Snow Launch Runway!
   const sleighHangar = buildSleighHangar();
-  sleighHangar.group.position.set(-23.0, 0.5, 14.5);
-  sleighHangar.group.rotation.y = 0.25;
+  sleighHangar.group.position.set(-15.5, 0.5, 16.5);
+  sleighHangar.group.rotation.y = 0.52;
   const hangarStation = {
     id: "sleigh-hangar",
     name: "Sleigh Hangar & Launch Runway",
     kind: "hangar",
     status: "ACTIVE",
     tier_owner: "12 Days Christmas Logistics",
-    summary: "Log-cabin Sleigh Barn & snow launch runway preparing Dec 25–Jan 5 gift deliveries for everyone on the Nice List.",
+    summary: "Arched timber Sleigh Barn & dashed snow launch runway preparing Dec 25–Jan 5 gift deliveries for everyone on the Nice List.",
     action_label: "Inspect 12 Days Lockbox",
     action_type: "lockbox",
-    worldPos: new THREE.Vector3(-23.0, 0.5, 14.5),
-    frontPos: new THREE.Vector3(-21.0, 0.5, 19.5),
-    interactRadius: 5.8,
+    worldPos: new THREE.Vector3(-15.5, 0.5, 16.5),
+    frontPos: new THREE.Vector3(-12.0, 0.5, 22.0),
+    interactRadius: 6.0,
   };
   sleighHangar.group.userData.station = hangarStation;
   sleighHangar.group.add(createActivityBadge("Sleigh Hangar & Runway", "12 Days Launchpad", "#f5c451", true));
   scene.add(sleighHangar.group);
   clickableRoots.push(sleighHangar.group);
   interactiveStations.push(hangarStation);
-  villageColliders.push({ minX: -26.2, maxX: -19.8, minZ: 11.8, maxZ: 17.2 });
+  villageColliders.push({ minX: -19.5, maxX: -11.5, minZ: 12.8, maxZ: 20.2 });
   addStats(sleighHangar.stats);
 
-  // 5) "Santa Claws Express" Full-Complex Railway Loop, Station Depot & 3-Unit Steam Locomotive!
+  // Sleigh Launch Runway (white dashes + lampposts) & Rustic Town Square Lantern Picket Fence!
+  const runwayAndFence = buildSleighRunwayAndFence();
+  scene.add(runwayAndFence.group);
+
+  // 5) "Santa Claws Express" Perimeter Railway Loop, Station Depot & 3-Unit Steam Locomotive!
   const expressSystem = buildSantaClawsExpressSystem();
   const expressStation = {
     id: "express-depot",
@@ -1213,7 +1268,7 @@ export async function initWorkshop3D() {
     action_label: "Open Master Site Plan",
     action_type: "siteplan",
     worldPos: expressSystem.depotPos.clone(),
-    frontPos: new THREE.Vector3(0, 0.5, 29.2),
+    frontPos: new THREE.Vector3(6.0, 0.5, 31.5),
     interactRadius: 5.8,
   };
   expressSystem.group.userData.station = expressStation;
@@ -1229,31 +1284,31 @@ export async function initWorkshop3D() {
   }
   refreshVoxelStatsBadge();
 
-  // 5. RICH ATMOSPHERE: WARM SNOW LIGHT-SPILL POOLS, HOLIDAY MARKET STALLS, STREET CLUTTER & WORKER ELVES (#3!)
+  // 5. RICH ATMOSPHERE: WARM SNOW LIGHT-SPILL POOLS, HOLIDAY MARKET STALLS, STREET CLUTTER & WORKER ELVES!
   scene.add(
     buildSnowLightPools([
-      { x: 0, z: 16.5, radius: 7.5, color: 0xffc864, opacity: 0.56 },      // Town Square Giant Tree warm pool
-      { x: 0, z: 6.5, radius: 6.2, color: 0xffaa4c, opacity: 0.48 },       // Grand Workshop Entrance hearth spill
-      { x: -13.0, z: 16.8, radius: 4.8, color: 0xffc366, opacity: 0.50 },  // Craft Shop glowing window spill
-      { x: 14.0, z: 16.8, radius: 4.8, color: 0xffa642, opacity: 0.50 },   // Bounty Forge glowing window spill
-      { x: -12.0, z: 26.8, radius: 4.5, color: 0xffc86a, opacity: 0.46 },  // Post Office porch glow
-      { x: 16.5, z: 2.2, radius: 5.5, color: 0xff8c38, opacity: 0.54 },    // Steampunk Foundry furnace spill
-      { x: 24.5, z: -2.2, radius: 5.0, color: 0x56d8ff, opacity: 0.42 },   // Coal & Crystal Mine cyan crystal spill
-      { x: -23.0, z: 0.5, radius: 4.6, color: 0xffbe62, opacity: 0.46 },   // Sawmill hearth glow
-      { x: -22.5, z: 18.0, radius: 5.0, color: 0xffca6b, opacity: 0.46 },  // Sleigh Hangar runway spill
-      { x: 0, z: 32.0, radius: 5.2, color: 0xffc666, opacity: 0.45 },      // Express Depot lanterns
-      { x: -5.5, z: 11.5, radius: 2.8, color: 0xffd078, opacity: 0.36 },
-      { x: 5.5, z: 11.5, radius: 2.8, color: 0xffd078, opacity: 0.36 },
-      { x: -6.2, z: 16.5, radius: 2.8, color: 0xffd078, opacity: 0.36 },
-      { x: 6.2, z: 16.5, radius: 2.8, color: 0xffd078, opacity: 0.36 },
+      { x: 6.0, z: 17.5, radius: 9.0, color: 0xffb84d, opacity: 0.44 },      // Town Square Giant Tree golden spill
+      { x: 0.0, z: 6.5, radius: 7.0, color: 0xffa842, opacity: 0.40 },       // Wing B Grand Workshop front spill
+      { x: 3.0, z: -10.0, radius: 6.5, color: 0xffb347, opacity: 0.36 },     // Wing A Rear Clocktower courtyard glow
+      { x: 15.8, z: 2.8, radius: 6.8, color: 0xff842b, opacity: 0.48 },      // Wing C Foundry roaring furnace spill
+      { x: 21.8, z: 2.8, radius: 5.8, color: 0x3ce0ff, opacity: 0.42 },      // Coal & Crystal Mine cyan crystal spill
+      { x: 22.8, z: 5.8, radius: 4.0, color: 0xc26eff, opacity: 0.34 },      // Violet crystal glow at mine forecourt
+      { x: -2.2, z: 16.0, radius: 4.8, color: 0xffba4d, opacity: 0.38 },     // Craft Shop window spill
+      { x: 14.5, z: 15.8, radius: 5.6, color: 0xffb446, opacity: 0.40 },     // 2-Story Guildhall warm window spill
+      { x: 20.5, z: 22.8, radius: 4.8, color: 0xffba4d, opacity: 0.38 },     // Post Office cottage spill
+      { x: 13.8, z: 27.6, radius: 4.6, color: 0xffb84c, opacity: 0.38 },     // Corner Gift Cottage spill
+      { x: -20.2, z: 4.2, radius: 5.4, color: 0xffb044, opacity: 0.42 },     // Sawmill glowing bay spill
+      { x: -13.6, z: 19.2, radius: 6.4, color: 0xffb646, opacity: 0.48 },    // Sleigh Hangar open-door golden spill!
+      { x: -8.8, z: 26.8, radius: 4.8, color: 0xffc45a, opacity: 0.32 },     // Sleigh Runway lampposts glow
+      { x: 6.0, z: 34.0, radius: 5.2, color: 0xffb84d, opacity: 0.34 },      // Express Depot lanterns
     ])
   );
 
-  // Festive Red & White Striped Holiday Market Stalls flanking the Town Square Giving Tree!
+  // Festive Red & White Striped Holiday Market Stalls right around the Town Square Christmas Tree!
   const marketPlacements = [
-    { x: -6.8, z: 13.8, rotY: 0.55, v: 0 },
-    { x: 6.8, z: 13.8, rotY: -0.55, v: 1 },
-    { x: -6.4, z: 20.5, rotY: 1.05, v: 0 },
+    { x: 1.5, z: 14.5, rotY: 0.58, v: 0 },
+    { x: -1.4, z: 21.8, rotY: 0.92, v: 1 },
+    { x: 2.4, z: 25.2, rotY: 0.48, v: 0 },
   ];
   for (const mp of marketPlacements) {
     const stall = buildHolidayMarketStall(mp.v);
@@ -1265,12 +1320,12 @@ export async function initWorkshop3D() {
 
   // Lived-In Micro-Voxel Street Clutter (Barrels, Gift Crates, Firewood) around industrial lanes!
   for (const [cx, cz, rot] of [
-    [-9.5, 10.5, 0.4],
-    [9.8, 10.5, -0.3],
-    [12.5, 3.2, 0.2],
-    [-16.5, 9.8, 0.8],
-    [19.2, 7.8, -0.6],
-    [-17.5, 19.5, 0.5],
+    [-7.5, 9.8, 0.4],
+    [8.2, 8.8, -0.3],
+    [11.8, 3.8, 0.2],
+    [-16.2, 8.5, 0.8],
+    [20.2, 11.2, -0.6],
+    [17.5, 25.8, 0.5],
   ]) {
     const clut = buildStreetClutterCluster();
     clut.position.set(cx, 0.5, cz);
@@ -1278,15 +1333,17 @@ export async function initWorkshop3D() {
     scene.add(clut);
   }
 
-  // Bustling Street Worker Elves patrolling the North Pole Complex (some pushing miniature gift carts!)
+  // Bustling Street Worker Elves & Miner Elves patrolling the Town Square, Courtyard & Mine Forecourt!
   const streetWorkers = [];
   const workerRoutes = [
-    { a: [-5.2, 16.5], b: [5.2, 16.5], coat: 0x1b6b43, hat: 0xb3262a, cart: true },
-    { a: [11.5, 6.0], b: [11.5, 16.5], coat: 0x225c39, hat: 0x1b6b43, cart: true },
-    { a: [-10.0, 18.0], b: [-3.5, 24.5], coat: 0x9b2226, hat: 0x1b6b43, cart: false },
-    { a: [3.5, 24.5], b: [10.0, 18.0], coat: 0x2a7b58, hat: 0xb3262a, cart: false },
-    { a: [-17.5, 3.0], b: [-11.5, 5.5], coat: 0x1e6045, hat: 0xe0b243, cart: false },
-    { a: [19.5, 3.5], b: [23.5, -1.5], coat: 0x3b6e8c, hat: 0xb3262a, cart: false },
+    { a: [1.5, 17.8], b: [10.8, 17.8], coat: 0x1b6b43, hat: 0xb3262a, cart: true },
+    { a: [6.0, 11.2], b: [6.0, 23.8], coat: 0x225c39, hat: 0x1b6b43, cart: false },
+    { a: [2.5, 22.0], b: [10.5, 21.5], coat: 0xb3262a, hat: 0x1b6b43, cart: false },
+    { a: [10.0, 14.5], b: [16.5, 18.5], coat: 0x2a7b58, hat: 0xb3262a, cart: false },
+    { a: [-1.5, 10.5], b: [11.5, 7.2], coat: 0x1e6045, hat: 0xe0b243, cart: true },
+    { a: [19.0, 4.5], b: [22.4, 2.5], coat: 0x3b6e8c, hat: 0xe5b84b, cart: true },  // Miner Elf pushing coal cart!
+    { a: [20.0, 6.8], b: [22.8, 5.2], coat: 0x2b5d82, hat: 0xe5b84b, cart: false }, // Crystal Mine scout!
+    { a: [-18.5, 4.8], b: [-12.5, 8.2], coat: 0x1b6b43, hat: 0xb3262a, cart: false },
   ];
   workerRoutes.forEach((wr, idx) => {
     const elf = buildVoxelCharacter({ coatHex: wr.coat, hatHex: wr.hat, trimHex: 0xe8c36c });
@@ -1302,13 +1359,31 @@ export async function initWorkshop3D() {
     const pB = new THREE.Vector3(wr.b[0], 0.5, wr.b[1]);
     elf.position.copy(pA);
     scene.add(elf);
-    streetWorkers.push({ mesh: elf, a: pA, b: pB, phase: idx * 1.35, speed: 0.14 + (idx % 3) * 0.03 });
+    streetWorkers.push({ mesh: elf, a: pA, b: pB, phase: idx * 1.15, speed: 0.13 + (idx % 3) * 0.03 });
   });
 
-  // 5B. RICH INTERIOR & COURTYARD ANIMATED PROPS (Sleigh, Nutcrackers, Gift Cart, Toy Train, Gears)
+  // Two Animated Reindeer-Drawn Delivery Sleigh Teams gliding along the curved West Logging Road (Concept #1!)
+  const westRoadCurve = new THREE.CatmullRomCurve3(
+    [
+      new THREE.Vector3(-18.5, 0.54, -9.5),
+      new THREE.Vector3(-19.5, 0.54, -1.5),
+      new THREE.Vector3(-23.2, 0.54, 7.5),
+      new THREE.Vector3(-23.5, 0.54, 17.0),
+      new THREE.Vector3(-19.8, 0.54, 25.5),
+      new THREE.Vector3(-14.5, 0.54, 31.5),
+    ],
+    false
+  );
+  const reindeerSleighs = [0.22, 0.74].map((phase) => {
+    const team = buildReindeerSleighTeam();
+    scene.add(team);
+    return { mesh: team, phase };
+  });
+
+  // 5B. RICH INTERIOR & HANGAR PROPS — Santa's Ornate Red-and-Gold Sleigh parked right in the open Sleigh Hangar doorway!
   const sleigh = buildVoxelSleigh();
-  sleigh.position.copy(worldGrid.voxelToWorld(12, 3, 55));
-  sleigh.rotation.y = 0.25;
+  sleigh.position.set(-14.0, 0.55, 18.2);
+  sleigh.rotation.y = 0.52;
   scene.add(sleigh);
 
   // Option B2: Hero Asset Slot Registry (allows manifest.json OR live user .GLB/.VOX upload to replace any hero structure!)
@@ -2167,14 +2242,46 @@ export async function initWorkshop3D() {
       fc.scale.set(sc, sc * 1.25, sc);
     });
 
-    // 3 Meshed Create-Mod Spinning Brass Gears
+    // 3 Meshed Create-Mod Interior Gears + 4 GIANT Steampunk Factory Roof Cogwheels!
     gear1.rotation.z = t * 0.75;
     gear2.rotation.z = -t * 1.05;
     gear3.rotation.z = t * 1.3;
+    factoryRoofGears.forEach((gObj) => {
+      gObj.mesh.rotation.z = t * gObj.speed;
+    });
 
-    // West Sawmill Spinning Waterwheel + East Coal Mine Trestle Minecart Shuttle!
+    // West Sawmill Spinning Waterwheel + East Coal Mine Curved Trestle Minecarts!
     sawmill.wheel.rotation.x = t * 0.85;
-    coalMine.minecart.position.x = -5.4 + Math.sin(t * 0.55) * 2.8;
+    if (coalMine.trestleCurve && coalMine.carts) {
+      coalMine.carts.forEach((cObj, idx) => {
+        const cyc = (t * 0.14 + cObj.offset) % 2;
+        const u = cyc <= 1 ? cyc : 2 - cyc;
+        const pt = coalMine.trestleCurve.getPointAt(u);
+        const tan = coalMine.trestleCurve.getTangentAt(u).normalize();
+        cObj.mesh.position.set(pt.x, pt.y + 0.16, pt.z);
+        cObj.mesh.rotation.y = Math.atan2(tan.x, tan.z) + (cyc <= 1 ? 0 : Math.PI);
+        if (idx === 1) cObj.mesh.position.y += Math.sin(t * 14) * 0.015;
+      });
+    }
+
+    // Two Animated Reindeer-Drawn Delivery Sleigh Teams gliding along the snowy West Logging Road!
+    reindeerSleighs.forEach((rs) => {
+      const cyc = (t * 0.045 + rs.phase) % 2;
+      const forward = cyc <= 1;
+      const u = forward ? cyc : 2 - cyc;
+      const pt = westRoadCurve.getPointAt(u);
+      const tan = westRoadCurve.getTangentAt(u).normalize();
+      rs.mesh.position.set(pt.x, pt.y + Math.abs(Math.sin(t * 7 + rs.phase * 10)) * 0.05, pt.z);
+      rs.mesh.rotation.y = Math.atan2(forward ? tan.x : -tan.x, forward ? tan.z : -tan.z);
+    });
+
+    // Cascading Shimmering Foam Cubes on Twin Basalt Cliffside Waterfalls!
+    waterfalls.foamDrops.forEach((drop) => {
+      const prog = (t * 0.85 + drop.userData.phase) % 1;
+      const o = drop.userData.orig;
+      drop.position.set(o.x + drop.userData.jitterX, o.yTop * (1 - prog) + 0.6, o.z + prog * 0.7);
+      drop.scale.setScalar(0.75 + prog * 0.65);
+    });
 
     // "Santa Claws Express" Articulated 3-Unit Steam Train gliding around the North Pole Loop!
     const expressBaseU = (t * 0.022) % 1;

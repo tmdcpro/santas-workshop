@@ -13,49 +13,63 @@ import { VoxelGrid, VoxelPalette, createVoxelModel } from "./voxel-engine.js";
  */
 export function buildVillageValleyFloor() {
   const group = new THREE.Group();
-  const vs = 1.0; // 1.0m exterior terrain voxels -> fast 68m x 56m snowy valley at locked 60 FPS!
-  const sx = 68;
+  const vs = 1.0; // 1.0m exterior terrain voxels -> fast 82m x 68m snowy valley at locked 60 FPS!
+  const sx = 82;
   const sy = 7;
-  const sz = 56;
+  const sz = 68;
   const pal = new VoxelPalette();
   const M = {
-    snow: pal.add("snow", 0xe8f1f8, { jitter: 0.025 }),
-    snowDeep: pal.add("snowShadow", 0xc8daea, { jitter: 0.02 }),
-    cobble: pal.add("cobble", 0x7c766d, { jitter: 0.06 }),
-    cobbleDark: pal.add("cobbleDark", 0x5c5750, { jitter: 0.05 }),
-    plazaGold: pal.add("timberMid", 0x8e7d63, { jitter: 0.04 }),
-    iron: pal.add("iron", 0x333840, { jitter: 0.02 }),
-    lantern: pal.add("lanternGlow", 0xffd77a, { emissive: true, bloom: 1.75 }),
+    snow: pal.add("snow", 0xedf4fc, { jitter: 0.02 }),
+    snowDeep: pal.add("snowShadow", 0xcbdced, { jitter: 0.02 }),
+    cobble: pal.add("cobble", 0x847e75, { jitter: 0.06 }),
+    cobbleDark: pal.add("cobbleDark", 0x625d56, { jitter: 0.05 }),
+    plazaGold: pal.add("timberMid", 0x99876c, { jitter: 0.04 }),
+    rutRoad: pal.add("snowRut", 0xd0dcea, { jitter: 0.03 }),
+    water: pal.add("arcticWater", 0x4ca6d8, { emissive: true, bloom: 1.08, jitter: 0.03 }),
+    foam: pal.add("waterFoam", 0xcceeff, { emissive: true, bloom: 1.25 }),
   };
 
   const grid = new VoxelGrid(sx, sy, sz, vs, pal);
-  grid.originZ = -18.0;
+  grid.originZ = -24.0;
   grid.originY = -0.5; // Top of y=0 sits at world Y = 0.5 matching the inner workshop ground!
 
   for (let z = 0; z < sz; z++) {
     const wz = grid.originZ + (z + 0.5) * vs;
     for (let x = 0; x < sx; x++) {
       const wx = grid.originX + (x + 0.5) * vs;
+      // Leave inner 3-floor Workshop Cutaway footprint untouched
       if (wx >= -10.8 && wx <= 10.8 && wz >= -8.3 && wz <= 8.3) continue;
 
-      const distTree = Math.hypot(wx, wz - 16.5);
-      const onMainPath = Math.abs(wx) <= 2.3 && wz >= 8.0 && wz <= 33.0;
-      const onCrossRoad = Math.abs(wz - 16.5) <= 2.0 && Math.abs(wx) <= 18.0;
-      const onSouthBranch = Math.abs(wz - 25.0) <= 1.6 && Math.abs(wx) <= 15.0;
-      const onWestPath = Math.abs(wz - 4.0) <= 1.5 && wx >= -23.5 && wx <= -10.5;
+      // 1) Turquoise Arctic Creek & Millpond (Left behind Sawmill) + Lagoon (Right behind Foundry/Mine)
+      const inLeftPond = wx >= -35 && wx <= -23 && wz >= -14 && wz <= 1.5 && Math.hypot(wx + 28, wz + 5) < 7.2;
+      const inRightLagoon = wx >= 18 && wx <= 31 && wz >= -16 && wz <= -3.5 && Math.hypot(wx - 24.5, wz + 10) < 7.8;
 
-      if (distTree <= 6.2) {
-        const ring = distTree > 5.2 || (distTree > 2.6 && distTree < 3.2);
+      // 2) Town Square Cobblestone Plaza centered at (6.0, 17.5) matching Concept #1!
+      const distTree = Math.hypot(wx - 6.0, wz - 17.5);
+      const onFactoryCourt = Math.abs(wx - 4.5) <= 4.0 && wz >= 6.0 && wz <= 14.0;
+      const onFoundryLane = Math.abs(wz - 6.5) <= 2.4 && wx >= -6.0 && wx <= 20.0;
+      const onSouthExit = Math.abs(wx - 6.0) <= 2.4 && wz >= 21.0 && wz <= 36.0;
+      // Sweeping West Logging Sleigh Road curving past Sawmill (-24, -1) -> Hangar (-25, 16) -> Front-Left
+      const westRoadCenter = -20.5 - Math.sin((wz + 6) * 0.085) * 6.5;
+      const onWestLogRoad = Math.abs(wx - westRoadCenter) <= 2.2 && wz >= -14 && wz <= 34;
+
+      if (inLeftPond || inRightLagoon) {
+        const edge = (x + z) % 5 === 0;
+        grid.set(x, 0, z, edge ? M.foam : M.water);
+      } else if (distTree <= 7.8) {
+        const ring = (distTree > 6.8 && distTree <= 7.8) || (distTree > 2.8 && distTree < 3.5);
         grid.set(x, 0, z, ring ? M.plazaGold : (x + z) % 3 === 0 ? M.cobbleDark : M.cobble);
-      } else if (onMainPath || onCrossRoad || onSouthBranch || onWestPath) {
+      } else if (onFactoryCourt || onFoundryLane || onSouthExit) {
         grid.set(x, 0, z, (x + z) % 3 === 0 ? M.cobbleDark : M.cobble);
+      } else if (onWestLogRoad) {
+        grid.set(x, 0, z, (x + z) % 4 === 0 ? M.cobble : M.rutRoad);
       } else {
         grid.set(x, 0, z, M.snow);
-        const edgeDist = Math.max(Math.abs(wx) - 24, wz - 30, -wz - 10);
+        const edgeDist = Math.max(Math.abs(wx) - 31, wz - 34, -wz - 16);
         if (edgeDist > 0) {
           const driftH = Math.min(
             3,
-            Math.floor(edgeDist * 0.18 + Math.sin(wx * 0.25) * 0.6 + Math.cos(wz * 0.25) * 0.6)
+            Math.floor(edgeDist * 0.16 + Math.sin(wx * 0.25) * 0.6 + Math.cos(wz * 0.25) * 0.6)
           );
           for (let dy = 1; dy <= driftH; dy++) {
             grid.set(x, dy, z, dy === driftH ? M.snow : M.snowDeep);
@@ -65,25 +79,25 @@ export function buildVillageValleyFloor() {
     }
   }
 
-  // Village Plaza Warm Glowing Lampposts (slim voxel posts via small models)
-  const lampPost = createVoxelModel(3, 12, 3, 0.22, (g, p) => {
+  // Warm Glowing Village Plaza Lampposts framing the Christmas Tree Square & Courtyard!
+  const lampPost = createVoxelModel(3, 12, 3, 0.21, (g, p) => {
     const iron = p.add("iron", 0x333840);
-    const glow = p.add("lanternGlow", 0xffd77a, { emissive: true, bloom: 1.8 });
+    const glow = p.add("lanternGlow", 0xffd77a, { emissive: true, bloom: 1.85 });
     g.fillBox(1, 0, 1, 1, 9, 1, iron);
     g.fillBox(0, 9, 0, 2, 10, 2, (x, y, z) => (x === 1 && z === 1 ? glow : iron));
     g.set(1, 11, 1, iron);
   });
   const plazaLamps = [
-    [-5.5, 11.5],
-    [5.5, 11.5],
-    [-6.2, 16.5],
-    [6.2, 16.5],
-    [-5.5, 22.0],
-    [5.5, 22.0],
-    [-11.0, 18.5],
-    [11.0, 18.5],
-    [-8.5, 26.5],
-    [8.5, 26.5],
+    [0.5, 13.5],
+    [11.2, 13.5],
+    [-0.4, 18.8],
+    [12.2, 18.8],
+    [2.5, 24.5],
+    [9.8, 24.5],
+    [-5.5, 8.8],
+    [6.0, 9.2],
+    [16.8, 8.8],
+    [-16.5, 6.2],
   ];
   for (const [lx, lz] of plazaLamps) {
     const lp = lampPost.clone();
@@ -232,59 +246,63 @@ export function buildVillageBuilding(building) {
     };
   }
 
-  // Full Cozy Alpine Micro-Voxel Cottage (Craft Shop / Bounty Forge / Post Office / Unlocked Pod Cabin)
+  // Full Cozy Warm Timber-Log Alpine Micro-Voxel Cottage (Concept #1 Village Style!)
+  const isWideGuildhall = building.kind === "bounty_forge";
   const theme =
     building.kind === "craft_shop"
-      ? { wall: 0xeadbc2, accent: 0xb3262a, trim: 0x1b6b43, roof: 0x4e3628, glow: 0xffcf70 }
+      ? { wall: 0x94623d, accent: 0xc22b2f, trim: 0x1e754a, roof: 0x523b2c, glow: 0xffd572 }
       : building.kind === "bounty_forge"
-      ? { wall: 0x8f8a82, accent: 0x2563eb, trim: 0xc49435, roof: 0x3b3532, glow: 0xffa63b }
+      ? { wall: 0x915f3b, accent: 0xc22b2f, trim: 0x1e754a, roof: 0x4b3629, glow: 0xffce66 }
       : building.kind === "post_office"
-      ? { wall: 0x9e2a2b, accent: 0xe5b84b, trim: 0x4b2e1b, roof: 0x432d21, glow: 0xffd782 }
-      : { wall: 0xe6d4b5, accent: 0x1f7a4c, trim: 0xe5b84b, roof: 0x4a3426, glow: 0xffd782 };
+      ? { wall: 0x9c6841, accent: 0x1e754a, trim: 0xe8be54, roof: 0x4e3729, glow: 0xffda82 }
+      : { wall: 0x8e5d39, accent: 0x228252, trim: 0xc22b2f, roof: 0x523b2c, glow: 0xffda82 };
 
   const vs = 0.25;
-  const mesh = createVoxelModel(28, 30, 24, vs, (g, p) => {
-    const stone = p.add("stone", 0x7c7872, { jitter: 0.05 });
-    const wall = p.add("plaster", theme.wall, { jitter: 0.03 });
-    const timber = p.add("timberDark", 0x4b2e1b, { jitter: 0.04 });
-    const plank = p.add("plankLight", 0x9b6d43, { jitter: 0.04 });
+  const gx = isWideGuildhall ? 34 : 28;
+  const maxX = gx - 5;
+  const mesh = createVoxelModel(gx, 32, 24, vs, (g, p) => {
+    const stone = p.add("stone", 0x827e78, { jitter: 0.05 });
+    const wall = p.add("logWall", theme.wall, { jitter: 0.04 });
+    const timber = p.add("timberDark", 0x623d24, { jitter: 0.04 });
+    const plank = p.add("plankLight", 0xae7e52, { jitter: 0.04 });
     const accent = p.add("crimson", theme.accent, { jitter: 0.03 });
     const trim = p.add("garland", theme.trim, { jitter: 0.04 });
     const roof = p.add("shingle", theme.roof, { jitter: 0.04 });
-    const snow = p.add("snow", 0xedf4fa, { jitter: 0.025 });
-    const brick = p.add("brick", 0x9a4033, { jitter: 0.05 });
+    const snow = p.add("snow", 0xedf5fc, { jitter: 0.02 });
+    const brick = p.add("brick", 0x9c5545, { jitter: 0.05 });
     const icicle = p.add("icicle", 0xb8e6ff, { emissive: true, bloom: 1.25, jitter: 0.01 });
-    const winGlow = p.add("windowWarm", theme.glow, { emissive: true, bloom: 1.8 });
-    const bulbGold = p.add("bulbGold", 0xffe27a, { emissive: true, bloom: 1.85 });
+    const winGlow = p.add("windowWarm", theme.glow, { emissive: true, bloom: 1.85 });
+    const bulbGold = p.add("bulbGold", 0xffe27a, { emissive: true, bloom: 1.9 });
     const beacon = p.add("screenGlow", 0x5eead4, { emissive: true, bloom: 1.65 });
 
-    // Stone foundation, snowbanks & front timber porch stoop
-    g.fillBox(3, 0, 3, 24, 1, 20, stone);
-    g.fillBox(10, 0, 20, 17, 0, 22, plank);
-    g.fillBox(3, 1, 20, 9, 1, 21, snow);
-    g.fillBox(18, 1, 20, 24, 1, 21, snow);
+    const midX = Math.floor(gx / 2);
 
-    // Timber-framed log-cabin walls (2 stories) + Interlocking protruding log-cabin corners!
-    g.fillBox(4, 2, 4, 23, 15, 19, (x, y, z) => {
-      const shell = x === 4 || x === 23 || z === 4 || z === 19;
+    // Stone foundation, snowbanks & front timber porch stoop
+    g.fillBox(3, 0, 3, maxX + 1, 1, 20, stone);
+    g.fillBox(midX - 3, 0, 20, midX + 3, 0, 22, plank);
+    g.fillBox(3, 1, 20, midX - 4, 1, 21, snow);
+    g.fillBox(midX + 4, 1, 20, maxX + 1, 1, 21, snow);
+
+    // Timber-framed warm log-cabin walls (2 stories) + Interlocking Lincoln-log corners!
+    g.fillBox(4, 2, 4, maxX, 15, 19, (x, y, z) => {
+      const shell = x === 4 || x === maxX || z === 4 || z === 19;
       if (!shell) return 0;
-      const beam = x === 4 || x === 23 || x === 10 || x === 17 || y === 2 || y === 9 || y === 15;
+      const beam = x === 4 || x === maxX || y === 2 || y === 9 || y === 15 || y % 2 === 0;
       return beam ? timber : wall;
     });
-    // Protruding Lincoln-log corner ends poking cleanly past every corner!
     for (let y = 3; y <= 14; y += 2) {
-      for (const [cx, cz] of [[3, 4], [24, 4], [3, 19], [24, 19], [4, 3], [23, 3], [4, 20], [23, 20]]) {
+      for (const [cx, cz] of [[3, 4], [maxX + 1, 4], [3, 19], [maxX + 1, 19], [4, 3], [maxX, 3], [4, 20], [maxX, 20]]) {
         g.set(cx, y, cz, timber);
       }
     }
 
     // Cozy Arched Front Door + Covered Porch Pillars & Lanterns
-    g.fillBox(12, 2, 19, 15, 7, 19, timber);
-    g.fillBox(13, 3, 19, 14, 6, 19, plank);
-    g.fillBox(10, 1, 21, 10, 8, 21, timber);
-    g.fillBox(17, 1, 21, 17, 8, 21, timber);
-    g.set(11, 7, 20, winGlow);
-    g.set(16, 7, 20, winGlow);
+    g.fillBox(midX - 2, 2, 19, midX + 1, 7, 19, timber);
+    g.fillBox(midX - 1, 3, 19, midX, 6, 19, plank);
+    g.fillBox(midX - 3, 1, 21, midX - 3, 8, 21, timber);
+    g.fillBox(midX + 2, 1, 21, midX + 2, 8, 21, timber);
+    g.set(midX - 2, 7, 20, winGlow);
+    g.set(midX + 1, 7, 20, winGlow);
 
     // Warm Glowing Multi-Pane Windows + Wooden Shutters & Holly Window Boxes
     const addWindow = (x0, y0, z, w, h) => {
@@ -294,53 +312,77 @@ export function buildVillageBuilding(building) {
         }
         return winGlow;
       });
-      // Decorative holly window box & wooden shutters
       g.fillBox(x0, y0, z + 1, x0 + w - 1, y0, z + 1, trim);
       g.fillBox(x0 - 1, y0 + 1, z + 1, x0 - 1, y0 + h - 2, z + 1, accent);
       g.fillBox(x0 + w, y0 + 1, z + 1, x0 + w, y0 + h - 2, z + 1, accent);
     };
     addWindow(5, 4, 19, 5, 4);
-    addWindow(18, 4, 19, 5, 4);
-    addWindow(11, 10, 19, 6, 4);
+    addWindow(maxX - 5, 4, 19, 5, 4);
+    if (isWideGuildhall) {
+      addWindow(6, 10, 19, 5, 4);
+      addWindow(midX - 2, 10, 19, 5, 4);
+      addWindow(maxX - 6, 10, 19, 5, 4);
+    } else {
+      addWindow(midX - 3, 10, 19, 6, 4);
+    }
 
     // Side windows with glowing panes
-    for (const sx of [4, 23]) {
+    for (const sx of [4, maxX]) {
       g.fillBox(sx, 4, 9, sx, 7, 14, (x, y, z) =>
         y === 4 || y === 7 || z === 9 || z === 14 || z === 11 ? timber : winGlow
       );
     }
 
-    // Festive Awning & Holly Garland across Front Eave
-    g.fillBox(4, 9, 20, 23, 9, 21, (x) => (x % 2 === 0 ? accent : snow));
-    g.fillBox(4, 15, 20, 23, 15, 20, (x) => (x % 3 === 0 ? bulbGold : trim));
+    // Festive Striped Awning & Holly Garland across Front Eave!
+    g.fillBox(4, 9, 20, maxX, 9, 21, (x) => (Math.floor(x / 2) % 2 === 0 ? accent : snow));
+    g.fillBox(4, 15, 20, maxX, 15, 20, (x) => (x % 3 === 0 ? bulbGold : trim));
 
-    // Snow-Draped Pitched Alpine Gable Roof (y=15..26) + Sparkling Hanging Icicles!
-    const cx = 13.5;
-    for (let x = 2; x <= 25; x++) {
-      const dist = Math.abs(x - cx);
-      const ry = Math.max(15, Math.floor(25 - dist * 0.82));
-      if (x >= 4 && x <= 23) {
-        g.fillBox(x, 16, 4, x, ry - 1, 4, wall);
-        g.fillBox(x, 16, 19, x, ry - 1, 19, wall);
+    // Snow-Draped Pitched Alpine Roof + Sparkling Hanging Icicles!
+    if (isWideGuildhall) {
+      for (let z = 2; z <= 21; z++) {
+        const dist = Math.abs(z - 11.5);
+        const ry = Math.max(15, Math.floor(25 - dist * 0.92));
+        if (z >= 4 && z <= 19) {
+          g.fillBox(4, 16, z, 4, ry - 1, z, wall);
+          g.fillBox(maxX, 16, z, maxX, ry - 1, z, wall);
+        }
+        for (let x = 2; x <= maxX + 2; x++) {
+          g.set(x, ry, z, roof);
+          g.set(x, ry + 1, z, snow);
+        }
       }
-      for (let z = 3; z <= 21; z++) {
-        g.set(x, ry, z, roof);
-        g.set(x, ry + 1, z, snow);
+      for (const dx of [7, midX - 2, maxX - 7]) {
+        g.fillBox(dx, 17, 17, dx + 4, 21, 20, (x, y, z) => {
+          if (y === 21) return snow;
+          if (z === 20 && x > dx && x < dx + 4 && y >= 18 && y <= 20) return winGlow;
+          return timber;
+        });
       }
-      // Hanging icy-blue icicles along front & back snowy roof eaves!
-      if ((x === 2 || x === 25 || x % 4 === 0) && ry <= 19) {
-        g.set(x, ry - 1, 21, icicle);
-        if (x % 8 === 0) g.set(x, ry - 2, 21, icicle);
+    } else {
+      const cx = (gx - 1) / 2;
+      for (let x = 2; x <= maxX + 2; x++) {
+        const dist = Math.abs(x - cx);
+        const ry = Math.max(15, Math.floor(25 - dist * 0.82));
+        if (x >= 4 && x <= maxX) {
+          g.fillBox(x, 16, 4, x, ry - 1, 4, wall);
+          g.fillBox(x, 16, 19, x, ry - 1, 19, wall);
+        }
+        for (let z = 3; z <= 21; z++) {
+          g.set(x, ry, z, roof);
+          g.set(x, ry + 1, z, snow);
+        }
+        if ((x === 2 || x === maxX + 2 || x % 4 === 0) && ry <= 19) {
+          g.set(x, ry - 1, 21, icicle);
+          if (x % 8 === 0) g.set(x, ry - 2, 21, icicle);
+        }
       }
+      g.fillBox(midX - 2, 18, 19, midX + 1, 21, 20, (x, y) =>
+        x === midX - 2 || x === midX + 1 || y === 18 || y === 21 ? timber : winGlow
+      );
     }
 
-    // Glowing Attic Gable Dormer Window on front peak!
-    g.fillBox(12, 18, 19, 15, 21, 20, (x, y, z) =>
-      x === 12 || x === 15 || y === 18 || y === 21 ? timber : winGlow
-    );
-
-    // Brick Chimney on right roof slope
-    g.fillBox(19, 16, 7, 21, 28, 9, brick);
+    // Stone/Brick Chimney on right roof slope
+    g.fillBox(maxX - 4, 16, 7, maxX - 2, 29, 9, building.kind === "post_office" ? stone : brick);
 
     // Kind-specific exterior micro-props!
     if (building.kind === "craft_shop") {
@@ -348,46 +390,42 @@ export function buildVillageBuilding(building) {
       g.set(6, 3, 21, accent);
       g.set(7, 3, 21, trim);
     } else if (building.kind === "bounty_forge") {
-      g.fillBox(19, 1, 21, 21, 3, 22, stone);
-      g.set(20, 4, 21, beacon);
+      g.fillBox(maxX - 4, 1, 21, maxX - 2, 3, 22, stone);
+      g.set(maxX - 3, 4, 21, beacon);
     } else if (building.kind === "post_office") {
-      g.fillBox(19, 1, 21, 20, 4, 22, accent);
-      g.set(19, 5, 21, bulbGold);
+      g.fillBox(maxX - 4, 1, 21, maxX - 3, 4, 22, accent);
+      g.set(maxX - 4, 5, 21, bulbGold);
     }
   });
   group.add(mesh);
 
-  // Emissive windows & porch lanterns radiate golden glow via selective HDR UnrealBloomPass!
   return {
     group,
-    chimneyLocal: new THREE.Vector3(1.6, 7.2, -1.0),
-    colliderHalf: { x: 3.1, z: 2.7 },
+    chimneyLocal: new THREE.Vector3(isWideGuildhall ? 2.1 : 1.6, 7.4, -1.0),
+    colliderHalf: { x: isWideGuildhall ? 3.8 : 3.1, z: 2.7 },
     stats: mesh.userData.voxelStats || { solidVoxels: 0, exposedQuads: 0 },
   };
 }
 
 /**
- * Builds the majestic snow-capped Voxel Alpine Mountain Ring & outer evergreen forest
- * framing the North Pole Valley horizon (inspired by the attached village JPEG!).
+ * Builds crisp, distant snow-capped pyramidal Voxel Alpine Peaks & dense framing evergreen forests
+ * leaving an open twilight valley saddle behind the Full Moon & Aurora Borealis (exact Concept #1!).
  */
 export function buildAlpineMountainRing() {
   const group = new THREE.Group();
   const pal = new VoxelPalette();
-  const rock = pal.add("stone", 0x4b5c6e, { jitter: 0.04 });
-  const rockDark = pal.add("cobbleDark", 0x354454, { jitter: 0.04 });
-  const snow = pal.add("snow", 0xe2eef7, { jitter: 0.025 });
-  const pine = pal.add("pineLeaf", 0x16442d, { jitter: 0.04 });
-  const bark = pal.add("timberDark", 0x462b19);
+  const rock = pal.add("stone", 0x5c728a, { jitter: 0.04 });
+  const rockDark = pal.add("cobbleDark", 0x3e5066, { jitter: 0.04 });
+  const snow = pal.add("snow", 0xedf6fe, { jitter: 0.02 });
 
-  // Build 7 towering snow-capped voxel peaks around the northern & flank horizon (fast macro-voxels!)
+  // Distant sharp triangular alpine peaks (finer 1.35m voxels pushed back to z=-44..-56 so sky/moon/aurora frame cleanly!)
   const peaks = [
-    { x: -34, z: -26, r: 6, h: 10 },
-    { x: -16, z: -31, r: 7, h: 12 },
-    { x: 2, z: -34, r: 8, h: 13 },
-    { x: 20, z: -30, r: 7, h: 11 },
-    { x: 36, z: -24, r: 6, h: 10 },
-    { x: -40, z: -4, r: 6, h: 8 },
-    { x: 41, z: -2, r: 6, h: 9 },
+    { x: -42, z: -42, r: 10, h: 17 },  // Tall Left Alpine Peak
+    { x: -24, z: -48, r: 7, h: 10 },   // Lower saddle directly beneath the Full Moon!
+    { x: -6, z: -52, r: 8, h: 11 },    // Distant central ridge
+    { x: 12, z: -48, r: 8, h: 12 },    // Mid-right ridge
+    { x: 34, z: -42, r: 11, h: 19 },   // Tall Iconic Right Alpine Peak (exact Concept #1!)
+    { x: 52, z: -32, r: 9, h: 15 },    // Far-right secondary peak
   ];
 
   let totalVoxels = 0;
@@ -395,18 +433,21 @@ export function buildAlpineMountainRing() {
 
   for (const pk of peaks) {
     const dim = pk.r * 2 + 2;
-    const grid = new VoxelGrid(dim, pk.h + 2, dim, 2.3, pal);
+    const grid = new VoxelGrid(dim, pk.h + 2, dim, 1.38, pal);
     const c = pk.r + 1;
     for (let y = 0; y < pk.h; y++) {
       const t = y / pk.h;
-      const rad = pk.r * (1 - t * 0.86);
+      const rad = pk.r * Math.pow(1 - t, 1.08);
       for (let z = 0; z < dim; z++) {
         for (let x = 0; x < dim; x++) {
           const dx = x - c;
           const dz = z - c;
-          const ridge = Math.sin(dx * 0.7 + pk.x) * 0.75 + Math.cos(dz * 0.7 + pk.z) * 0.65;
-          if (Math.hypot(dx, dz) <= rad + ridge * (1 - t)) {
-            const isSnowCap = y > pk.h * 0.45 || (y > pk.h * 0.28 && (x + z) % 2 === 0);
+          // Sharp 4-ridge pyramidal mountain facet silhouette!
+          const manhattan = Math.abs(dx) + Math.abs(dz);
+          const d = Math.hypot(dx, dz) * 0.65 + manhattan * 0.32;
+          const crag = Math.sin(dx * 0.9 + pk.x) * 0.55 + Math.cos(dz * 0.9 + pk.z) * 0.45;
+          if (d <= rad + crag * (1 - t)) {
+            const isSnowCap = y > pk.h * 0.34 || (y > pk.h * 0.2 && (x + z) % 2 === 0);
             grid.set(x, y, z, isSnowCap ? snow : (x + y) % 3 === 0 ? rockDark : rock);
           }
         }
@@ -421,29 +462,45 @@ export function buildAlpineMountainRing() {
     }
   }
 
-  // Outer Village Snow-Dusted Pine Groves (reused instanced/cloned voxel trees)
-  const treeProto = createVoxelModel(11, 18, 11, 0.34, (g, p) => {
+  // Lush Tiered Snow-Dusted Pine Forests framing Left Valley, Right Foreground & Cliff Tops!
+  const treeProto = createVoxelModel(11, 19, 11, 0.34, (g, p) => {
     const tBark = p.add("bark", 0x4b2e1b);
-    const tLeaf = p.add("leaf", 0x184c32, { jitter: 0.04 });
-    const tSnow = p.add("snow", 0xebf3fa, { jitter: 0.02 });
+    const tLeaf = p.add("leaf", 0x1a5639, { jitter: 0.04 });
+    const tSnow = p.add("snow", 0xedf5fc, { jitter: 0.02 });
     g.fillBox(5, 0, 5, 5, 4, 5, tBark);
-    for (let tier = 0; tier < 3; tier++) {
-      const y0 = 4 + tier * 4;
-      const rB = 4.6 - tier * 1.2;
-      g.fillCone(5, y0, 5, 6, rB, 0.4, (x, y, z, dy) => (dy >= 4 ? tSnow : tLeaf));
+    for (let tier = 0; tier < 4; tier++) {
+      const y0 = 4 + tier * 3.5;
+      const rB = 4.6 - tier * 0.95;
+      g.fillCone(5, Math.floor(y0), 5, 5, rB, 0.4, (x, y, z, dy) => (dy >= 3 ? tSnow : tLeaf));
     }
   });
 
   const treeSpots = [
-    [-25, 14], [-28, 22], [-22, 30], [-14, 34],
-    [25, 12], [28, 21], [23, 31], [15, 34],
-    [-26, -6], [26, -6], [-19, -12], [19, -12],
+    // Dense Left Evergreen Forest framing Sawmill & Sleigh Hangar!
+    [-31, -4], [-33, 2], [-29, 7], [-32, 13], [-28, 17], [-31, 23], [-26, 26], [-22, 30], [-29, 31], [-19, 33],
+    [-33, -12], [-27, -18], [-21, -20], [-14, -22],
+    // Dense Right Foreground & Mine Cliff Rim Pines!
+    [29, 13], [32, 18], [27, 22], [30, 26], [24, 29], [28, 32], [20, 33], [15, 35],
+    [32, -8], [29, -14], [20, -22], [13, -23],
   ];
   for (const [tx, tz] of treeSpots) {
     const clone = treeProto.clone();
-    const sc = 0.85 + Math.abs(Math.sin(tx * 1.7 + tz)) * 0.45;
+    const sc = 0.82 + Math.abs(Math.sin(tx * 1.7 + tz)) * 0.5;
     clone.scale.setScalar(sc);
     clone.position.set(tx, 0.5, tz);
+    group.add(clone);
+  }
+
+  // Snowy pines perched atop the Right Mine Cliff ridge!
+  for (const [tx, ty, tz, sc] of [
+    [26.0, 7.2, 0.5, 0.72],
+    [29.0, 7.6, -1.5, 0.78],
+    [29.5, 7.2, 4.0, 0.75],
+    [27.5, 7.0, 6.2, 0.68],
+  ]) {
+    const clone = treeProto.clone();
+    clone.scale.setScalar(sc);
+    clone.position.set(tx, ty, tz);
     group.add(clone);
   }
 
@@ -764,107 +821,147 @@ export function buildCoalCrystalMine() {
  */
 export function buildWaterwheelSawmill() {
   const group = new THREE.Group();
-  const cabin = createVoxelModel(22, 18, 18, 0.25, (g, p) => {
+  const cabin = createVoxelModel(26, 22, 22, 0.25, (g, p) => {
     const log = p.add("timberDark", 0x52341f, { jitter: 0.04 });
     const plank = p.add("plankLight", 0xa17347, { jitter: 0.04 });
-    const snow = p.add("snow", 0xebf3fa, { jitter: 0.02 });
-    const roof = p.add("shingle", 0x4a3527, { jitter: 0.04 });
-    const glow = p.add("windowWarm", 0xffcf70, { emissive: true, bloom: 1.75 });
-    const ice = p.add("ice", 0x7bc6f0, { jitter: 0.02 });
+    const snow = p.add("snow", 0xedf5fc, { jitter: 0.02 });
+    const roof = p.add("shingle", 0x453124, { jitter: 0.04 });
+    const stone = p.add("stone", 0x736f68, { jitter: 0.04 });
+    const sawdust = p.add("sawdust", 0xd6b072, { jitter: 0.04 });
+    const glow = p.add("windowWarm", 0xffd06e, { emissive: true, bloom: 1.85 });
+    const ice = p.add("ice", 0x56b4e6, { emissive: true, bloom: 1.1, jitter: 0.02 });
 
-    // Frozen stream strip under waterwheel side
-    g.fillBox(0, 0, 2, 4, 0, 16, ice);
+    // Sparkling creek millrace channel under the waterwheel!
+    g.fillBox(0, 0, 2, 5, 0, 19, ice);
     // Open-front Timber Sawmill Shelter
-    g.fillBox(5, 0, 3, 20, 0, 15, plank);
-    g.fillBox(5, 1, 3, 20, 9, 15, (x, y, z) => {
-      if (z === 15 && x >= 8 && x <= 17 && y <= 6) return 0; // open timber bay
-      if (!(x === 5 || x === 20 || z === 3 || z === 15)) return 0;
+    g.fillBox(6, 0, 4, 22, 0, 16, plank);
+    g.fillBox(6, 1, 4, 22, 10, 16, (x, y, z) => {
+      if (z === 16 && x >= 9 && x <= 19 && y <= 7) return 0; // wide glowing open timber bay
+      if (!(x === 6 || x === 22 || z === 4 || z === 16)) return 0;
       return y % 2 === 0 ? log : plank;
     });
-    g.fillBox(10, 3, 5, 15, 5, 5, glow); // Warm hearth inside sawmill
-    // Snow-topped gable roof
-    for (let x = 4; x <= 21; x++) {
-      const ry = Math.max(9, Math.floor(15 - Math.abs(x - 12.5) * 0.65));
-      for (let z = 2; z <= 16; z++) {
+    // Warm golden lit interior hearth & workbench glow!
+    g.fillBox(10, 2, 6, 18, 6, 6, glow);
+    g.set(8, 7, 17, glow);
+    g.set(20, 7, 17, glow);
+    // Snow-draped pitched gable roof
+    for (let x = 5; x <= 23; x++) {
+      const ry = Math.max(10, Math.floor(17 - Math.abs(x - 14) * 0.72));
+      if (x >= 6 && x <= 22) {
+        g.fillBox(x, 11, 4, x, ry - 1, 4, plank);
+        g.fillBox(x, 11, 16, x, ry - 1, 16, plank);
+      }
+      for (let z = 3; z <= 17; z++) {
         g.set(x, ry, z, roof);
         g.set(x, ry + 1, z, snow);
       }
     }
-    // Stacked Raw Timber Logs beside Sawmill
+    // Smoking stone sawmill chimney!
+    g.fillBox(17, 13, 6, 19, 21, 8, stone);
+    // Two stacked piles of freshly felled timber logs + golden sawdust mound outside!
     for (let row = 0; row < 3; row++) {
-      g.fillBox(6 + row, 1 + row, 16, 13 - row, 1 + row, 17, log);
+      g.fillBox(7 + row, 1 + row, 18, 15 - row, 1 + row, 20, log);
+      g.fillBox(18 + row, 1 + row, 18, 24 - row, 1 + row, 20, log);
     }
+    g.fillBox(13, 1, 17, 17, 2, 18, sawdust);
   });
   group.add(cabin);
 
-  // Spinning Wooden Waterwheel mounted on the left side!
-  const wheel = createVoxelModel(2, 11, 11, 0.22, (g, p) => {
+  // Larger Iconic Spinning Wooden Waterwheel dipped into the creek!
+  const wheel = createVoxelModel(3, 15, 15, 0.22, (g, p) => {
     const wood = p.add("wood", 0x6b4226);
-    const rim = p.add("rim", 0x4b2e1b);
-    const c = 5;
-    for (let y = 0; y < 11; y++) {
-      for (let z = 0; z < 11; z++) {
+    const rim = p.add("rim", 0x452916);
+    const c = 7;
+    for (let y = 0; y < 15; y++) {
+      for (let z = 0; z < 15; z++) {
         const r = Math.hypot(y - c, z - c);
-        if ((r >= 3.6 && r <= 4.8) || r <= 1.2 || (r < 4.5 && (y === c || z === c))) {
-          g.set(0, y, z, r > 3.6 ? rim : wood);
+        if ((r >= 5.0 && r <= 6.6) || r <= 1.5 || (r < 6.0 && (y === c || z === c || Math.abs(y - c) === Math.abs(z - c)))) {
+          g.set(0, y, z, r > 5.0 ? rim : wood);
           g.set(1, y, z, wood);
+          g.set(2, y, z, r > 5.0 ? rim : wood);
         }
       }
     }
   });
-  wheel.children.forEach((ch) => ch.position.set(0, -1.21, 0));
-  wheel.position.set(-1.75, 1.35, 0);
+  wheel.children.forEach((ch) => ch.position.set(0, -1.65, 0));
+  wheel.position.set(-2.1, 1.55, 0);
   group.add(wheel);
 
   return {
     group,
     wheel,
-    colliderHalf: { x: 2.8, z: 2.4 },
+    chimneyLocal: new THREE.Vector3(1.2, 5.4, -1.1),
+    colliderHalf: { x: 3.3, z: 2.8 },
     stats: cabin.userData.voxelStats || { solidVoxels: 0, exposedQuads: 0 },
   };
 }
 
 /**
- * Builds the Log-Cabin Sleigh Hangar & Snow Launch Runway markers!
+ * Builds the Iconic Arched-Roof Timber Sleigh Hangar (matched to Concept #1 bottom-left!):
+ * Curved snowy barrel-vault roof, glowing amber half-moon attic window, wide swung-open
+ * wooden barn doors, warm lit interior bay, and cargo crates outside!
  */
 export function buildSleighHangar() {
   const group = new THREE.Group();
-  const hangar = createVoxelModel(26, 18, 22, 0.25, (g, p) => {
-    const log = p.add("timberDark", 0x52341f, { jitter: 0.04 });
+  const hangar = createVoxelModel(30, 22, 26, 0.26, (g, p) => {
+    const log = p.add("timberDark", 0x4e311d, { jitter: 0.04 });
     const plank = p.add("plankLight", 0x9b6d43, { jitter: 0.04 });
-    const roof = p.add("shingle", 0x453126, { jitter: 0.04 });
-    const snow = p.add("snow", 0xebf3fa, { jitter: 0.025 });
-    const red = p.add("crimson", 0xb3262a);
-    const glow = p.add("lanternGlow", 0xffd782, { emissive: true, bloom: 1.8 });
+    const roof = p.add("shingle", 0x423025, { jitter: 0.04 });
+    const snow = p.add("snow", 0xedf5fc, { jitter: 0.02 });
+    const stone = p.add("stone", 0x6f6c66, { jitter: 0.04 });
+    const glow = p.add("lanternGlow", 0xffd26b, { emissive: true, bloom: 1.9 });
+    const interiorWarm = p.add("interiorGlow", 0xffb84d, { emissive: true, bloom: 1.55 });
 
-    g.fillBox(2, 0, 2, 23, 0, 19, plank);
-    g.fillBox(2, 1, 2, 23, 10, 19, (x, y, z) => {
-      if (z === 19 && x >= 6 && x <= 19 && y <= 8) return 0; // Wide open sleigh hangar doors!
-      if (!(x === 2 || x === 23 || z === 2 || z === 19)) return 0;
-      return y % 2 === 0 ? log : plank;
+    // Timber deck & stone perimeter base
+    g.fillBox(2, 0, 2, 27, 0, 22, plank);
+    g.fillBox(2, 0, 2, 27, 1, 22, (x, y, z) => (x === 2 || x === 27 || z === 2 ? stone : plank));
+    // Timber barn walls with huge wide-open front Sleigh Portal!
+    g.fillBox(2, 2, 2, 27, 12, 22, (x, y, z) => {
+      if (z === 22 && x >= 7 && x <= 22 && y <= 10) return 0; // Wide open sleigh hangar doors!
+      if (!(x === 2 || x === 27 || z === 2 || z === 22)) return 0;
+      if ((x === 2 || x === 27) && y >= 5 && y <= 8 && (z === 7 || z === 8 || z === 14 || z === 15)) return glow;
+      return x === 2 || x === 27 || y === 12 || y % 2 === 0 ? log : plank;
     });
-    // Warm interior hangar glow + runway edge beacons
-    g.fillBox(10, 8, 5, 15, 8, 5, glow);
-    g.set(4, 8, 20, glow);
-    g.set(21, 8, 20, glow);
-    g.fillBox(5, 1, 20, 5, 8, 21, red); // Swung-open barn door left
-    g.fillBox(20, 1, 20, 20, 8, 21, red); // Swung-open barn door right
+    // Warm golden interior walls & overhead hangar lantern beam!
+    g.fillBox(7, 2, 4, 22, 9, 4, interiorWarm);
+    g.fillBox(11, 10, 9, 18, 10, 12, glow);
+    g.set(5, 9, 23, glow);
+    g.set(24, 9, 23, glow);
 
-    // Curved Snow-Covered Hangar Roof
-    for (let x = 1; x <= 24; x++) {
-      const dist = (x - 12.5) / 12.0;
-      const ry = Math.max(10, Math.round(16 - dist * dist * 6));
-      if (x >= 2 && x <= 23) g.fillBox(x, 11, 2, x, ry - 1, 2, plank);
-      for (let z = 1; z <= 20; z++) {
+    // Wide Swung-Open Wooden Barn Doors with cross-bracing!
+    g.fillBox(5, 1, 23, 6, 10, 25, (x, y, z) => (y === 1 || y === 5 || y === 10 ? log : plank));
+    g.fillBox(23, 1, 23, 24, 10, 25, (x, y, z) => (y === 1 || y === 5 || y === 10 ? log : plank));
+
+    // Curved Snowy Barrel-Vault / Gambrel Hangar Roof (y=12..20)
+    for (let x = 1; x <= 28; x++) {
+      const dist = (x - 14.5) / 13.8;
+      const ry = Math.max(12, Math.round(19 - dist * dist * 7.2));
+      if (x >= 2 && x <= 27) {
+        g.fillBox(x, 12, 2, x, ry - 1, 2, plank);
+        g.fillBox(x, 12, 22, x, ry - 1, 22, log);
+      }
+      for (let z = 1; z <= 23; z++) {
         g.set(x, ry, z, roof);
         g.set(x, ry + 1, z, snow);
       }
     }
+
+    // Glowing Half-Moon Attic Window centered above the open Sleigh Hangar Doors!
+    for (let y = 13; y <= 17; y++) {
+      for (let x = 11; x <= 18; x++) {
+        const r = Math.hypot(x - 14.5, y - 13);
+        if (r <= 3.3) g.set(x, y, 22, x === 14 || y === 13 ? log : glow);
+      }
+    }
+
+    // Stacked timber cargo crates beside the front-left hangar corner!
+    g.fillBox(0, 1, 18, 1, 4, 21, plank);
+    g.fillBox(0, 1, 14, 1, 3, 16, log);
   });
   group.add(hangar);
   return {
     group,
-    colliderHalf: { x: 3.1, z: 2.7 },
+    colliderHalf: { x: 3.9, z: 3.4 },
     stats: hangar.userData.voxelStats || { solidVoxels: 0, exposedQuads: 0 },
   };
 }
@@ -876,17 +973,17 @@ export function buildSleighHangar() {
 export function buildSantaClawsExpressSystem() {
   const group = new THREE.Group();
 
-  // Closed Scenic Railway Loop circling the entire North Pole Industrial Complex!
+  // Wide Perimeter Scenic Railway Loop circling cleanly outside the Concept #1 Complex!
   const curve = new THREE.CatmullRomCurve3(
     [
-      new THREE.Vector3(-19.5, 0.56, 29.0),
-      new THREE.Vector3(0.0, 0.56, 30.8),   // South Express Depot & Plaza Crossing
-      new THREE.Vector3(21.5, 0.56, 29.0),
-      new THREE.Vector3(23.5, 0.56, 11.0),  // East Industrial Line past Bounty Forge & Coal Mine
-      new THREE.Vector3(22.5, 0.56, -11.5),
-      new THREE.Vector3(0.0, 0.56, -13.5),  // North Mountain Foothills Line behind Workshop
-      new THREE.Vector3(-21.5, 0.56, -11.5),
-      new THREE.Vector3(-20.0, 0.56, 6.5),  // West Timber & Sleigh Hangar Line
+      new THREE.Vector3(-25.0, 0.56, 32.5),
+      new THREE.Vector3(6.0, 0.56, 33.5),   // South Express Depot behind Town Square
+      new THREE.Vector3(26.5, 0.56, 30.0),
+      new THREE.Vector3(26.5, 0.56, 13.0),  // East Industrial Line beside Mine & Guildhall
+      new THREE.Vector3(23.5, 0.56, -15.5),
+      new THREE.Vector3(2.0, 0.56, -21.5),  // North Mountain Foothills Line behind Clocktower Hall
+      new THREE.Vector3(-24.5, 0.56, -16.5),
+      new THREE.Vector3(-27.5, 0.56, 9.5),  // West Timber & Sleigh Hangar Line
     ],
     true,
     "catmullrom",
@@ -894,7 +991,7 @@ export function buildSantaClawsExpressSystem() {
   );
 
   // Render crisp Wooden Railroad Ties + Twin Steel Rails via fast InstancedMesh (3 draw calls total!)
-  const tieCount = 210;
+  const tieCount = 240;
   const tieMesh = new THREE.InstancedMesh(
     new THREE.BoxGeometry(1.5, 0.08, 0.24),
     new THREE.MeshLambertMaterial({ color: 0x52341f }),
@@ -954,7 +1051,7 @@ export function buildSantaClawsExpressSystem() {
     g.set(3, 8, 1, glow);
     g.set(22, 8, 1, glow);
   });
-  depot.position.set(0, 0.5, 33.4);
+  depot.position.set(6.0, 0.5, 35.8);
   group.add(depot);
 
   // Articulated Car 1: "Santa Claws Express" Micro-Voxel Steam Locomotive!
@@ -1057,7 +1154,7 @@ export function buildSantaClawsExpressSystem() {
       { mesh: passengerCoach, offset: 0.047 },
     ],
     steamPuffs,
-    depotPos: new THREE.Vector3(0, 0.5, 33.4),
+    depotPos: new THREE.Vector3(6.0, 0.5, 35.8),
   };
 }
 

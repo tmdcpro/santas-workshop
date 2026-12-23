@@ -26,9 +26,9 @@ export function buildPaintedSkyDome(textureUrl = "./assets/north-pole-sky.webp")
     depthWrite: false,
   });
   const dome = new THREE.Mesh(geo, mat);
-  // Rotate so the luminous full moon sits dramatically in the north-west sky behind the Alpine peaks!
-  dome.rotation.y = -Math.PI * 0.42;
-  dome.position.y = 6;
+  // Align the painted Arctic Aurora & Full Moon directly behind the northern Alpine valley skyline!
+  dome.rotation.y = -Math.PI * 0.48;
+  dome.position.y = 14;
   return dome;
 }
 
@@ -40,10 +40,10 @@ function getSoftRadialGlowTexture() {
   cvs.height = 128;
   const ctx = cvs.getContext("2d");
   const grad = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
-  grad.addColorStop(0.0, "rgba(255, 255, 255, 1.0)");
-  grad.addColorStop(0.32, "rgba(255, 224, 165, 0.58)");
-  grad.addColorStop(0.68, "rgba(255, 178, 92, 0.16)");
-  grad.addColorStop(1.0, "rgba(255, 160, 60, 0.0)");
+  grad.addColorStop(0.0, "rgba(255, 255, 255, 0.92)");
+  grad.addColorStop(0.35, "rgba(255, 244, 210, 0.55)");
+  grad.addColorStop(0.7, "rgba(255, 210, 140, 0.18)");
+  grad.addColorStop(1.0, "rgba(255, 190, 100, 0.0)");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 128, 128);
   cachedGlowTex = new THREE.CanvasTexture(cvs);
@@ -52,8 +52,8 @@ function getSoftRadialGlowTexture() {
 }
 
 /**
- * Places additive warm golden (or crystal cyan) light-spill pools right onto the snow surface,
- * recreating the cozy Concept Art #1 & #3 warm-window-bounce-on-snow aesthetic at ~0ms GPU cost!
+ * Places warm golden (or crystal cyan) light-spill pools right onto the cool blue-white snow surface,
+ * recreating the cozy Concept Art #1 warm-window-bounce-on-snow aesthetic across all GPUs!
  */
 export function buildSnowLightPools(poolSpecs) {
   const group = new THREE.Group();
@@ -63,17 +63,17 @@ export function buildSnowLightPools(poolSpecs) {
   for (const spec of poolSpecs) {
     const mat = new THREE.MeshBasicMaterial({
       map: tex,
-      color: spec.color ?? 0xffb85c,
+      color: spec.color ?? 0xffb347,
       transparent: true,
-      opacity: spec.opacity ?? 0.48,
-      blending: THREE.AdditiveBlending,
+      opacity: spec.opacity ?? 0.52,
+      blending: THREE.NormalBlending,
       depthWrite: false,
     });
     const m = new THREE.Mesh(geo, mat);
     m.rotation.x = -Math.PI / 2;
     const r = spec.radius ?? 5.5;
     m.scale.set(r * 2, r * 2, 1);
-    m.position.set(spec.x, spec.y ?? 0.54, spec.z);
+    m.position.set(spec.x, spec.y ?? 0.535, spec.z);
     group.add(m);
   }
   return group;
