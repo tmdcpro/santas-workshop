@@ -224,6 +224,21 @@
             <ul id="workshopRoster" class="agent-roster"></ul>
             <div id="villageBuildingsWrap" class="hidden">
               <ul id="villageBuildingsList" class="agent-roster"></ul>
+              <div class="hero-import-box">
+                <label class="hero-import-title" for="heroModelSlotSelect">Import .GLB / .VOX Hero Model (Option B2)</label>
+                <select id="heroModelSlotSelect" class="hero-import-select" aria-label="Target building slot for 3D model">
+                  <option value="holiday-craft-shop">Holiday Craft Shop</option>
+                  <option value="bounty-guildhall">Bounty Forge Guildhall</option>
+                  <option value="post-office">North Pole Post Office</option>
+                  <option value="steampunk-foundry">Steampunk Foundry Wing</option>
+                  <option value="coal-crystal-mine">Coal &amp; Crystal Mine</option>
+                  <option value="timber-sawmill">Timber &amp; Waterwheel Sawmill</option>
+                  <option value="sleigh-hangar">Sleigh Hangar &amp; Runway</option>
+                  <option value="santa-sleigh">Santa's Sleigh</option>
+                </select>
+                <input type="file" id="heroModelFileInput" class="hero-import-file" accept=".glb,.gltf,.vox" aria-label="Upload .glb, .gltf, or .vox model file" />
+                <div id="heroImportStatus" class="hero-import-status muted">Drop a TRELLIS.2 / Hunyuan3D .glb or MagicaVoxel .vox to swap live.</div>
+              </div>
               <div style="margin-top:10px;display:flex;gap:6px;flex-direction:column">
                 <button type="button" id="exportMcBtn" class="btn btn-ghost btn-sm btn-block" title="Export Santa's Workshop voxel surface blocks as a Minecraft Java .mcfunction datapack file">
                   Export Minecraft .mcfunction

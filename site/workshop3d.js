@@ -37,6 +37,13 @@ import {
   buildSantaClawsExpressSystem,
   buildPlaceableStructure,
 } from "./village-builders.js";
+import {
+  buildPaintedSkyDome,
+  buildSnowLightPools,
+  buildHolidayMarketStall,
+  buildStreetClutterCluster,
+} from "./atmosphere-kit.js";
+import { hydrateManifestHeroModels, loadHeroAssetFromFile } from "./hero-asset-loader.js";
 import { MasterSitePlanScroll } from "./site-plan-scroll.js";
 
 const VOXEL_SIZE = 0.25;
@@ -911,12 +918,16 @@ export async function initWorkshop3D() {
   moonDir.shadow.bias = -0.0004;
   scene.add(moonDir);
 
-  // Huge Luminous Full Moon nestled over the North Pole peaks (HDR bloom!)
+  // Painted 360° Twilight North Pole Aurora, Full Moon & Alpine Horizon Sky Dome!
+  const skyDome = buildPaintedSkyDome("./assets/north-pole-sky.webp");
+  scene.add(skyDome);
+
+  // Subtle Luminous Moon Glow Sprite reinforcing HDR Bloom in the sky dome
   const fullMoon = new THREE.Mesh(
-    new THREE.SphereGeometry(3.8, 20, 16),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.48, 1.32), toneMapped: false })
+    new THREE.SphereGeometry(2.6, 16, 12),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(1.45, 1.42, 1.25), toneMapped: false })
   );
-  fullMoon.position.set(-22, 29, -46);
+  fullMoon.position.set(-28, 30, -58);
   scene.add(fullMoon);
 
   // Starry Arctic Sky Points
@@ -1218,11 +1229,148 @@ export async function initWorkshop3D() {
   }
   refreshVoxelStatsBadge();
 
-  // 5. RICH INTERIOR & COURTYARD ANIMATED PROPS (Nutcrackers, Toy Train, Gift Cart, 3 Meshed Gears, Sleigh, Smoke)
+  // 5. RICH ATMOSPHERE: WARM SNOW LIGHT-SPILL POOLS, HOLIDAY MARKET STALLS, STREET CLUTTER & WORKER ELVES (#3!)
+  scene.add(
+    buildSnowLightPools([
+      { x: 0, z: 16.5, radius: 7.5, color: 0xffc864, opacity: 0.56 },      // Town Square Giant Tree warm pool
+      { x: 0, z: 6.5, radius: 6.2, color: 0xffaa4c, opacity: 0.48 },       // Grand Workshop Entrance hearth spill
+      { x: -13.0, z: 16.8, radius: 4.8, color: 0xffc366, opacity: 0.50 },  // Craft Shop glowing window spill
+      { x: 14.0, z: 16.8, radius: 4.8, color: 0xffa642, opacity: 0.50 },   // Bounty Forge glowing window spill
+      { x: -12.0, z: 26.8, radius: 4.5, color: 0xffc86a, opacity: 0.46 },  // Post Office porch glow
+      { x: 16.5, z: 2.2, radius: 5.5, color: 0xff8c38, opacity: 0.54 },    // Steampunk Foundry furnace spill
+      { x: 24.5, z: -2.2, radius: 5.0, color: 0x56d8ff, opacity: 0.42 },   // Coal & Crystal Mine cyan crystal spill
+      { x: -23.0, z: 0.5, radius: 4.6, color: 0xffbe62, opacity: 0.46 },   // Sawmill hearth glow
+      { x: -22.5, z: 18.0, radius: 5.0, color: 0xffca6b, opacity: 0.46 },  // Sleigh Hangar runway spill
+      { x: 0, z: 32.0, radius: 5.2, color: 0xffc666, opacity: 0.45 },      // Express Depot lanterns
+      { x: -5.5, z: 11.5, radius: 2.8, color: 0xffd078, opacity: 0.36 },
+      { x: 5.5, z: 11.5, radius: 2.8, color: 0xffd078, opacity: 0.36 },
+      { x: -6.2, z: 16.5, radius: 2.8, color: 0xffd078, opacity: 0.36 },
+      { x: 6.2, z: 16.5, radius: 2.8, color: 0xffd078, opacity: 0.36 },
+    ])
+  );
+
+  // Festive Red & White Striped Holiday Market Stalls flanking the Town Square Giving Tree!
+  const marketPlacements = [
+    { x: -6.8, z: 13.8, rotY: 0.55, v: 0 },
+    { x: 6.8, z: 13.8, rotY: -0.55, v: 1 },
+    { x: -6.4, z: 20.5, rotY: 1.05, v: 0 },
+  ];
+  for (const mp of marketPlacements) {
+    const stall = buildHolidayMarketStall(mp.v);
+    stall.position.set(mp.x, 0.5, mp.z);
+    stall.rotation.y = mp.rotY;
+    scene.add(stall);
+    villageColliders.push({ minX: mp.x - 1.5, maxX: mp.x + 1.5, minZ: mp.z - 1.2, maxZ: mp.z + 1.2 });
+  }
+
+  // Lived-In Micro-Voxel Street Clutter (Barrels, Gift Crates, Firewood) around industrial lanes!
+  for (const [cx, cz, rot] of [
+    [-9.5, 10.5, 0.4],
+    [9.8, 10.5, -0.3],
+    [12.5, 3.2, 0.2],
+    [-16.5, 9.8, 0.8],
+    [19.2, 7.8, -0.6],
+    [-17.5, 19.5, 0.5],
+  ]) {
+    const clut = buildStreetClutterCluster();
+    clut.position.set(cx, 0.5, cz);
+    clut.rotation.y = rot;
+    scene.add(clut);
+  }
+
+  // Bustling Street Worker Elves patrolling the North Pole Complex (some pushing miniature gift carts!)
+  const streetWorkers = [];
+  const workerRoutes = [
+    { a: [-5.2, 16.5], b: [5.2, 16.5], coat: 0x1b6b43, hat: 0xb3262a, cart: true },
+    { a: [11.5, 6.0], b: [11.5, 16.5], coat: 0x225c39, hat: 0x1b6b43, cart: true },
+    { a: [-10.0, 18.0], b: [-3.5, 24.5], coat: 0x9b2226, hat: 0x1b6b43, cart: false },
+    { a: [3.5, 24.5], b: [10.0, 18.0], coat: 0x2a7b58, hat: 0xb3262a, cart: false },
+    { a: [-17.5, 3.0], b: [-11.5, 5.5], coat: 0x1e6045, hat: 0xe0b243, cart: false },
+    { a: [19.5, 3.5], b: [23.5, -1.5], coat: 0x3b6e8c, hat: 0xb3262a, cart: false },
+  ];
+  workerRoutes.forEach((wr, idx) => {
+    const elf = buildVoxelCharacter({ coatHex: wr.coat, hatHex: wr.hat, trimHex: 0xe8c36c });
+    elf.scale.setScalar(0.86);
+    if (wr.cart) {
+      const miniCart = buildGiftCart();
+      miniCart.scale.setScalar(0.65);
+      miniCart.position.set(0, 0, 0.95);
+      miniCart.rotation.y = Math.PI / 2;
+      elf.add(miniCart);
+    }
+    const pA = new THREE.Vector3(wr.a[0], 0.5, wr.a[1]);
+    const pB = new THREE.Vector3(wr.b[0], 0.5, wr.b[1]);
+    elf.position.copy(pA);
+    scene.add(elf);
+    streetWorkers.push({ mesh: elf, a: pA, b: pB, phase: idx * 1.35, speed: 0.14 + (idx % 3) * 0.03 });
+  });
+
+  // 5B. RICH INTERIOR & COURTYARD ANIMATED PROPS (Sleigh, Nutcrackers, Gift Cart, Toy Train, Gears)
   const sleigh = buildVoxelSleigh();
   sleigh.position.copy(worldGrid.voxelToWorld(12, 3, 55));
   sleigh.rotation.y = 0.25;
   scene.add(sleigh);
+
+  // Option B2: Hero Asset Slot Registry (allows manifest.json OR live user .GLB/.VOX upload to replace any hero structure!)
+  const heroSlotRegistry = new Map();
+  const registerHeroSlot = (slotId, targetGroup) => {
+    if (!targetGroup) return;
+    heroSlotRegistry.set(slotId, {
+      swapMesh: (heroMesh) => {
+        // Keep floating activity badge sprites, swap out procedural voxel geometry children
+        const toRemove = targetGroup.children.filter((ch) => !ch.isSprite && !ch.isLight);
+        toRemove.forEach((ch) => targetGroup.remove(ch));
+        targetGroup.add(heroMesh);
+        if (renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = true;
+      },
+    });
+  };
+  registerHeroSlot("steampunk-foundry", foundryWing.group);
+  registerHeroSlot("coal-crystal-mine", coalMine.group);
+  registerHeroSlot("timber-sawmill", sawmill.group);
+  registerHeroSlot("sleigh-hangar", sleighHangar.group);
+  registerHeroSlot("santa-sleigh", sleigh);
+  clickableRoots.forEach((root) => {
+    const st = root.userData && root.userData.station;
+    if (st && ["holiday-craft-shop", "bounty-guildhall", "post-office"].includes(st.id)) {
+      registerHeroSlot(st.id, root);
+    }
+  });
+  hydrateManifestHeroModels(heroSlotRegistry);
+
+  // Wire Live In-Browser .GLB / .VOX Hero Model Importer (Option B2 Instant Test!)
+  const heroSlotSelect = document.getElementById("heroModelSlotSelect");
+  const heroFileInput = document.getElementById("heroModelFileInput");
+  const heroImportStatus = document.getElementById("heroImportStatus");
+  if (heroFileInput) {
+    heroFileInput.addEventListener("change", async (ev) => {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const slotId = (heroSlotSelect && heroSlotSelect.value) || "holiday-craft-shop";
+      const heights = {
+        "holiday-craft-shop": 7.5,
+        "bounty-guildhall": 7.5,
+        "post-office": 7.2,
+        "steampunk-foundry": 9.8,
+        "coal-crystal-mine": 6.6,
+        "timber-sawmill": 5.0,
+        "sleigh-hangar": 5.2,
+        "santa-sleigh": 2.4,
+      };
+      if (heroImportStatus) heroImportStatus.textContent = `Loading ${file.name}…`;
+      try {
+        const hero = await loadHeroAssetFromFile(file, heights[slotId] || 6.5);
+        const slot = heroSlotRegistry.get(slotId);
+        if (slot) {
+          slot.swapMesh(hero);
+          if (heroImportStatus) heroImportStatus.textContent = `Mounted ${file.name} onto ${slotId}!`;
+        }
+      } catch (err) {
+        if (heroImportStatus) heroImportStatus.textContent = `Could not load ${file.name}: ${err.message || err}`;
+      }
+      heroFileInput.value = "";
+    });
+  }
 
   // Ceremonial Nutcracker Toy Soldiers flanking the Workshop Entrance!
   const nutLeft = buildNutcracker(false);
@@ -2051,8 +2199,24 @@ export async function initWorkshop3D() {
         puff.scale.setScalar(0.45 + prog * 1.3);
         puff.material.opacity = (1 - prog) * 0.52;
       });
-      sitePlanScroll.updateLiveTrain(locoWorldPos);
+      sitePlanScroll.updateLiveTrain(expressBaseU);
     }
+
+    // Bustling Street Worker Elves patrolling plazas & lanes (pushing miniature gift carts!)
+    streetWorkers.forEach((w) => {
+      const cyc = (t * w.speed + w.phase) % 2;
+      const forward = cyc <= 1;
+      const frac = forward ? cyc : 2 - cyc;
+      w.mesh.position.lerpVectors(w.a, w.b, frac);
+      const tgt = forward ? w.b : w.a;
+      w.mesh.lookAt(tgt.x, w.mesh.position.y, tgt.z);
+      const rig = w.mesh.userData.rig;
+      const sw = Math.sin(t * 9 + w.phase) * 0.45;
+      rig.leftLeg.rotation.x = sw;
+      rig.rightLeg.rotation.x = -sw;
+      rig.leftArm.rotation.x = -sw * 0.5;
+      rig.rightArm.rotation.x = sw * 0.5;
+    });
 
     // Springy Builder Elf Construction Pop-In Animation for Player-Placed Structures!
     for (let i = popInQueue.length - 1; i >= 0; i--) {

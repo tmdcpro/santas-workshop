@@ -253,29 +253,40 @@ export function buildVillageBuilding(building) {
     const roof = p.add("shingle", theme.roof, { jitter: 0.04 });
     const snow = p.add("snow", 0xedf4fa, { jitter: 0.025 });
     const brick = p.add("brick", 0x9a4033, { jitter: 0.05 });
-    const winGlow = p.add("windowWarm", theme.glow, { emissive: true, bloom: 1.75 });
-    const bulbGold = p.add("bulbGold", 0xffe27a, { emissive: true, bloom: 1.8 });
+    const icicle = p.add("icicle", 0xb8e6ff, { emissive: true, bloom: 1.25, jitter: 0.01 });
+    const winGlow = p.add("windowWarm", theme.glow, { emissive: true, bloom: 1.8 });
+    const bulbGold = p.add("bulbGold", 0xffe27a, { emissive: true, bloom: 1.85 });
     const beacon = p.add("screenGlow", 0x5eead4, { emissive: true, bloom: 1.65 });
 
-    // Stone foundation & front stoop
+    // Stone foundation, snowbanks & front timber porch stoop
     g.fillBox(3, 0, 3, 24, 1, 20, stone);
     g.fillBox(10, 0, 20, 17, 0, 22, plank);
+    g.fillBox(3, 1, 20, 9, 1, 21, snow);
+    g.fillBox(18, 1, 20, 24, 1, 21, snow);
 
-    // Timber-framed cottage walls (2 stories)
+    // Timber-framed log-cabin walls (2 stories) + Interlocking protruding log-cabin corners!
     g.fillBox(4, 2, 4, 23, 15, 19, (x, y, z) => {
       const shell = x === 4 || x === 23 || z === 4 || z === 19;
       if (!shell) return 0;
       const beam = x === 4 || x === 23 || x === 10 || x === 17 || y === 2 || y === 9 || y === 15;
       return beam ? timber : wall;
     });
+    // Protruding Lincoln-log corner ends poking cleanly past every corner!
+    for (let y = 3; y <= 14; y += 2) {
+      for (const [cx, cz] of [[3, 4], [24, 4], [3, 19], [24, 19], [4, 3], [23, 3], [4, 20], [23, 20]]) {
+        g.set(cx, y, cz, timber);
+      }
+    }
 
-    // Cozy Arched Front Door + Porch Lantern
+    // Cozy Arched Front Door + Covered Porch Pillars & Lanterns
     g.fillBox(12, 2, 19, 15, 7, 19, timber);
     g.fillBox(13, 3, 19, 14, 6, 19, plank);
+    g.fillBox(10, 1, 21, 10, 8, 21, timber);
+    g.fillBox(17, 1, 21, 17, 8, 21, timber);
     g.set(11, 7, 20, winGlow);
     g.set(16, 7, 20, winGlow);
 
-    // Warm Glowing Multi-Pane Windows (Front + Sides)
+    // Warm Glowing Multi-Pane Windows + Wooden Shutters & Holly Window Boxes
     const addWindow = (x0, y0, z, w, h) => {
       g.fillBox(x0, y0, z, x0 + w - 1, y0 + h - 1, z, (x, y) => {
         if (x === x0 || x === x0 + w - 1 || y === y0 || y === y0 + h - 1 || x === x0 + Math.floor(w / 2)) {
@@ -283,12 +294,16 @@ export function buildVillageBuilding(building) {
         }
         return winGlow;
       });
+      // Decorative holly window box & wooden shutters
+      g.fillBox(x0, y0, z + 1, x0 + w - 1, y0, z + 1, trim);
+      g.fillBox(x0 - 1, y0 + 1, z + 1, x0 - 1, y0 + h - 2, z + 1, accent);
+      g.fillBox(x0 + w, y0 + 1, z + 1, x0 + w, y0 + h - 2, z + 1, accent);
     };
     addWindow(5, 4, 19, 5, 4);
     addWindow(18, 4, 19, 5, 4);
     addWindow(11, 10, 19, 6, 4);
 
-    // Side windows
+    // Side windows with glowing panes
     for (const sx of [4, 23]) {
       g.fillBox(sx, 4, 9, sx, 7, 14, (x, y, z) =>
         y === 4 || y === 7 || z === 9 || z === 14 || z === 11 ? timber : winGlow
@@ -299,12 +314,11 @@ export function buildVillageBuilding(building) {
     g.fillBox(4, 9, 20, 23, 9, 21, (x) => (x % 2 === 0 ? accent : snow));
     g.fillBox(4, 15, 20, 23, 15, 20, (x) => (x % 3 === 0 ? bulbGold : trim));
 
-    // Snow-Draped Pitched Alpine Gable Roof (y=15..26)
+    // Snow-Draped Pitched Alpine Gable Roof (y=15..26) + Sparkling Hanging Icicles!
     const cx = 13.5;
     for (let x = 2; x <= 25; x++) {
       const dist = Math.abs(x - cx);
       const ry = Math.max(15, Math.floor(25 - dist * 0.82));
-      // Gable triangle walls
       if (x >= 4 && x <= 23) {
         g.fillBox(x, 16, 4, x, ry - 1, 4, wall);
         g.fillBox(x, 16, 19, x, ry - 1, 19, wall);
@@ -313,23 +327,30 @@ export function buildVillageBuilding(building) {
         g.set(x, ry, z, roof);
         g.set(x, ry + 1, z, snow);
       }
+      // Hanging icy-blue icicles along front & back snowy roof eaves!
+      if ((x === 2 || x === 25 || x % 4 === 0) && ry <= 19) {
+        g.set(x, ry - 1, 21, icicle);
+        if (x % 8 === 0) g.set(x, ry - 2, 21, icicle);
+      }
     }
+
+    // Glowing Attic Gable Dormer Window on front peak!
+    g.fillBox(12, 18, 19, 15, 21, 20, (x, y, z) =>
+      x === 12 || x === 15 || y === 18 || y === 21 ? timber : winGlow
+    );
 
     // Brick Chimney on right roof slope
     g.fillBox(19, 16, 7, 21, 28, 9, brick);
 
     // Kind-specific exterior micro-props!
     if (building.kind === "craft_shop") {
-      // Toy display crates outside shop window
       g.fillBox(5, 1, 21, 8, 2, 22, plank);
       g.set(6, 3, 21, accent);
       g.set(7, 3, 21, trim);
     } else if (building.kind === "bounty_forge") {
-      // Outdoor Glowing Code Forge Beacon & Anvil!
       g.fillBox(19, 1, 21, 21, 3, 22, stone);
       g.set(20, 4, 21, beacon);
     } else if (building.kind === "post_office") {
-      // Festive Red & Gold North Pole Mailbox!
       g.fillBox(19, 1, 21, 20, 4, 22, accent);
       g.set(19, 5, 21, bulbGold);
     }
