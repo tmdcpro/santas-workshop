@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -136,6 +137,16 @@ class DonateSlotsRequest(BaseModel):
     external_ref: str | None = None
 
 
+class PlaceStructureRequest(BaseModel):
+    kind: str = Field(min_length=2, max_length=40)
+    label: str = Field(min_length=1, max_length=64)
+    x: float = Field(ge=-42.0, le=42.0)
+    z: float = Field(ge=-34.0, le=42.0)
+    rot_y: float = 0.0
+    assigned_role: str = Field(default="Builder Elf Pod", max_length=64)
+    blueprint_note: str = Field(default="", max_length=140)
+
+
 class WorkshopApp:
     """Dependency container holding all Workshop services for API or direct Python usage."""
 
@@ -152,6 +163,21 @@ class WorkshopApp:
         repo_root = Path(__file__).resolve().parents[3]
         data_root = Path(os.getenv("WORKSHOP_DATA_DIR", str(repo_root)))
         self.db = Database(self.config.db_path)
+        self.db.execute(
+            """
+            CREATE TABLE IF NOT EXISTS village_placements (
+                placement_id TEXT PRIMARY KEY,
+                kind TEXT NOT NULL,
+                label TEXT NOT NULL,
+                x REAL NOT NULL,
+                z REAL NOT NULL,
+                rot_y REAL NOT NULL DEFAULT 0.0,
+                assigned_role TEXT NOT NULL DEFAULT 'Builder Elf Pod',
+                blueprint_note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
         self.ledger = LedgerService(self.db, self.config.splits)
         self.vault = ResourceVaultService(self.db, self.config.tiers)
         self.policy = NiceListPolicyEngine(self.db, self.config.tiers)
@@ -459,6 +485,10 @@ def create_app(workshop: WorkshopApp | None = None) -> FastAPI:
             },
         ]
 
+        placements = ws.db.fetch_all(
+            "SELECT placement_id, kind, label, x, z, rot_y, assigned_role, blueprint_note, created_at FROM village_placements ORDER BY created_at ASC"
+        )
+
         return {
             "halted": ws.db.is_halted(),
             "cycle_number": int(ws.db.get_state("cycle_number", "0")),
@@ -469,8 +499,78 @@ def create_app(workshop: WorkshopApp | None = None) -> FastAPI:
             "skills_count": len(skills),
             "agents": agents_3d,
             "village_buildings": village_buildings,
+            "placements": placements,
             "activity_feed": recent_mem,
         }
+
+    ALLOWED_PLACEMENT_KINDS = {
+        "elf_cottage",
+        "boiler_annex",
+        "sawmill_cabin",
+        "mine_outpost",
+        "pine_grove",
+        "lamp_post",
+    }
+
+    @app.get("/api/village/placements")
+    def list_village_placements() -> dict[str, Any]:
+        rows = ws.db.fetch_all(
+            "SELECT placement_id, kind, label, x, z, rot_y, assigned_role, blueprint_note, created_at FROM village_placements ORDER BY created_at ASC"
+        )
+        return {"count": len(rows), "placements": rows}
+
+    @app.post("/api/village/placements")
+    def create_village_placement(req: PlaceStructureRequest) -> dict[str, Any]:
+        if req.kind not in ALLOWED_PLACEMENT_KINDS:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Unsupported structure kind '{req.kind}'. Allowed: {sorted(ALLOWED_PLACEMENT_KINDS)}",
+            )
+        pid = f"bld_{uuid.uuid4().hex[:10]}"
+        ws.db.execute(
+            """
+            INSERT INTO village_placements (placement_id, kind, label, x, z, rot_y, assigned_role, blueprint_note)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                pid,
+                req.kind,
+                req.label.strip(),
+                round(float(req.x), 2),
+                round(float(req.z), 2),
+                round(float(req.rot_y), 3),
+                req.assigned_role.strip(),
+                req.blueprint_note.strip(),
+            ),
+        )
+        ws.db.log_audit(
+            actor_id="architect_elf",
+            event_type="VILLAGE_STRUCTURE_BUILT",
+            severity="INFO",
+            details={"placement_id": pid, "kind": req.kind, "label": req.label, "x": req.x, "z": req.z},
+        )
+        row = ws.db.fetch_one(
+            "SELECT placement_id, kind, label, x, z, rot_y, assigned_role, blueprint_note, created_at FROM village_placements WHERE placement_id = ?",
+            (pid,),
+        )
+        return {"created": True, "placement": row}
+
+    @app.delete("/api/village/placements/{placement_id}")
+    def delete_village_placement(placement_id: str) -> dict[str, Any]:
+        existing = ws.db.fetch_one(
+            "SELECT placement_id FROM village_placements WHERE placement_id = ?",
+            (placement_id,),
+        )
+        if not existing:
+            raise HTTPException(status_code=404, detail=f"Placement '{placement_id}' not found")
+        ws.db.execute("DELETE FROM village_placements WHERE placement_id = ?", (placement_id,))
+        ws.db.log_audit(
+            actor_id="architect_elf",
+            event_type="VILLAGE_STRUCTURE_REMOVED",
+            severity="INFO",
+            details={"placement_id": placement_id},
+        )
+        return {"deleted": True, "placement_id": placement_id}
 
     @app.get("/api/identity/status")
     def identity_status() -> dict[str, Any]:

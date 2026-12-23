@@ -554,3 +554,566 @@ export function buildMoonlightShafts(positions) {
   }
   return group;
 }
+
+/**
+ * Builds the Steampunk Foundry Annex (East Factory Wing) with copper boiler pipes,
+ * glowing furnace door, tall brick smokestack, and elevated enclosed Timber Conveyor Skybridge!
+ */
+export function buildSteampunkFoundryWing() {
+  const group = new THREE.Group();
+  const vs = 0.25;
+  const annex = createVoxelModel(26, 40, 26, vs, (g, p) => {
+    const stone = p.add("stone", 0x6f6c68, { jitter: 0.05 });
+    const log = p.add("timberDark", 0x52341f, { jitter: 0.04 });
+    const logMid = p.add("timberMid", 0x734a2d, { jitter: 0.04 });
+    const brick = p.add("brick", 0x9b4133, { jitter: 0.05 });
+    const copper = p.add("brass", 0xc87a43, { jitter: 0.03 });
+    const iron = p.add("iron", 0x383d45, { jitter: 0.03 });
+    const snow = p.add("snow", 0xebf3fa, { jitter: 0.025 });
+    const roof = p.add("shingle", 0x433025, { jitter: 0.04 });
+    const fire = p.add("fireOrange", 0xff852b, { emissive: true, bloom: 1.9 });
+    const winGlow = p.add("windowWarm", 0xffcf70, { emissive: true, bloom: 1.7 });
+
+    // Stone foundry base + log-cabin upper factory
+    g.fillBox(3, 0, 3, 22, 6, 22, (x, y, z) =>
+      x === 3 || x === 22 || z === 3 || z === 22 ? stone : 0
+    );
+    g.fillBox(3, 7, 3, 22, 20, 22, (x, y, z) => {
+      if (!(x === 3 || x === 22 || z === 3 || z === 22)) return 0;
+      return y % 2 === 0 ? log : logMid;
+    });
+
+    // Glowing Archway Furnace Door facing front (+Z) & mine-side (+X)
+    g.fillBox(9, 1, 22, 16, 6, 23, brick);
+    g.fillBox(11, 1, 22, 14, 4, 23, fire);
+    g.fillBox(22, 1, 9, 23, 6, 16, brick);
+    g.fillBox(22, 1, 11, 23, 4, 14, fire);
+
+    // Exterior Copper Steam Boiler Pipes wrapping the front-left corner!
+    g.fillBox(1, 1, 16, 2, 14, 17, copper);
+    g.fillBox(1, 14, 16, 4, 15, 17, copper);
+    g.fillBox(1, 1, 10, 2, 11, 11, iron);
+    g.fillBox(1, 11, 10, 4, 12, 11, copper);
+
+    // Warm glowing factory windows
+    for (const wx of [6, 15]) {
+      g.fillBox(wx, 10, 22, wx + 4, 15, 22, (x, y) =>
+        x === wx || x === wx + 4 || y === 10 || y === 15 || x === wx + 2 ? log : winGlow
+      );
+    }
+
+    // Snow-draped pitched gable roof
+    for (let x = 2; x <= 23; x++) {
+      const dist = Math.abs(x - 12.5);
+      const ry = Math.max(20, Math.floor(29 - dist * 0.8));
+      if (x >= 3 && x <= 22) {
+        g.fillBox(x, 21, 3, x, ry - 1, 3, logMid);
+        g.fillBox(x, 21, 22, x, ry - 1, 22, logMid);
+      }
+      for (let z = 2; z <= 23; z++) {
+        g.set(x, ry, z, roof);
+        g.set(x, ry + 1, z, snow);
+      }
+    }
+
+    // Twin Towering Brick & Copper Industrial Smokestacks!
+    g.fillBox(17, 22, 5, 20, 38, 8, (x, y) => (y === 37 || y === 31 ? copper : brick));
+    g.fillBox(5, 22, 5, 7, 34, 7, (x, y) => (y === 33 ? copper : brick));
+  });
+  group.add(annex);
+
+  // Elevated Enclosed Wooden Conveyor Skybridge spanning from Workshop Floor 2 -> Foundry Wing!
+  const skybridge = createVoxelModel(34, 10, 10, 0.25, (g, p) => {
+    const log = p.add("timberDark", 0x4b2e1b);
+    const plank = p.add("plankLight", 0x9b6d43);
+    const snow = p.add("snow", 0xebf3fa);
+    const roof = p.add("shingle", 0x433025);
+    const glow = p.add("lanternGlow", 0xffd782, { emissive: true, bloom: 1.75 });
+    const giftRed = p.add("crimson", 0xc8282c, { emissive: true, bloom: 1.3 });
+    const giftGold = p.add("gold", 0xf2c94c, { emissive: true, bloom: 1.4 });
+
+    // Timber floor & supporting truss
+    g.fillBox(0, 0, 1, 33, 1, 8, plank);
+    for (let x = 2; x <= 31; x += 5) {
+      g.fillBox(x, 2, 1, x, 7, 1, log);
+      g.fillBox(x, 2, 8, x, 7, 8, log);
+      g.set(x + 2, 6, 4, glow);
+    }
+    // Railings + visible gift boxes traveling across skybridge!
+    g.fillBox(0, 2, 1, 33, 3, 1, log);
+    g.fillBox(0, 2, 8, 33, 3, 8, log);
+    for (let x = 4; x <= 30; x += 6) {
+      g.fillBox(x, 2, 4, x + 1, 3, 5, x % 12 === 4 ? giftRed : giftGold);
+    }
+    // Snow-topped bridge roof
+    g.fillBox(0, 8, 0, 33, 8, 9, roof);
+    g.fillBox(0, 9, 0, 33, 9, 9, snow);
+  });
+  skybridge.position.set(-6.5, 4.1, 0);
+  group.add(skybridge);
+
+  return {
+    group,
+    chimneyLocal: new THREE.Vector3(1.5, 9.8, -1.6),
+    colliderHalf: { x: 3.1, z: 3.1 },
+    stats: annex.userData.voxelStats || { solidVoxels: 0, exposedQuads: 0 },
+  };
+}
+
+/**
+ * Builds the East Cliffside Coal & Crystal Mine + Wooden Minecart Trestle Rail
+ * feeding directly into the Steampunk Foundry Wing!
+ */
+export function buildCoalCrystalMine() {
+  const group = new THREE.Group();
+  const mine = createVoxelModel(26, 22, 22, 0.3, (g, p) => {
+    const rock = p.add("stone", 0x5d646e, { jitter: 0.05 });
+    const rockDark = p.add("cobbleDark", 0x3b424c, { jitter: 0.05 });
+    const snow = p.add("snow", 0xe8f1f8, { jitter: 0.025 });
+    const timber = p.add("timberDark", 0x4b2e1b, { jitter: 0.04 });
+    const coal = p.add("beltRubber", 0x202226, { jitter: 0.02 });
+    const lantern = p.add("lanternGlow", 0xffd782, { emissive: true, bloom: 1.85 });
+    const crystalCyan = p.add("crystalCyan", 0x52e5ff, { emissive: true, bloom: 1.85 });
+    const crystalViolet = p.add("crystalViolet", 0xc084fc, { emissive: true, bloom: 1.75 });
+
+    // Rugged Snowy Cliffside Rock Mass
+    for (let y = 0; y < 18; y++) {
+      const shrink = Math.floor(y * 0.45);
+      for (let z = shrink; z < 22 - shrink; z++) {
+        for (let x = Math.max(4, shrink); x < 26; x++) {
+          const isTop = y >= 14 - Math.floor((x - 4) * 0.12);
+          g.set(x, y, z, isTop ? snow : (x + y + z) % 3 === 0 ? rockDark : rock);
+        }
+      }
+    }
+    // Carve glowing dark Mine Tunnel opening facing West (-X toward Foundry!)
+    g.carveBox(4, 1, 7, 14, 9, 14);
+    // Heavy Timber Mine Portal Arch & Support Beams
+    g.fillBox(4, 1, 6, 6, 10, 7, timber);
+    g.fillBox(4, 1, 14, 6, 10, 15, timber);
+    g.fillBox(4, 9, 6, 6, 10, 15, timber);
+    g.set(4, 7, 7, lantern);
+    g.set(4, 7, 14, lantern);
+
+    // Glowing North Pole Crystal Clusters & Coal Piles outside portal!
+    g.fillBox(2, 1, 3, 3, 5, 4, crystalCyan);
+    g.fillBox(1, 1, 16, 3, 4, 18, crystalViolet);
+    g.fillBox(1, 1, 8, 3, 2, 10, coal);
+  });
+  group.add(mine);
+
+  // Wooden Minecart Trestle leading West toward the Foundry Annex
+  const trestle = createVoxelModel(30, 4, 6, 0.25, (g, p) => {
+    const wood = p.add("timberDark", 0x52341f);
+    const iron = p.add("iron", 0x7b8490);
+    g.fillBox(0, 1, 0, 29, 1, 5, (x) => (x % 2 === 0 ? wood : 0));
+    g.fillBox(0, 2, 1, 29, 2, 1, iron);
+    g.fillBox(0, 2, 4, 29, 2, 4, iron);
+    for (let x = 2; x <= 28; x += 6) {
+      g.set(x, 0, 0, wood);
+      g.set(x, 0, 5, wood);
+    }
+  });
+  trestle.position.set(-5.8, 0, 0);
+  group.add(trestle);
+
+  // Animated Micro-Voxel Coal Minecart rolling along the trestle!
+  const minecart = createVoxelModel(8, 6, 6, 0.14, (g, p) => {
+    const iron = p.add("iron", 0x454c56);
+    const coal = p.add("coal", 0x1e2024);
+    const crystal = p.add("crystal", 0x52e5ff, { emissive: true, bloom: 1.8 });
+    g.fillBox(1, 1, 1, 6, 4, 4, iron);
+    g.fillBox(2, 3, 2, 5, 5, 3, coal);
+    g.set(4, 5, 2, crystal);
+    for (const [wx, wz] of [[2, 0], [5, 0], [2, 5], [5, 5]]) g.set(wx, 0, wz, iron);
+  });
+  minecart.position.set(-5.0, 0.72, 0);
+  group.add(minecart);
+
+  return {
+    group,
+    minecart,
+    colliderHalf: { x: 3.6, z: 3.2 },
+    stats: mine.userData.voxelStats || { solidVoxels: 0, exposedQuads: 0 },
+  };
+}
+
+/**
+ * Builds the West Evergreen Logging Sawmill with spinning Waterwheel & Stacked Lumber!
+ */
+export function buildWaterwheelSawmill() {
+  const group = new THREE.Group();
+  const cabin = createVoxelModel(22, 18, 18, 0.25, (g, p) => {
+    const log = p.add("timberDark", 0x52341f, { jitter: 0.04 });
+    const plank = p.add("plankLight", 0xa17347, { jitter: 0.04 });
+    const snow = p.add("snow", 0xebf3fa, { jitter: 0.02 });
+    const roof = p.add("shingle", 0x4a3527, { jitter: 0.04 });
+    const glow = p.add("windowWarm", 0xffcf70, { emissive: true, bloom: 1.75 });
+    const ice = p.add("ice", 0x7bc6f0, { jitter: 0.02 });
+
+    // Frozen stream strip under waterwheel side
+    g.fillBox(0, 0, 2, 4, 0, 16, ice);
+    // Open-front Timber Sawmill Shelter
+    g.fillBox(5, 0, 3, 20, 0, 15, plank);
+    g.fillBox(5, 1, 3, 20, 9, 15, (x, y, z) => {
+      if (z === 15 && x >= 8 && x <= 17 && y <= 6) return 0; // open timber bay
+      if (!(x === 5 || x === 20 || z === 3 || z === 15)) return 0;
+      return y % 2 === 0 ? log : plank;
+    });
+    g.fillBox(10, 3, 5, 15, 5, 5, glow); // Warm hearth inside sawmill
+    // Snow-topped gable roof
+    for (let x = 4; x <= 21; x++) {
+      const ry = Math.max(9, Math.floor(15 - Math.abs(x - 12.5) * 0.65));
+      for (let z = 2; z <= 16; z++) {
+        g.set(x, ry, z, roof);
+        g.set(x, ry + 1, z, snow);
+      }
+    }
+    // Stacked Raw Timber Logs beside Sawmill
+    for (let row = 0; row < 3; row++) {
+      g.fillBox(6 + row, 1 + row, 16, 13 - row, 1 + row, 17, log);
+    }
+  });
+  group.add(cabin);
+
+  // Spinning Wooden Waterwheel mounted on the left side!
+  const wheel = createVoxelModel(2, 11, 11, 0.22, (g, p) => {
+    const wood = p.add("wood", 0x6b4226);
+    const rim = p.add("rim", 0x4b2e1b);
+    const c = 5;
+    for (let y = 0; y < 11; y++) {
+      for (let z = 0; z < 11; z++) {
+        const r = Math.hypot(y - c, z - c);
+        if ((r >= 3.6 && r <= 4.8) || r <= 1.2 || (r < 4.5 && (y === c || z === c))) {
+          g.set(0, y, z, r > 3.6 ? rim : wood);
+          g.set(1, y, z, wood);
+        }
+      }
+    }
+  });
+  wheel.children.forEach((ch) => ch.position.set(0, -1.21, 0));
+  wheel.position.set(-1.75, 1.35, 0);
+  group.add(wheel);
+
+  return {
+    group,
+    wheel,
+    colliderHalf: { x: 2.8, z: 2.4 },
+    stats: cabin.userData.voxelStats || { solidVoxels: 0, exposedQuads: 0 },
+  };
+}
+
+/**
+ * Builds the Log-Cabin Sleigh Hangar & Snow Launch Runway markers!
+ */
+export function buildSleighHangar() {
+  const group = new THREE.Group();
+  const hangar = createVoxelModel(26, 18, 22, 0.25, (g, p) => {
+    const log = p.add("timberDark", 0x52341f, { jitter: 0.04 });
+    const plank = p.add("plankLight", 0x9b6d43, { jitter: 0.04 });
+    const roof = p.add("shingle", 0x453126, { jitter: 0.04 });
+    const snow = p.add("snow", 0xebf3fa, { jitter: 0.025 });
+    const red = p.add("crimson", 0xb3262a);
+    const glow = p.add("lanternGlow", 0xffd782, { emissive: true, bloom: 1.8 });
+
+    g.fillBox(2, 0, 2, 23, 0, 19, plank);
+    g.fillBox(2, 1, 2, 23, 10, 19, (x, y, z) => {
+      if (z === 19 && x >= 6 && x <= 19 && y <= 8) return 0; // Wide open sleigh hangar doors!
+      if (!(x === 2 || x === 23 || z === 2 || z === 19)) return 0;
+      return y % 2 === 0 ? log : plank;
+    });
+    // Warm interior hangar glow + runway edge beacons
+    g.fillBox(10, 8, 5, 15, 8, 5, glow);
+    g.set(4, 8, 20, glow);
+    g.set(21, 8, 20, glow);
+    g.fillBox(5, 1, 20, 5, 8, 21, red); // Swung-open barn door left
+    g.fillBox(20, 1, 20, 20, 8, 21, red); // Swung-open barn door right
+
+    // Curved Snow-Covered Hangar Roof
+    for (let x = 1; x <= 24; x++) {
+      const dist = (x - 12.5) / 12.0;
+      const ry = Math.max(10, Math.round(16 - dist * dist * 6));
+      if (x >= 2 && x <= 23) g.fillBox(x, 11, 2, x, ry - 1, 2, plank);
+      for (let z = 1; z <= 20; z++) {
+        g.set(x, ry, z, roof);
+        g.set(x, ry + 1, z, snow);
+      }
+    }
+  });
+  group.add(hangar);
+  return {
+    group,
+    colliderHalf: { x: 3.1, z: 2.7 },
+    stats: hangar.userData.voxelStats || { solidVoxels: 0, exposedQuads: 0 },
+  };
+}
+
+/**
+ * Builds the "Santa Claws Express" Full-Complex Scenic Railway Track + Station Depot
+ * AND the articulated 3-Unit Steam Locomotive + Coal Hopper + Holiday Express Coach!
+ */
+export function buildSantaClawsExpressSystem() {
+  const group = new THREE.Group();
+
+  // Closed Scenic Railway Loop circling the entire North Pole Industrial Complex!
+  const curve = new THREE.CatmullRomCurve3(
+    [
+      new THREE.Vector3(-19.5, 0.56, 29.0),
+      new THREE.Vector3(0.0, 0.56, 30.8),   // South Express Depot & Plaza Crossing
+      new THREE.Vector3(21.5, 0.56, 29.0),
+      new THREE.Vector3(23.5, 0.56, 11.0),  // East Industrial Line past Bounty Forge & Coal Mine
+      new THREE.Vector3(22.5, 0.56, -11.5),
+      new THREE.Vector3(0.0, 0.56, -13.5),  // North Mountain Foothills Line behind Workshop
+      new THREE.Vector3(-21.5, 0.56, -11.5),
+      new THREE.Vector3(-20.0, 0.56, 6.5),  // West Timber & Sleigh Hangar Line
+    ],
+    true,
+    "catmullrom",
+    0.35
+  );
+
+  // Render crisp Wooden Railroad Ties + Twin Steel Rails via fast InstancedMesh (3 draw calls total!)
+  const tieCount = 210;
+  const tieMesh = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(1.5, 0.08, 0.24),
+    new THREE.MeshLambertMaterial({ color: 0x52341f }),
+    tieCount
+  );
+  const railLeftMesh = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(0.11, 0.12, 0.95),
+    new THREE.MeshLambertMaterial({ color: 0x8b95a2 }),
+    tieCount
+  );
+  const railRightMesh = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(0.11, 0.12, 0.95),
+    new THREE.MeshLambertMaterial({ color: 0x8b95a2 }),
+    tieCount
+  );
+  const dummy = new THREE.Object3D();
+  const up = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < tieCount; i++) {
+    const u = i / tieCount;
+    const pt = curve.getPointAt(u);
+    const tan = curve.getTangentAt(u).normalize();
+    const right = new THREE.Vector3().crossVectors(tan, up).normalize();
+    const yaw = Math.atan2(tan.x, tan.z);
+
+    dummy.position.copy(pt);
+    dummy.rotation.set(0, yaw, 0);
+    dummy.updateMatrix();
+    tieMesh.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.copy(pt).addScaledVector(right, 0.48).setY(0.64);
+    dummy.updateMatrix();
+    railLeftMesh.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.copy(pt).addScaledVector(right, -0.48).setY(0.64);
+    dummy.updateMatrix();
+    railRightMesh.setMatrixAt(i, dummy.matrix);
+  }
+  group.add(tieMesh, railLeftMesh, railRightMesh);
+
+  // Cozy South Express Train Depot Platform at (0, 0.5, 33.4)
+  const depot = createVoxelModel(26, 14, 12, 0.22, (g, p) => {
+    const plank = p.add("plankLight", 0x9b6d43);
+    const log = p.add("timberDark", 0x4b2e1b);
+    const red = p.add("crimson", 0xb3262a);
+    const roof = p.add("shingle", 0x422d22);
+    const snow = p.add("snow", 0xebf3fa);
+    const glow = p.add("lanternGlow", 0xffd782, { emissive: true, bloom: 1.8 });
+
+    g.fillBox(1, 0, 1, 24, 1, 10, plank);
+    for (const px of [3, 12, 22]) {
+      g.fillBox(px, 2, 2, px, 8, 2, log);
+      g.fillBox(px, 2, 9, px, 8, 9, log);
+    }
+    g.fillBox(8, 2, 6, 17, 7, 9, (x, y, z) => (y === 4 && z === 6 ? glow : red));
+    g.fillBox(0, 9, 0, 25, 10, 11, roof);
+    g.fillBox(0, 11, 0, 25, 11, 11, snow);
+    g.set(3, 8, 1, glow);
+    g.set(22, 8, 1, glow);
+  });
+  depot.position.set(0, 0.5, 33.4);
+  group.add(depot);
+
+  // Articulated Car 1: "Santa Claws Express" Micro-Voxel Steam Locomotive!
+  const locomotive = createVoxelModel(10, 12, 18, 0.16, (g, p) => {
+    const iron = p.add("iron", 0x2a2f38);
+    const red = p.add("crimson", 0xb82428);
+    const gold = p.add("gold", 0xe5b84b);
+    const brass = p.add("brass", 0xc88a35);
+    const lamp = p.add("lamp", 0xffe478, { emissive: true, bloom: 2.1 });
+    const cabGlow = p.add("cabGlow", 0xffcc66, { emissive: true, bloom: 1.65 });
+
+    // Wheels & Chassis (+Z is front of locomotive!)
+    g.fillBox(2, 1, 1, 7, 2, 16, iron);
+    for (const wz of [3, 7, 11, 14]) {
+      g.fillBox(1, 0, wz, 1, 2, wz + 1, red);
+      g.fillBox(8, 0, wz, 8, 2, wz + 1, red);
+    }
+    // Cowcatcher plow on front (+Z)
+    g.fillBox(2, 0, 16, 7, 1, 17, gold);
+    // Cylindrical-feel Steampunk Boiler
+    g.fillBox(2, 3, 7, 7, 7, 15, (x, y, z) => (z === 11 || z === 15 ? gold : red));
+    // Tall Smokestack + Brass Steam Dome
+    g.fillBox(4, 8, 13, 5, 11, 14, (x, y) => (y === 11 ? gold : iron));
+    g.fillBox(4, 8, 9, 5, 9, 10, brass);
+    // Radiant Headlamp!
+    g.fillBox(4, 5, 16, 5, 6, 16, lamp);
+    // Engineer Cab at Rear (-Z)
+    g.fillBox(1, 3, 1, 8, 9, 7, (x, y, z) => {
+      if (y >= 5 && y <= 7 && (x === 1 || x === 8) && z >= 3 && z <= 5) return cabGlow;
+      return y === 9 ? gold : red;
+    });
+    g.fillBox(1, 10, 0, 8, 10, 8, iron);
+  });
+
+  // Articulated Car 2: Coal & Crystal Resource Hopper Car!
+  const hopperCar = createVoxelModel(10, 9, 14, 0.16, (g, p) => {
+    const iron = p.add("iron", 0x333840);
+    const wood = p.add("wood", 0x6b4226);
+    const coal = p.add("coal", 0x1d1f23);
+    const crystal = p.add("crystal", 0x52e5ff, { emissive: true, bloom: 1.8 });
+    const gold = p.add("gold", 0xe5b84b);
+
+    g.fillBox(2, 1, 1, 7, 2, 12, iron);
+    for (const wz of [3, 10]) {
+      g.fillBox(1, 0, wz, 1, 1, wz + 1, iron);
+      g.fillBox(8, 0, wz, 8, 1, wz + 1, iron);
+    }
+    g.fillBox(1, 3, 1, 8, 6, 12, wood);
+    g.fillBox(2, 5, 2, 7, 7, 11, coal);
+    g.set(4, 8, 5, crystal);
+    g.set(6, 8, 8, gold);
+  });
+
+  // Articulated Car 3: Holiday Passenger & Gift Express Coach!
+  const passengerCoach = createVoxelModel(10, 11, 16, 0.16, (g, p) => {
+    const iron = p.add("iron", 0x2b3038);
+    const pine = p.add("pine", 0x1b5e3c);
+    const red = p.add("crimson", 0xb3262a);
+    const gold = p.add("gold", 0xe5b84b);
+    const snow = p.add("snow", 0xebf3fa);
+    const win = p.add("win", 0xffd57a, { emissive: true, bloom: 1.75 });
+
+    g.fillBox(2, 1, 1, 7, 2, 14, iron);
+    for (const wz of [3, 11]) {
+      g.fillBox(1, 0, wz, 1, 1, wz + 1, iron);
+      g.fillBox(8, 0, wz, 8, 1, wz + 1, iron);
+    }
+    g.fillBox(1, 3, 1, 8, 8, 14, (x, y, z) => {
+      if ((x === 1 || x === 8) && y >= 5 && y <= 7 && (z === 3 || z === 4 || z === 7 || z === 8 || z === 11 || z === 12)) {
+        return win;
+      }
+      if (y === 4) return gold;
+      return y <= 3 ? red : pine;
+    });
+    g.fillBox(1, 9, 0, 8, 9, 15, red);
+    g.fillBox(2, 10, 1, 7, 10, 14, snow);
+  });
+
+  group.add(locomotive, hopperCar, passengerCoach);
+
+  // Rhythmic Voxel Steam Plume Cubes trailing from the Locomotive Smokestack!
+  const steamPuffs = [];
+  const steamGeo = new THREE.BoxGeometry(0.32, 0.32, 0.32);
+  for (let i = 0; i < 6; i++) {
+    const puff = new THREE.Mesh(
+      steamGeo,
+      new THREE.MeshBasicMaterial({ color: 0xeaf4ff, transparent: true, opacity: 0.55 })
+    );
+    puff.userData.phase = i / 6;
+    group.add(puff);
+    steamPuffs.push(puff);
+  }
+
+  return {
+    group,
+    curve,
+    cars: [
+      { mesh: locomotive, offset: 0.0 },
+      { mesh: hopperCar, offset: 0.024 },
+      { mesh: passengerCoach, offset: 0.047 },
+    ],
+    steamPuffs,
+    depotPos: new THREE.Vector3(0, 0.5, 33.4),
+  };
+}
+
+/**
+ * City-Builder Mode Prefab Factory: builds any player-commissioned micro-voxel structure!
+ */
+export function buildPlaceableStructure(kind) {
+  if (kind === "elf_cottage") {
+    return buildVillageBuilding({ id: "custom_cottage", kind: "craft_shop", status: "ACTIVE" });
+  }
+  if (kind === "boiler_annex") {
+    const group = new THREE.Group();
+    const mesh = createVoxelModel(18, 28, 18, 0.25, (g, p) => {
+      const stone = p.add("stone", 0x6f6c68, { jitter: 0.05 });
+      const brick = p.add("brick", 0x9b4133, { jitter: 0.05 });
+      const copper = p.add("copper", 0xc87a43, { jitter: 0.03 });
+      const snow = p.add("snow", 0xebf3fa);
+      const fire = p.add("fire", 0xff852b, { emissive: true, bloom: 1.9 });
+      g.fillBox(2, 0, 2, 15, 11, 15, (x, y, z) =>
+        x === 2 || x === 15 || z === 2 || z === 15 ? (y < 4 ? stone : brick) : 0
+      );
+      g.fillBox(6, 1, 15, 11, 5, 16, fire);
+      g.fillBox(1, 2, 7, 2, 12, 9, copper);
+      g.fillBox(1, 12, 1, 16, 12, 16, snow);
+      g.fillBox(10, 12, 4, 13, 27, 7, (x, y) => (y === 25 ? copper : brick));
+    });
+    group.add(mesh);
+    return { group, colliderHalf: { x: 2.2, z: 2.2 }, stats: mesh.userData.voxelStats };
+  }
+  if (kind === "sawmill_cabin") {
+    return buildWaterwheelSawmill();
+  }
+  if (kind === "mine_outpost") {
+    const group = new THREE.Group();
+    const mesh = createVoxelModel(16, 14, 16, 0.25, (g, p) => {
+      const rock = p.add("stone", 0x5c636d, { jitter: 0.05 });
+      const timber = p.add("timber", 0x4b2e1b);
+      const snow = p.add("snow", 0xebf3fa);
+      const lantern = p.add("lantern", 0xffd782, { emissive: true, bloom: 1.85 });
+      const crystal = p.add("crystal", 0x52e5ff, { emissive: true, bloom: 1.85 });
+      g.fillBox(2, 0, 2, 13, 9, 10, (x, y) => (y >= 8 ? snow : rock));
+      g.carveBox(5, 1, 7, 10, 6, 10);
+      g.fillBox(4, 1, 10, 5, 7, 11, timber);
+      g.fillBox(10, 1, 10, 11, 7, 11, timber);
+      g.fillBox(4, 7, 10, 11, 8, 11, timber);
+      g.set(4, 5, 11, lantern);
+      g.fillBox(12, 1, 11, 13, 4, 12, crystal);
+    });
+    group.add(mesh);
+    return { group, colliderHalf: { x: 2.0, z: 2.0 }, stats: mesh.userData.voxelStats };
+  }
+  if (kind === "pine_grove") {
+    const group = new THREE.Group();
+    const mesh = createVoxelModel(16, 18, 16, 0.28, (g, p) => {
+      const bark = p.add("bark", 0x4b2e1b);
+      const leaf = p.add("leaf", 0x184c32, { jitter: 0.04 });
+      const snow = p.add("snow", 0xebf3fa, { jitter: 0.02 });
+      for (const [cx, cz, h] of [[5, 6, 15], [11, 10, 13], [8, 11, 11]]) {
+        g.fillBox(cx, 0, cz, cx, 3, cz, bark);
+        g.fillCone(cx, 3, cz, h - 3, 3.6, 0.4, (x, y, z, dy) => (dy >= h - 6 ? snow : leaf));
+      }
+    });
+    group.add(mesh);
+    return { group, colliderHalf: { x: 1.8, z: 1.8 }, stats: mesh.userData.voxelStats };
+  }
+  // lamp_post default
+  const group = new THREE.Group();
+  const mesh = createVoxelModel(7, 15, 7, 0.22, (g, p) => {
+    const iron = p.add("iron", 0x333840);
+    const wreath = p.add("garland", 0x1b6b43);
+    const glow = p.add("lantern", 0xffd77a, { emissive: true, bloom: 1.9 });
+    g.fillBox(3, 0, 3, 3, 12, 3, iron);
+    g.fillBox(1, 11, 3, 5, 11, 3, iron);
+    g.set(1, 10, 3, glow);
+    g.set(5, 10, 3, glow);
+    g.fillBox(2, 7, 3, 4, 9, 3, wreath);
+  });
+  group.add(mesh);
+  return { group, colliderHalf: { x: 0.7, z: 0.7 }, stats: mesh.userData.voxelStats };
+}

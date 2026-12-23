@@ -30,7 +30,14 @@ import {
   buildGiftCart,
   buildMiniatureToyTrain,
   buildMoonlightShafts,
+  buildSteampunkFoundryWing,
+  buildCoalCrystalMine,
+  buildWaterwheelSawmill,
+  buildSleighHangar,
+  buildSantaClawsExpressSystem,
+  buildPlaceableStructure,
 } from "./village-builders.js";
+import { MasterSitePlanScroll } from "./site-plan-scroll.js";
 
 const VOXEL_SIZE = 0.25;
 const GRID_X = 88;
@@ -42,20 +49,65 @@ const FLOOR2_VY = 15;
 const FLOOR3_VY = 28;
 
 const CAMERA_PRESETS = {
-  village: { pos: [26.5, 19.5, 36.5], target: [0.0, 4.8, 7.5] },
+  village: { pos: [31.5, 22.5, 42.0], target: [0.0, 4.5, 8.5] },
   all: { pos: [16.5, 13.0, 18.8], target: [0.0, 4.4, -0.5] },
   3: { pos: [8.4, 11.8, 8.8], target: [0.0, 8.2, -2.5] },
   2: { pos: [11.2, 8.2, 10.6], target: [0.6, 4.9, -1.8] },
   1: { pos: [10.2, 4.8, 11.4], target: [-0.4, 1.8, -1.6] },
   plaza: { pos: [-14.5, 9.2, 29.5], target: [0.0, 3.6, 15.5] },
+  express: { pos: [16.0, 10.5, 44.0], target: [0.0, 2.5, 29.5] },
+  mine: { pos: [34.0, 12.5, 15.5], target: [21.5, 3.8, -2.0] },
+  foundry: { pos: [21.5, 11.5, 14.5], target: [13.5, 4.2, -1.5] },
+  sawmill: { pos: [-35.5, 12.5, 12.0], target: [-22.5, 3.2, -2.5] },
+  hangar: { pos: [-34.5, 11.0, 27.5], target: [-22.5, 3.0, 14.5] },
 };
 
 const BUILDING_PLACEMENT = {
-  "holiday-craft-shop": { x: -14.5, z: 13.5, rotY: 0.42 },
-  "bounty-guildhall": { x: 14.5, z: 13.5, rotY: -0.42 },
-  "post-office": { x: -12.5, z: 24.5, rotY: 0.65 },
+  "holiday-craft-shop": { x: -13.0, z: 14.5, rotY: 0.42 },
+  "bounty-guildhall": { x: 14.0, z: 14.5, rotY: -0.42 },
+  "post-office": { x: -12.0, z: 24.5, rotY: 0.65 },
   "expansion-plot-east": { x: 13.5, z: 24.5, rotY: -0.55 },
-  "expansion-plot-west": { x: -23.5, z: 4.0, rotY: 1.05 },
+  "expansion-plot-west": { x: -25.0, z: 24.5, rotY: 0.72 },
+};
+
+const LOCAL_BUILDS_KEY = "santa_claws_village_builds_v1";
+const BUILD_CATALOG = {
+  elf_cottage: {
+    label: "Elf Pod Cottage",
+    role: "Tier 2 · Product & Craft Pod",
+    note: "Houses a new Elf craft team shipping real-world tools",
+    footprint: [6.2, 5.4],
+  },
+  boiler_annex: {
+    label: "Steampunk Boiler Annex",
+    role: "Compute & LLM Router Annex",
+    note: "Expands steam power & free-tier LLM compute routing",
+    footprint: [4.5, 4.5],
+  },
+  sawmill_cabin: {
+    label: "Timber Sawmill Cabin",
+    role: "Vault Skills & Open-Source Timber",
+    note: "Processes raw forest timber & reusable Elf skills",
+    footprint: [5.5, 4.8],
+  },
+  mine_outpost: {
+    label: "Coal & Crystal Minehead",
+    role: "Tier 0 Forager & Naughty Coal Mine",
+    note: "Extracts free-tier resources & Virtual Coal supply",
+    footprint: [4.0, 4.0],
+  },
+  pine_grove: {
+    label: "Snowy Alpine Pine Grove",
+    role: "North Pole Forest Expansion",
+    note: "Adds snow-dusted evergreens to the complex valley",
+    footprint: [3.8, 3.8],
+  },
+  lamp_post: {
+    label: "Festive Double Lantern",
+    role: "Village Plaza Lighting",
+    note: "Illuminates snowy avenues with warm holiday bloom",
+    footprint: [1.6, 1.6],
+  },
 };
 
 const DEFAULT_AGENTS = [
@@ -1039,11 +1091,132 @@ export async function initWorkshop3D() {
     }
   });
 
+  // 4B. MOUNT STEAMPUNK INDUSTRIAL COMPLEX DISTRICTS & SANTA CLAWS EXPRESS RAILWAY!
+  // 1) Steampunk Foundry Annex + Enclosed Conveyor Skybridge (East Factory Wing)
+  const foundryWing = buildSteampunkFoundryWing();
+  foundryWing.group.position.set(16.5, 0.5, -1.5);
+  const foundryStation = {
+    id: "steampunk-foundry",
+    name: "Steampunk Foundry & Skybridge",
+    kind: "foundry",
+    status: "ACTIVE",
+    tier_owner: "Compute Boiler & Conveyor Wing",
+    summary: "Twin brick smokestacks, copper steam pipes, and an enclosed overhead conveyor skybridge linking Floor 2 to the smelter.",
+    action_label: "Open Master Site Plan",
+    action_type: "siteplan",
+    worldPos: new THREE.Vector3(16.5, 0.5, -1.5),
+    frontPos: new THREE.Vector3(16.5, 0.5, 3.8),
+    interactRadius: 5.8,
+  };
+  foundryWing.group.userData.station = foundryStation;
+  foundryWing.group.add(createActivityBadge("Steampunk Foundry Wing", "Boilers & Overhead Skybridge", "#f5a962", true));
+  scene.add(foundryWing.group);
+  clickableRoots.push(foundryWing.group);
+  interactiveStations.push(foundryStation);
+  villageColliders.push({ minX: 13.3, maxX: 19.7, minZ: -4.7, maxZ: 1.7 });
+  chimneyOrigins.push(foundryWing.chimneyLocal.clone().add(foundryWing.group.position));
+  addStats(foundryWing.stats);
+
+  // 2) East Cliffside Coal & Crystal Mine + Wooden Minecart Trestle
+  const coalMine = buildCoalCrystalMine();
+  coalMine.group.position.set(27.5, 0.5, -2.5);
+  const mineStation = {
+    id: "coal-crystal-mine",
+    name: "North Pole Coal & Crystal Mine",
+    kind: "mine",
+    status: "ACTIVE",
+    tier_owner: "Tier 0 Forager & Naughty Coal Supply",
+    summary: "Cliffside lantern-lit mine with wooden minecart trestle feeding free-tier resources to the Foundry and Virtual Coal to the Naughty List.",
+    action_label: "Sign Nice & Naughty Scroll",
+    action_type: "scroll",
+    worldPos: new THREE.Vector3(27.5, 0.5, -2.5),
+    frontPos: new THREE.Vector3(22.0, 0.5, 1.5),
+    interactRadius: 6.2,
+  };
+  coalMine.group.userData.station = mineStation;
+  coalMine.group.add(createActivityBadge("Coal & Crystal Mine", "Feeds Furnace & Naughty Coal", "#7be3ff", true));
+  scene.add(coalMine.group);
+  clickableRoots.push(coalMine.group);
+  interactiveStations.push(mineStation);
+  villageColliders.push({ minX: 24.0, maxX: 31.5, minZ: -6.0, maxZ: 1.0 });
+  addStats(coalMine.stats);
+
+  // 3) West Evergreen Logging Forest & Waterwheel Sawmill
+  const sawmill = buildWaterwheelSawmill();
+  sawmill.group.position.set(-23.5, 0.5, -3.0);
+  const sawmillStation = {
+    id: "timber-sawmill",
+    name: "Evergreen Timber & Waterwheel Sawmill",
+    kind: "sawmill",
+    status: "ACTIVE",
+    tier_owner: "Hermes Skill & Open-Source Mill",
+    summary: "Waterwheel-powered timber mill processing snow-dusted forest logs into Workshop skills, tooling, and wooden toys.",
+    action_label: "Hire Builder Elf (Build Mode)",
+    action_type: "buildmode",
+    worldPos: new THREE.Vector3(-23.5, 0.5, -3.0),
+    frontPos: new THREE.Vector3(-22.0, 0.5, 2.2),
+    interactRadius: 5.5,
+  };
+  sawmill.group.userData.station = sawmillStation;
+  sawmill.group.add(createActivityBadge("Waterwheel Sawmill", "Timber & Vault Skills", "#7be3a8", true));
+  scene.add(sawmill.group);
+  clickableRoots.push(sawmill.group);
+  interactiveStations.push(sawmillStation);
+  villageColliders.push({ minX: -26.5, maxX: -20.5, minZ: -5.6, maxZ: -0.4 });
+  addStats(sawmill.stats);
+
+  // 4) West-Front Sleigh Hangar & Snow Launchpad
+  const sleighHangar = buildSleighHangar();
+  sleighHangar.group.position.set(-23.0, 0.5, 14.5);
+  sleighHangar.group.rotation.y = 0.25;
+  const hangarStation = {
+    id: "sleigh-hangar",
+    name: "Sleigh Hangar & Launch Runway",
+    kind: "hangar",
+    status: "ACTIVE",
+    tier_owner: "12 Days Christmas Logistics",
+    summary: "Log-cabin Sleigh Barn & snow launch runway preparing Dec 25–Jan 5 gift deliveries for everyone on the Nice List.",
+    action_label: "Inspect 12 Days Lockbox",
+    action_type: "lockbox",
+    worldPos: new THREE.Vector3(-23.0, 0.5, 14.5),
+    frontPos: new THREE.Vector3(-21.0, 0.5, 19.5),
+    interactRadius: 5.8,
+  };
+  sleighHangar.group.userData.station = hangarStation;
+  sleighHangar.group.add(createActivityBadge("Sleigh Hangar & Runway", "12 Days Launchpad", "#f5c451", true));
+  scene.add(sleighHangar.group);
+  clickableRoots.push(sleighHangar.group);
+  interactiveStations.push(hangarStation);
+  villageColliders.push({ minX: -26.2, maxX: -19.8, minZ: 11.8, maxZ: 17.2 });
+  addStats(sleighHangar.stats);
+
+  // 5) "Santa Claws Express" Full-Complex Railway Loop, Station Depot & 3-Unit Steam Locomotive!
+  const expressSystem = buildSantaClawsExpressSystem();
+  const expressStation = {
+    id: "express-depot",
+    name: "Santa Claws Express Depot",
+    kind: "railway",
+    status: "ACTIVE",
+    tier_owner: "North Pole Rail Logistics",
+    summary: "Articulated steam locomotive hauling coal, crystals, Elf teams, and wrapped Christmas gifts around the entire Workshop Complex.",
+    action_label: "Open Master Site Plan",
+    action_type: "siteplan",
+    worldPos: expressSystem.depotPos.clone(),
+    frontPos: new THREE.Vector3(0, 0.5, 29.2),
+    interactRadius: 5.8,
+  };
+  expressSystem.group.userData.station = expressStation;
+  scene.add(expressSystem.group);
+  interactiveStations.push(expressStation);
+
   // Update Voxel Engine Stats Badge
   const statsEl = document.getElementById("voxelStatsBadge");
-  if (statsEl) {
-    statsEl.textContent = `${totalVoxels.toLocaleString()} micro-voxels · ${totalQuads.toLocaleString()} culled quads`;
+  function refreshVoxelStatsBadge() {
+    if (statsEl) {
+      statsEl.textContent = `${totalVoxels.toLocaleString()} micro-voxels · ${totalQuads.toLocaleString()} greedy quads`;
+    }
   }
+  refreshVoxelStatsBadge();
 
   // 5. RICH INTERIOR & COURTYARD ANIMATED PROPS (Nutcrackers, Toy Train, Gift Cart, 3 Meshed Gears, Sleigh, Smoke)
   const sleigh = buildVoxelSleigh();
@@ -1321,6 +1494,12 @@ export async function initWorkshop3D() {
       if (sec) sec.scrollIntoView({ behavior: "smooth" });
       const inp = document.getElementById("scrollDisplayName");
       if (inp) setTimeout(() => inp.focus(), 450);
+    } else if (st.action_type === "siteplan") {
+      sitePlanScroll.open();
+    } else if (st.action_type === "buildmode") {
+      setBuildMode(true);
+    } else if (st.action_type === "demolish" && st.placement_id) {
+      demolishCustomPlacement(st.placement_id);
     } else if (st.action_type === "link" && st.action_url) {
       window.location.href = st.action_url;
     } else if (st.action_type === "agent" && st.target_lane) {
@@ -1351,7 +1530,7 @@ export async function initWorkshop3D() {
     document.querySelectorAll(".agent-chip").forEach((c) => c.classList.toggle("selected", c.dataset.id === st.id));
     if (detailEl) {
       const actionBtnHtml = st.action_label
-        ? `<div style="margin-top:10px"><button type="button" id="inspectorActionBtn" class="btn btn-primary btn-sm btn-block">${escHtml(st.action_label)} →</button></div>`
+        ? `<div style="margin-top:10px"><button type="button" id="inspectorActionBtn" class="btn ${st.action_type === "demolish" ? "btn-accent" : "btn-primary"} btn-sm btn-block">${escHtml(st.action_label)} →</button></div>`
         : "";
       detailEl.innerHTML = `
         <div style="font-weight:700;font-size:1rem;color:var(--pine)">${escHtml(st.name)}</div>
@@ -1391,22 +1570,288 @@ export async function initWorkshop3D() {
     }
   }
 
+  // =========================================================
+  // 8B. SIMCITY-STYLE CITY-BUILDER MODE & ARCHITECT BLUEPRINTS
+  // =========================================================
+  const buildBtn = document.getElementById("toggleBuildModeBtn");
+  const buildPaletteBar = document.getElementById("buildPaletteBar");
+  const buildRotateBtn = document.getElementById("buildRotateBtn");
+  const buildUndoBtn = document.getElementById("buildUndoBtn");
+  const buildLabelInput = document.getElementById("buildLabelInput");
+
+  const customPlacements = []; // { placement_id, kind, label, x, z, rot_y, mesh, station, collider }
+  const popInQueue = []; // { mesh, progress }
+  let buildMode = false;
+  let selectedBuildKind = "elf_cottage";
+  let buildRotY = 0;
+  let apiBackendAvailable = false;
+
+  // Translucent Grid-Snapped Build Ghost Box
+  const ghostMat = new THREE.MeshBasicMaterial({
+    color: 0x38d39f,
+    transparent: true,
+    opacity: 0.42,
+    wireframe: false,
+  });
+  const ghostMesh = new THREE.Mesh(new THREE.BoxGeometry(5.6, 4.2, 5.0), ghostMat);
+  ghostMesh.visible = false;
+  scene.add(ghostMesh);
+
+  function updateGhostDimensions() {
+    const spec = BUILD_CATALOG[selectedBuildKind] || BUILD_CATALOG.elf_cottage;
+    ghostMesh.scale.set(spec.footprint[0] / 5.6, selectedBuildKind === "lamp_post" ? 0.65 : 1.0, spec.footprint[1] / 5.0);
+    ghostMesh.rotation.y = buildRotY;
+  }
+
+  function isPlacementValid(wx, wz, kind) {
+    if (wx < -34 || wx > 34 || wz < -18 || wz > 36) return false;
+    // Don't drop buildings directly inside the main 3-floor Workshop Cutaway interior
+    if (wx > -11.5 && wx < 11.5 && wz > -9.0 && wz < 9.0) return false;
+    const spec = BUILD_CATALOG[kind] || BUILD_CATALOG.elf_cottage;
+    const hx = spec.footprint[0] * 0.45;
+    const hz = spec.footprint[1] * 0.45;
+    for (const c of villageColliders) {
+      if (wx + hx > c.minX && wx - hx < c.maxX && wz + hz > c.minZ && wz - hz < c.maxZ) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function saveLocalPlacements() {
+    try {
+      const stripped = customPlacements.map((p) => ({
+        placement_id: p.placement_id,
+        kind: p.kind,
+        label: p.label,
+        x: p.x,
+        z: p.z,
+        rot_y: p.rot_y,
+        assigned_role: p.assigned_role,
+        blueprint_note: p.blueprint_note,
+      }));
+      localStorage.setItem(LOCAL_BUILDS_KEY, JSON.stringify(stripped));
+    } catch (_) {}
+  }
+
+  function renderBuildingsList() {
+    if (!buildingsEl) return;
+    const visibleStations = interactiveStations.filter((s) => s.id !== "grand-workshop");
+    buildingsEl.innerHTML = visibleStations
+      .map(
+        (st) => `
+      <li class="agent-chip" data-id="${escHtml(st.id)}">
+        <strong>${escHtml(st.name)}</strong>
+        <span>${escHtml(st.status || "ACTIVE")} · ${escHtml(st.tier_owner || "")}</span>
+      </li>`
+      )
+      .join("");
+    buildingsEl.querySelectorAll(".agent-chip").forEach((li) => {
+      li.addEventListener("click", () => {
+        const found = visibleStations.find((s) => s.id === li.dataset.id);
+        if (found) selectStation(found, true);
+      });
+    });
+  }
+
+  function mountCustomPlacement(rec, animatePop = false) {
+    const built = buildPlaceableStructure(rec.kind);
+    built.group.position.set(rec.x, 0.5, rec.z);
+    built.group.rotation.y = rec.rot_y || 0;
+    const spec = BUILD_CATALOG[rec.kind] || BUILD_CATALOG.elf_cottage;
+
+    if (rec.kind !== "pine_grove" && rec.kind !== "lamp_post") {
+      built.group.add(createActivityBadge(rec.label, rec.assigned_role || spec.role, "#7be3a8", true));
+    }
+    const station = {
+      id: rec.placement_id,
+      placement_id: rec.placement_id,
+      name: rec.label,
+      kind: rec.kind,
+      status: "BUILT BY ARCHITECT",
+      tier_owner: rec.assigned_role || spec.role,
+      summary: rec.blueprint_note || spec.note,
+      action_label: "Demolish Structure",
+      action_type: "demolish",
+      worldPos: new THREE.Vector3(rec.x, 0.5, rec.z),
+      frontPos: new THREE.Vector3(rec.x, 0.5, rec.z + 4.5),
+      interactRadius: 4.5,
+    };
+    built.group.userData.station = station;
+    if (animatePop) {
+      built.group.scale.set(0.1, 0.1, 0.1);
+      popInQueue.push({ mesh: built.group, progress: 0 });
+    }
+    scene.add(built.group);
+    clickableRoots.push(built.group);
+    interactiveStations.push(station);
+    const collider = {
+      minX: rec.x - (built.colliderHalf?.x || 2.0),
+      maxX: rec.x + (built.colliderHalf?.x || 2.0),
+      minZ: rec.z - (built.colliderHalf?.z || 2.0),
+      maxZ: rec.z + (built.colliderHalf?.z || 2.0),
+    };
+    villageColliders.push(collider);
+    if (built.stats) {
+      addStats(built.stats);
+      refreshVoxelStatsBadge();
+    }
+
+    customPlacements.push({ ...rec, mesh: built.group, station, collider });
+    renderBuildingsList();
+  }
+
+  async function placeStructureAt(wx, wz) {
+    const spec = BUILD_CATALOG[selectedBuildKind] || BUILD_CATALOG.elf_cottage;
+    const label = (buildLabelInput && buildLabelInput.value.trim()) || `${spec.label} #${customPlacements.length + 1}`;
+    let rec = {
+      placement_id: "loc_" + Date.now().toString(36),
+      kind: selectedBuildKind,
+      label,
+      x: Math.round(wx * 2) / 2,
+      z: Math.round(wz * 2) / 2,
+      rot_y: buildRotY,
+      assigned_role: spec.role,
+      blueprint_note: spec.note,
+    };
+    try {
+      const res = await fetch("/api/village/placements", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(rec),
+      });
+      if (res.ok) {
+        const d = await res.json();
+        if (d.placement) rec = d.placement;
+        apiBackendAvailable = true;
+      }
+    } catch (_) {}
+    mountCustomPlacement(rec, true);
+    saveLocalPlacements();
+    if (buildLabelInput) buildLabelInput.value = "";
+    selectStation(customPlacements[customPlacements.length - 1].station, false);
+  }
+
+  async function demolishCustomPlacement(pid) {
+    const idx = customPlacements.findIndex((p) => p.placement_id === pid);
+    if (idx < 0) return;
+    const item = customPlacements[idx];
+    scene.remove(item.mesh);
+    const cIdx = clickableRoots.indexOf(item.mesh);
+    if (cIdx >= 0) clickableRoots.splice(cIdx, 1);
+    const sIdx = interactiveStations.indexOf(item.station);
+    if (sIdx >= 0) interactiveStations.splice(sIdx, 1);
+    const colIdx = villageColliders.indexOf(item.collider);
+    if (colIdx >= 0) villageColliders.splice(colIdx, 1);
+    customPlacements.splice(idx, 1);
+    saveLocalPlacements();
+    renderBuildingsList();
+    if (detailEl) detailEl.innerHTML = `<div class="muted">Demolished "${escHtml(item.label)}". Plot cleared for new Architect blueprints.</div>`;
+    try {
+      await fetch(`/api/village/placements/${encodeURIComponent(pid)}`, { method: "DELETE" });
+    } catch (_) {}
+  }
+
+  // Hydrate initial persisted placements (from FastAPI sceneData or localStorage on GitHub Pages)
+  const initialPlacements =
+    Array.isArray(sceneData.placements) && sceneData.placements.length
+      ? sceneData.placements
+      : (() => {
+          try {
+            return JSON.parse(localStorage.getItem(LOCAL_BUILDS_KEY) || "[]");
+          } catch (_) {
+            return [];
+          }
+        })();
+  initialPlacements.forEach((p) => mountCustomPlacement(p, false));
+
+  function setBuildMode(next) {
+    buildMode = Boolean(next);
+    if (buildMode && playerState.mode === "thirdperson") {
+      setCameraMode("diorama");
+    }
+    ghostMesh.visible = false;
+    if (buildBtn) {
+      buildBtn.textContent = buildMode ? "Exit Build Mode" : "Build Mode";
+      buildBtn.className = `btn btn-sm ${buildMode ? "btn-accent" : "btn-ghost"}`;
+    }
+    if (buildPaletteBar) buildPaletteBar.classList.toggle("hidden", !buildMode);
+    if (overlayEl) {
+      overlayEl.textContent = buildMode
+        ? "City-Builder Mode · Hover snowy village ground & Click to construct · Press [R] to rotate · Click any custom building to demolish"
+        : "North Pole Micro-Voxel Complex · Drag to orbit · Scroll to zoom · Click Cottages, Train, Mine, or Elves · Or enter 3rd-Person / Build Mode";
+    }
+    updateGhostDimensions();
+  }
+
+  if (buildBtn) buildBtn.addEventListener("click", () => setBuildMode(!buildMode));
+  if (buildRotateBtn) {
+    buildRotateBtn.addEventListener("click", () => {
+      buildRotY = (buildRotY + Math.PI / 4) % (Math.PI * 2);
+      updateGhostDimensions();
+    });
+  }
+  if (buildUndoBtn) {
+    buildUndoBtn.addEventListener("click", () => {
+      const last = customPlacements[customPlacements.length - 1];
+      if (last) demolishCustomPlacement(last.placement_id);
+    });
+  }
+  document.querySelectorAll(".build-kind-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectedBuildKind = btn.dataset.buildKind;
+      document.querySelectorAll(".build-kind-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      updateGhostDimensions();
+    });
+  });
+  window.addEventListener("keydown", (e) => {
+    if (isTyping()) return;
+    if (buildMode && e.key.toLowerCase() === "r") {
+      buildRotY = (buildRotY + Math.PI / 4) % (Math.PI * 2);
+      updateGhostDimensions();
+    }
+    if (buildMode && e.key === "Escape") setBuildMode(false);
+  });
+
+  // =========================================================
+  // 8C. VINTAGE PARCHMENT MASTER SITE PLAN SCROLL (CONCEPT #4)
+  // =========================================================
+  const sitePlanScroll = new MasterSitePlanScroll({
+    getState: () => ({
+      agents,
+      placements: customPlacements,
+      expressCurve: expressSystem.curve,
+      lockboxCents: sceneData.giving_lockbox_cents || 0,
+      niceCount: sceneData.nice_count || 0,
+    }),
+    onNavigateZone: (zone) => {
+      if (typeof zone === "string") {
+        focusFloor(zone);
+      } else if (zone && typeof zone.x === "number") {
+        camTargetPos = new THREE.Vector3(zone.x + 12, 9.5, zone.z + 13);
+        camTargetLook = new THREE.Vector3(zone.x, 1.8, zone.z);
+      }
+    },
+    onCommissionBuild: () => setBuildMode(true),
+  });
+
   function setCameraMode(nextMode) {
     playerState.mode = nextMode;
     const is3p = nextMode === "thirdperson";
+    if (is3p && buildMode) setBuildMode(false);
     controls.enabled = !is3p;
     camTargetPos = null;
     camTargetLook = null;
     keys.clear();
 
     if (modeBtn) {
-      modeBtn.textContent = is3p ? "Exit to Village Vista" : "Walk as 3rd-Person Elf";
+      modeBtn.textContent = is3p ? "Exit to Complex Vista" : "Walk as 3rd-Person Elf";
       modeBtn.className = `btn btn-sm ${is3p ? "btn-accent" : "btn-primary"}`;
     }
     if (overlayEl) {
       overlayEl.textContent = is3p
-        ? "3rd-Person Village Mode · WASD/Arrows to explore Village & climb Workshop stairs · Drag or Q/E to look · Space to jump · [F] to interact"
-        : "North Pole Micro-Voxel Village · Drag to orbit · Scroll to zoom · Click any Cottage, Tree, or Elf · Or enter 3rd-Person Mode";
+        ? "3rd-Person Complex Mode · WASD/Arrows to explore Village, Mine, Sawmill & climb Workshop stairs · Drag or Q/E to look · [F] to interact"
+        : "North Pole Micro-Voxel Complex · Drag to orbit · Scroll to zoom · Click Cottages, Train, Mine, or Elves · Or enter 3rd-Person / Build Mode";
     }
     if (dpadEl) dpadEl.classList.toggle("hidden", !is3p);
     if (interactPromptEl && !is3p) interactPromptEl.classList.add("hidden");
@@ -1475,25 +1920,7 @@ export async function initWorkshop3D() {
     });
     if (agents[0]) selectAgent(agents[0], false);
   }
-
-  if (buildingsEl) {
-    const visibleStations = interactiveStations.filter((s) => s.id !== "grand-workshop");
-    buildingsEl.innerHTML = visibleStations
-      .map(
-        (st) => `
-      <li class="agent-chip" data-id="${escHtml(st.id)}">
-        <strong>${escHtml(st.name)}</strong>
-        <span>${escHtml(st.status || "ACTIVE")} · ${escHtml(st.tier_owner || "")}</span>
-      </li>`
-      )
-      .join("");
-    buildingsEl.querySelectorAll(".agent-chip").forEach((li) => {
-      li.addEventListener("click", () => {
-        const found = visibleStations.find((s) => s.id === li.dataset.id);
-        if (found) selectStation(found, true);
-      });
-    });
-  }
+  renderBuildingsList();
 
   document.querySelectorAll(".floor-btn").forEach((btn) => {
     btn.addEventListener("click", () => focusFloor(btn.dataset.floor));
@@ -1503,14 +1930,45 @@ export async function initWorkshop3D() {
     camTargetLook = null;
   });
 
-  // Click Picking in 3D via Raycaster (Agents + Village Buildings + Giant Tree)
+  // Raycaster for Both: (A) City-Builder Ground Hover/Placement & (B) 3D Landmark/Agent Picking
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
+  const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.5);
+  const groundHit = new THREE.Vector3();
+
+  canvas.addEventListener("pointermove", (ev) => {
+    if (!buildMode) return;
+    const rect = canvas.getBoundingClientRect();
+    pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    if (raycaster.ray.intersectPlane(groundPlane, groundHit)) {
+      const gx = Math.round(groundHit.x / 2) * 2;
+      const gz = Math.round(groundHit.z / 2) * 2;
+      ghostMesh.position.set(gx, 2.5, gz);
+      const valid = isPlacementValid(gx, gz, selectedBuildKind);
+      ghostMat.color.setHex(valid ? 0x38d39f : 0xef4444);
+      ghostMesh.visible = true;
+    }
+  });
+
   canvas.addEventListener("click", (ev) => {
     const rect = canvas.getBoundingClientRect();
     pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
     pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
+
+    if (buildMode) {
+      if (raycaster.ray.intersectPlane(groundPlane, groundHit)) {
+        const gx = Math.round(groundHit.x / 2) * 2;
+        const gz = Math.round(groundHit.z / 2) * 2;
+        if (isPlacementValid(gx, gz, selectedBuildKind)) {
+          placeStructureAt(gx, gz);
+        }
+      }
+      return;
+    }
+
     const hits = raycaster.intersectObjects(clickableRoots, true);
     if (hits.length) {
       let obj = hits[0].object;
@@ -1565,6 +2023,48 @@ export async function initWorkshop3D() {
     gear1.rotation.z = t * 0.75;
     gear2.rotation.z = -t * 1.05;
     gear3.rotation.z = t * 1.3;
+
+    // West Sawmill Spinning Waterwheel + East Coal Mine Trestle Minecart Shuttle!
+    sawmill.wheel.rotation.x = t * 0.85;
+    coalMine.minecart.position.x = -5.4 + Math.sin(t * 0.55) * 2.8;
+
+    // "Santa Claws Express" Articulated 3-Unit Steam Train gliding around the North Pole Loop!
+    const expressBaseU = (t * 0.022) % 1;
+    let locoWorldPos = null;
+    expressSystem.cars.forEach((car, idx) => {
+      const u = (expressBaseU - car.offset + 1) % 1;
+      const pt = expressSystem.curve.getPointAt(u);
+      const tan = expressSystem.curve.getTangentAt(u).normalize();
+      car.mesh.position.set(pt.x, 0.66, pt.z);
+      car.mesh.rotation.y = Math.atan2(tan.x, tan.z);
+      if (idx === 0) locoWorldPos = pt;
+    });
+    if (locoWorldPos) {
+      const tan0 = expressSystem.curve.getTangentAt(expressBaseU).normalize();
+      expressSystem.steamPuffs.forEach((puff) => {
+        const prog = (t * 0.7 + puff.userData.phase) % 1;
+        puff.position.set(
+          locoWorldPos.x + tan0.x * (0.7 - prog * 2.2),
+          2.6 + prog * 2.5,
+          locoWorldPos.z + tan0.z * (0.7 - prog * 2.2)
+        );
+        puff.scale.setScalar(0.45 + prog * 1.3);
+        puff.material.opacity = (1 - prog) * 0.52;
+      });
+      sitePlanScroll.updateLiveTrain(locoWorldPos);
+    }
+
+    // Springy Builder Elf Construction Pop-In Animation for Player-Placed Structures!
+    for (let i = popInQueue.length - 1; i >= 0; i--) {
+      const item = popInQueue[i];
+      item.progress = Math.min(1, item.progress + dt * 2.8);
+      const ease = 1 - Math.pow(1 - item.progress, 3);
+      item.mesh.scale.setScalar(0.1 + 0.9 * ease);
+      if (item.progress >= 1) {
+        item.mesh.scale.setScalar(1);
+        popInQueue.splice(i, 1);
+      }
+    }
 
     // Miniature Floor 1 Toy Train Chugging around Wooden Loop!
     const trainAngle = t * 0.95;

@@ -146,33 +146,54 @@
     </section>
 
     <!-- =========================================================
-         PILLAR 2: LIVE 3D MICRO-VOXEL NORTH POLE VILLAGE & WORKSHOP
+         PILLAR 2: LIVE 3D STEAMPUNK NORTH POLE COMPLEX & CITY-BUILDER
          ========================================================= -->
-    <section id="workshop-3d" aria-label="Santa's Live 3D Micro-Voxel North Pole Village and Workshop">
+    <section id="workshop-3d" aria-label="Santa's Live 3D Steampunk North Pole Complex and City Builder">
       <div class="section-header">
         <div>
-          <div class="hero-kicker">3D Micro-Voxel North Pole Village · HDR Bloom · Playable 3rd-Person Elf Explorer</div>
-          <h2>Santa's Live 3D Voxel Village &amp; Workshop</h2>
+          <div class="hero-kicker">Real-World AI Factory Sim · City Builder · Santa Claws Express · 3rd-Person Voxel RPG</div>
+          <h2>Santa's Live 3D North Pole Complex</h2>
         </div>
         <div class="floor-controls">
           <button id="toggleThirdPersonBtn" class="btn btn-primary btn-sm">Walk as 3rd-Person Elf</button>
-          <button class="btn btn-primary btn-sm floor-btn" data-floor="village">Village Vista</button>
+          <button id="toggleBuildModeBtn" class="btn btn-ghost btn-sm">Build Mode</button>
+          <button id="openSitePlanBtn" class="btn btn-ghost btn-sm">Master Site Plan Scroll</button>
+          <button class="btn btn-primary btn-sm floor-btn" data-floor="village">Complex Vista</button>
+          <button class="btn btn-ghost btn-sm floor-btn" data-floor="express">Express Train</button>
+          <button class="btn btn-ghost btn-sm floor-btn" data-floor="mine">Mine &amp; Foundry</button>
+          <button class="btn btn-ghost btn-sm floor-btn" data-floor="sawmill">Sawmill</button>
           <button class="btn btn-ghost btn-sm floor-btn" data-floor="all">Workshop</button>
-          <button class="btn btn-ghost btn-sm floor-btn" data-floor="3">Floor 3</button>
-          <button class="btn btn-ghost btn-sm floor-btn" data-floor="2">Floor 2</button>
-          <button class="btn btn-ghost btn-sm floor-btn" data-floor="1">Floor 1</button>
           <button class="btn btn-ghost btn-sm floor-btn" data-floor="plaza">Town Square</button>
           <button id="toggleBloomBtn" class="btn btn-ghost btn-sm" title="Toggle HDR Glow Post-Processing">Bloom: On</button>
+        </div>
+      </div>
+
+      <!-- SimCity / Architect Elf Build Mode Palette (shown when Build Mode is active) -->
+      <div id="buildPaletteBar" class="build-palette-bar hidden" aria-label="Architect Elf Build Palette">
+        <div class="build-palette-header">
+          <strong>Architect &amp; Builder Elf Blueprints</strong>
+          <span class="muted">Click any open snowy plot in the 3D Complex to build · Persists live</span>
+        </div>
+        <div class="build-palette-controls">
+          <button type="button" class="build-kind-btn active" data-build-kind="elf_cottage">Elf Pod Cottage</button>
+          <button type="button" class="build-kind-btn" data-build-kind="boiler_annex">Boiler Annex</button>
+          <button type="button" class="build-kind-btn" data-build-kind="sawmill_cabin">Timber Sawmill</button>
+          <button type="button" class="build-kind-btn" data-build-kind="mine_outpost">Coal Minehead</button>
+          <button type="button" class="build-kind-btn" data-build-kind="pine_grove">Alpine Pines</button>
+          <button type="button" class="build-kind-btn" data-build-kind="lamp_post">Double Lantern</button>
+          <input id="buildLabelInput" type="text" class="build-name-input" maxlength="48" placeholder="Custom building name (optional)..." />
+          <button type="button" id="buildRotateBtn" class="btn btn-ghost btn-sm">Rotate [R]</button>
+          <button type="button" id="buildUndoBtn" class="btn btn-ghost btn-sm">Undo Last</button>
         </div>
       </div>
 
       <div class="workshop-3d-grid">
         <div class="viewport-card">
           <canvas id="workshopCanvas"></canvas>
-          <div id="voxelStatsBadge" class="voxel-stats-badge">Micro-Voxel Village Engine · HDR Bloom</div>
+          <div id="voxelStatsBadge" class="voxel-stats-badge">Steampunk Micro-Voxel Complex · Express Train</div>
           <button type="button" id="interactPrompt" class="interact-prompt hidden">[F] Interact</button>
           <div id="viewportOverlayHint" class="viewport-overlay">
-            North Pole Micro-Voxel Village · Drag to orbit · Scroll to zoom · Click any Cottage, Tree, or Elf · Or enter 3rd-Person Mode
+            North Pole Micro-Voxel Complex · Drag to orbit · Scroll to zoom · Click Cottages, Train, Mine, or Elves · Or enter 3rd-Person / Build Mode
           </div>
           <div id="thirdPersonDpad" class="dpad-overlay hidden" aria-label="3rd-person movement controls">
             <div class="dpad-row">
@@ -192,18 +213,18 @@
         <aside class="inspector-panel">
           <div class="surface">
             <h2>Selected Agent / Landmark</h2>
-            <div id="agentInspectorDetail" class="muted">Click any Village Cottage, the Giant Christmas Tree, Santa, or an Elf (or walk up and press F in 3rd-Person Mode) to inspect live AI activity.</div>
+            <div id="agentInspectorDetail" class="muted">Click any Complex Wing, the Santa Claws Express, Coal Mine, Sawmill, or an AI Elf (or press F in 3rd-Person Mode) to inspect live activity.</div>
           </div>
 
           <div class="surface">
             <div class="inspector-tabs" role="tablist">
               <button type="button" id="tabAgentsBtn" class="mini-tab active" onclick="switchInspectorTab('agents')">Live AI Elves</button>
-              <button type="button" id="tabBuildingsBtn" class="mini-tab" onclick="switchInspectorTab('buildings')">Village &amp; Plots</button>
+              <button type="button" id="tabBuildingsBtn" class="mini-tab" onclick="switchInspectorTab('buildings')">Complex &amp; Plots</button>
             </div>
             <ul id="workshopRoster" class="agent-roster"></ul>
             <div id="villageBuildingsWrap" class="hidden">
               <ul id="villageBuildingsList" class="agent-roster"></ul>
-              <div style="margin-top:10px">
+              <div style="margin-top:10px;display:flex;gap:6px;flex-direction:column">
                 <button type="button" id="exportMcBtn" class="btn btn-ghost btn-sm btn-block" title="Export Santa's Workshop voxel surface blocks as a Minecraft Java .mcfunction datapack file">
                   Export Minecraft .mcfunction
                 </button>
@@ -213,6 +234,27 @@
         </aside>
       </div>
     </section>
+
+    <!-- Vintage Parchment Master Site Plan Scroll Modal (Concept #4) -->
+    <div id="sitePlanModal" class="scroll-modal hidden" role="dialog" aria-modal="true" aria-label="Master Site Plan Scroll">
+      <div class="scroll-modal-shell">
+        <div class="scroll-roller" aria-hidden="true"></div>
+        <div class="scroll-modal-body">
+          <div class="scroll-modal-top">
+            <div>
+              <h3>Santa's Master Site Plan Scroll</h3>
+              <div id="sitePlanStatsLine" class="muted">Live North Pole Complex Blueprint · Click any zone to fly there</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" id="commissionBlueprintBtn" class="btn btn-primary btn-sm">Hire Architect &amp; Builder Elves (Build Mode)</button>
+              <button type="button" id="closeSitePlanBtn" class="btn btn-ghost btn-sm">Close Scroll ✕</button>
+            </div>
+          </div>
+          <div id="sitePlanSvgHost" class="site-plan-svg-host"></div>
+        </div>
+        <div class="scroll-roller" aria-hidden="true"></div>
+      </div>
+    </div>
 
     <!-- =========================================================
          BONUS: ELF-BUILT FREE HOLIDAY TOOLS (SHIPPED PRODUCT #1)

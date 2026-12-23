@@ -766,3 +766,115 @@ details.tools-drawer summary {
 .site-footer a { color: var(--pine); font-weight: 600; text-decoration: none; }
 .site-footer a:hover { text-decoration: underline; }
 .hidden { display: none !important; }
+
+/* =========================================================
+   CITY-BUILDER PALETTE BAR & VINTAGE MASTER SITE PLAN SCROLL
+   ========================================================= */
+.build-palette-bar {
+  background: var(--bg-surface);
+  border: 1.5px solid var(--pine);
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.build-palette-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  font-size: 0.88rem;
+}
+
+.build-palette-controls {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.build-kind-btn {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-canvas);
+  color: var(--ink-primary);
+  border-radius: var(--radius-sm);
+  padding: 6px 11px;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.build-kind-btn.active {
+  background: var(--pine);
+  border-color: var(--pine);
+  color: #fff;
+}
+
+.build-name-input {
+  width: 210px !important;
+  padding: 6px 10px !important;
+  font-size: 0.8rem !important;
+}
+
+.scroll-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(12, 18, 26, 0.76);
+  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 1000;
+}
+
+.scroll-modal-shell {
+  width: min(940px, 100%);
+  max-height: 92vh;
+  overflow-y: auto;
+  filter: drop-shadow(0 24px 48px rgba(0, 0, 0, 0.45));
+}
+
+.scroll-modal-body {
+  background: linear-gradient(180deg, #faf1dc 0%, #f3e4c3 100%);
+  border-left: 3px solid #bfa06c;
+  border-right: 3px solid #bfa06c;
+  padding: 18px 22px;
+}
+
+.scroll-modal-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.scroll-modal-top h3 {
+  font-family: var(--font-display);
+  margin: 0 0 2px;
+  font-size: 1.35rem;
+  color: #3a2715;
+}
+
+.site-plan-svg-host {
+  width: 100%;
+}
+
+.site-plan-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.plan-zone:hover rect,
+.plan-custom:hover rect {
+  filter: brightness(0.95);
+  stroke-width: 2.6;
+}

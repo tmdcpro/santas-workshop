@@ -114,3 +114,39 @@ def test_e11_4_workshop_3d_scene_feed_maps_tiers_to_floors(tmp_path: Path) -> No
     assert by_name["Santa Director"]["floor"] == 3
     assert by_name["Holly"]["floor"] == 2
     assert by_name["Pip"]["floor"] == 1
+
+
+def test_e11_5_city_builder_placements_persist_and_sync_to_scene(tmp_path: Path) -> None:
+    """E11.5: City-Builder placements persist in SQLite, reject unknown kinds, sync into /api/workshop/scene, and delete cleanly."""
+    ws = WorkshopApp(
+        WorkshopConfig(db_path=":memory:"),
+        identity_dir=tmp_path / "identity",
+        snapshots_dir=tmp_path / "snapshots",
+    )
+    client = TestClient(create_app(ws))
+
+    bad = client.post("/api/village/placements", json={"kind": "nuclear_silo", "label": "Nope", "x": 5, "z": 5})
+    assert bad.status_code == 400
+
+    created = client.post(
+        "/api/village/placements",
+        json={
+            "kind": "boiler_annex",
+            "label": "Gemini Compute Boiler #2",
+            "x": 18.0,
+            "z": 6.0,
+            "rot_y": 0.5,
+            "assigned_role": "Tier 1 · Bounty Forge Pod",
+            "blueprint_note": "Expands local sandbox compute capacity",
+        },
+    )
+    assert created.status_code == 200
+    pid = created.json()["placement"]["placement_id"]
+
+    scene = client.get("/api/workshop/scene").json()
+    assert any(p["placement_id"] == pid and p["label"] == "Gemini Compute Boiler #2" for p in scene["placements"])
+
+    removed = client.delete(f"/api/village/placements/{pid}")
+    assert removed.status_code == 200
+    assert client.get("/api/village/placements").json()["count"] == 0
+
