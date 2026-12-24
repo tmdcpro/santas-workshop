@@ -17,7 +17,7 @@ import { EffectComposer } from "https://esm.sh/three@0.170.0/examples/jsm/postpr
 import { RenderPass } from "https://esm.sh/three@0.170.0/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "https://esm.sh/three@0.170.0/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "https://esm.sh/three@0.170.0/examples/jsm/postprocessing/OutputPass.js";
-import { buildSteampunkStreetVista } from "./street-vista.js?v=11";
+import { buildSteampunkStreetVista } from "./street-vista.js?v=13";
 import { buildPaintedSkyDome, buildSnowLightPools } from "./atmosphere-kit.js";
 import { buildPlaceableStructure } from "./village-builders.js";
 import { loadHeroAssetFromFile } from "./hero-asset-loader.js";
@@ -316,16 +316,21 @@ export async function initWorkshop3D() {
     ])
   );
 
-  // Rising Translucent Voxel Chimney & Copper Pipe Steam Puffs!
+  // Rising Translucent Multi-Puff Micro-Voxel Chimney & Copper Pipe Steam Plumes!
   const smokePuffs = [];
-  const smokeGeo = new THREE.BoxGeometry(0.42, 0.42, 0.42);
+  const smokeGeo = new THREE.BoxGeometry(0.32, 0.32, 0.32);
   vista.chimneyOrigins.forEach((orig, cIdx) => {
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 12; i++) {
       const puff = new THREE.Mesh(
         smokeGeo,
-        new THREE.MeshBasicMaterial({ color: 0xdde8f4, transparent: true, opacity: 0.48 })
+        new THREE.MeshBasicMaterial({ color: 0xe2ecf7, transparent: true, opacity: 0.44 })
       );
-      puff.userData = { origin: orig, phase: i / 6 + cIdx * 0.19 };
+      puff.userData = {
+        origin: orig,
+        phase: i / 12 + cIdx * 0.19,
+        jitterX: ((i * 17) % 5 - 2) * 0.14,
+        jitterZ: ((i * 29) % 5 - 2) * 0.12,
+      };
       scene.add(puff);
       smokePuffs.push(puff);
     }
@@ -748,16 +753,16 @@ export async function initWorkshop3D() {
       item.mesh.lookAt(tgt.x, item.mesh.position.y, tgt.z);
     });
 
-    // Rising Voxel Chimney & Copper Boiler Steam Puffs!
+    // Rising Multi-Puff Micro-Voxel Chimney & Copper Boiler Steam Plumes!
     smokePuffs.forEach((p) => {
-      const prog = (t * 0.24 + p.userData.phase) % 1;
+      const prog = ((t + 2.4) * 0.22 + p.userData.phase) % 1;
       p.position.set(
-        p.userData.origin.x + Math.sin(t * 0.9 + p.userData.phase * 6) * 0.42 * prog + prog * 0.72,
-        p.userData.origin.y + prog * 4.2,
-        p.userData.origin.z + Math.cos(t * 0.7 + p.userData.phase * 5) * 0.30 * prog
+        p.userData.origin.x + (p.userData.jitterX || 0) * (0.5 + prog) + Math.sin(t * 0.9 + p.userData.phase * 6) * 0.35 * prog + prog * 1.35,
+        p.userData.origin.y + prog * 5.2,
+        p.userData.origin.z + (p.userData.jitterZ || 0) * (0.5 + prog) + Math.cos(t * 0.7 + p.userData.phase * 5) * 0.25 * prog
       );
-      p.scale.setScalar(0.52 + prog * 1.5);
-      p.material.opacity = (1 - prog) * 0.46;
+      p.scale.setScalar(0.65 + prog * 2.4);
+      p.material.opacity = Math.sin(prog * Math.PI) * 0.64;
     });
 
     // Falling Micro-Voxel Snowflakes
