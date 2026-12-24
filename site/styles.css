@@ -507,13 +507,20 @@ input:focus, select:focus {
 
 .workshop-3d-grid {
   display: grid;
-  grid-template-columns: 1.45fr 0.55fr;
+  grid-template-columns: 1fr;
   gap: 18px;
   margin-bottom: 40px;
 }
 
+.inspector-panel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
 @media (max-width: 920px) {
-  .workshop-3d-grid {
+  .inspector-panel {
     grid-template-columns: 1fr;
   }
 }
@@ -523,9 +530,11 @@ input:focus, select:focus {
   border-radius: var(--radius-lg);
   overflow: hidden;
   border: 1px solid var(--border-strong);
-  background: #0f1a28;
-  height: 610px;
-  min-height: 540px;
+  background: #162b47;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 440px;
+  max-height: 650px;
   display: flex;
   box-shadow: var(--shadow-scroll);
 }
@@ -546,7 +555,7 @@ input:focus, select:focus {
   position: absolute;
   top: 12px;
   left: 12px;
-  background: rgba(15, 26, 40, 0.8);
+  background: rgba(15, 26, 40, 0.72);
   backdrop-filter: blur(6px);
   color: #e8c36c;
   padding: 5px 11px;
@@ -560,17 +569,20 @@ input:focus, select:focus {
 
 .viewport-overlay {
   position: absolute;
-  left: 14px;
-  bottom: 14px;
-  max-width: calc(100% - 170px);
-  background: rgba(15, 26, 40, 0.84);
+  top: 12px;
+  right: 12px;
+  max-width: 48%;
+  background: rgba(15, 26, 40, 0.68);
   backdrop-filter: blur(6px);
   color: #f4efe6;
-  padding: 8px 13px;
-  border-radius: 10px;
-  font-size: 0.77rem;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.72rem;
   border: 1px solid rgba(255, 255, 255, 0.14);
   pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .dpad-overlay {

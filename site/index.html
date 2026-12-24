@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b4332'/%3E%3Cpath d='M32 10l18 36H14z' fill='%23e8c36c'/%3E%3Ccircle cx='32' cy='48' r='5' fill='%23b3262a'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=4" />
 </head>
 <body>
   <div class="page-shell">
@@ -296,7 +296,8 @@
   <script src="./config.js"></script>
   <script src="./scroll.js"></script>
   <script type="module">
-    import { initWorkshop3D } from "./workshop3d.js";
+    const params = new URLSearchParams(window.location.search);
+    const modPath = params.get("view") === "aerial" ? "./workshop3d.js" : "./street-vista-app.js?v=6";
     window.switchInspectorTab = function (tab) {
       const showAgents = tab === "agents";
       const r = document.getElementById("workshopRoster");
@@ -312,7 +313,7 @@
     const days = Math.max(0, Math.ceil((target - new Date()) / 86400000));
     const el = document.getElementById("daysToXmas");
     if (el) el.textContent = days === 0 ? "Christmas Day!" : `${days} days`;
-    initWorkshop3D();
+    import(modPath).then((m) => m.initWorkshop3D());
   </script>
 </body>
 </html>
