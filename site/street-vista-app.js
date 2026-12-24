@@ -17,21 +17,21 @@ import { EffectComposer } from "https://esm.sh/three@0.170.0/examples/jsm/postpr
 import { RenderPass } from "https://esm.sh/three@0.170.0/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "https://esm.sh/three@0.170.0/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "https://esm.sh/three@0.170.0/examples/jsm/postprocessing/OutputPass.js";
-import { buildSteampunkStreetVista } from "./street-vista.js?v=6";
+import { buildSteampunkStreetVista } from "./street-vista.js?v=11";
 import { buildPaintedSkyDome, buildSnowLightPools } from "./atmosphere-kit.js";
 import { buildPlaceableStructure } from "./village-builders.js";
 import { loadHeroAssetFromFile } from "./hero-asset-loader.js";
 import { MasterSitePlanScroll } from "./site-plan-scroll.js";
 
 const CAMERA_PRESETS = {
-  village: { pos: [-1.1, 3.9, 23.4], target: [0.2, 4.2, -8.0] }, // Exact 1:1 16:9 Hero Street Vista matching image.png!
-  all: { pos: [-0.2, 8.2, 14.2], target: [0.0, 5.6, -4.0] },           // Elevated Skybridge & Halls
-  mine: { pos: [-2.2, 3.6, 16.5], target: [-9.2, 2.0, 8.2] },          // Mine Tunnel & Copper Furnace
-  sawmill: { pos: [1.8, 4.2, 16.5], target: [7.5, 3.4, 7.2] },         // Front-Right Gabled Craft Workshop
-  plaza: { pos: [0.4, 2.8, 4.5], target: [0.4, 2.6, -22.0] },          // Under Skybridge -> Village Canyon
-  express: { pos: [-3.0, 2.6, 13.0], target: [-1.0, 1.4, -6.0] },      // Curved Minecart Rail Level
-  foundry: { pos: [-2.0, 4.6, 11.8], target: [-6.4, 4.6, -1.0] },      // Boiler & Gears Close-Up
-  hangar: { pos: [0.0, 17.5, 30.0], target: [0.0, 3.8, -2.0] },        // Aerial Street Overview
+  village: { pos: [-1.35, 4.55, 27.0], target: [0.3, 5.2, -10.0] }, // Spacious 16:9 High-Res Micro-Voxel Hero Vista!
+  all: { pos: [-0.2, 9.8, 17.5], target: [0.0, 6.8, -5.0] },        // Elevated Skybridge & Grand Halls
+  mine: { pos: [-3.0, 4.0, 20.5], target: [-12.0, 2.2, 11.0] },     // Carved Basalt Mine & Copper Furnace
+  sawmill: { pos: [2.2, 5.0, 20.5], target: [9.2, 4.2, 8.6] },      // Grand Front-Right Gabled Craft Workshop
+  plaza: { pos: [0.5, 3.2, 5.5], target: [0.5, 3.0, -28.0] },       // Under Skybridge -> Spacious Village Canyon
+  express: { pos: [-3.8, 3.0, 16.0], target: [-1.0, 1.6, -8.0] },   // Curved Minecart Rail Level
+  foundry: { pos: [-2.4, 5.4, 14.5], target: [-8.2, 5.6, -1.5] },   // Boiler & Gears Close-Up
+  hangar: { pos: [0.0, 22.0, 36.0], target: [0.0, 4.5, -2.0] },     // Aerial Street Overview
 };
 
 const LOCAL_BUILDS_KEY = "santa_claws_street_builds_v1";
@@ -72,14 +72,13 @@ function buildArcticTwilightSky() {
   const tex = new THREE.CanvasTexture(cvs);
   tex.colorSpace = THREE.SRGBColorSpace;
   return new THREE.Mesh(
-    new THREE.SphereGeometry(145, 28, 20),
+    new THREE.SphereGeometry(165, 28, 20),
     new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false })
   );
 }
 
 function buildLuminousFullMoon() {
   const grp = new THREE.Group();
-  // Soft cratered lunar disc
   const mCvs = document.createElement("canvas");
   mCvs.width = 128;
   mCvs.height = 128;
@@ -93,7 +92,6 @@ function buildLuminousFullMoon() {
   mCtx.beginPath();
   mCtx.arc(64, 64, 60, 0, Math.PI * 2);
   mCtx.fill();
-  // Subtle lunar maria craters
   mCtx.fillStyle = "rgba(155, 178, 205, 0.28)";
   for (const [cx, cy, cr] of [[48, 52, 14], [74, 42, 10], [68, 76, 12], [44, 78, 8], [84, 64, 9]]) {
     mCtx.beginPath();
@@ -103,10 +101,9 @@ function buildLuminousFullMoon() {
   const mTex = new THREE.CanvasTexture(mCvs);
   mTex.colorSpace = THREE.SRGBColorSpace;
   const disc = new THREE.Mesh(
-    new THREE.PlaneGeometry(5.2, 5.2),
+    new THREE.PlaneGeometry(5.6, 5.6),
     new THREE.MeshBasicMaterial({ map: mTex, transparent: true, fog: false, depthWrite: false, toneMapped: false })
   );
-  // Soft ambient lunar halo
   const hCvs = document.createElement("canvas");
   hCvs.width = 128;
   hCvs.height = 128;
@@ -120,7 +117,7 @@ function buildLuminousFullMoon() {
   const hTex = new THREE.CanvasTexture(hCvs);
   hTex.colorSpace = THREE.SRGBColorSpace;
   const halo = new THREE.Mesh(
-    new THREE.PlaneGeometry(14.5, 14.5),
+    new THREE.PlaneGeometry(15.5, 15.5),
     new THREE.MeshBasicMaterial({ map: hTex, transparent: true, blending: THREE.AdditiveBlending, fog: false, depthWrite: false })
   );
   halo.position.z = -0.1;
@@ -133,7 +130,6 @@ function buildFeatheredAuroraCurtain() {
   cvs.width = 512;
   cvs.height = 256;
   const ctx = cvs.getContext("2d");
-  // Graceful emerald-cyan & violet vertical-curtain Aurora Borealis ribbons with zero hard edges!
   const waves = [
     { yBase: 148, amp: 34, freq: 1.4, botCol: "rgba(68, 245, 172, 0.65)", topCol: "rgba(92, 165, 255, 0.14)", hUp: 92, hDn: 22 },
     { yBase: 118, amp: 26, freq: 1.9, botCol: "rgba(110, 250, 204, 0.42)", topCol: "rgba(176, 120, 255, 0.28)", hUp: 78, hDn: 18 },
@@ -159,10 +155,10 @@ function buildFeatheredAuroraCurtain() {
   const tex = new THREE.CanvasTexture(cvs);
   tex.colorSpace = THREE.SRGBColorSpace;
   const mesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(84, 32),
+    new THREE.PlaneGeometry(98, 38),
     new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.94, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })
   );
-  mesh.position.set(4.5, 27.5, -55);
+  mesh.position.set(5.5, 33.5, -62);
   return mesh;
 }
 
@@ -215,9 +211,9 @@ export async function initWorkshop3D() {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x213d60);
-  scene.fog = new THREE.FogExp2(0x294a70, 0.0068);
+  scene.fog = new THREE.FogExp2(0x294a70, 0.0058);
 
-  const camera = new THREE.PerspectiveCamera(50, (canvas.clientWidth || 1120) / (canvas.clientHeight || 630), 0.1, 260);
+  const camera = new THREE.PerspectiveCamera(50, (canvas.clientWidth || 1120) / (canvas.clientHeight || 630), 0.1, 280);
   camera.position.set(...CAMERA_PRESETS.village.pos);
 
   const controls = new OrbitControls(camera, canvas);
@@ -225,7 +221,7 @@ export async function initWorkshop3D() {
   controls.dampingFactor = 0.07;
   controls.target.set(...CAMERA_PRESETS.village.target);
   controls.minDistance = 3.0;
-  controls.maxDistance = 66.0;
+  controls.maxDistance = 78.0;
   controls.maxPolarAngle = Math.PI / 2 - 0.02;
 
   // Lazy HDR UnrealBloomPass
@@ -265,18 +261,18 @@ export async function initWorkshop3D() {
   scene.add(new THREE.HemisphereLight(0xb2dafc, 0x734e30, 1.12));
 
   const moonDir = new THREE.DirectionalLight(0xdcedff, 1.48);
-  moonDir.position.set(-18, 30, 22);
+  moonDir.position.set(-22, 36, 26);
   moonDir.castShadow = !isSoftwareRenderer;
   moonDir.shadow.mapSize.set(1024, 1024);
-  moonDir.shadow.camera.left = -26;
-  moonDir.shadow.camera.right = 26;
-  moonDir.shadow.camera.top = 26;
-  moonDir.shadow.camera.bottom = -22;
+  moonDir.shadow.camera.left = -32;
+  moonDir.shadow.camera.right = 32;
+  moonDir.shadow.camera.top = 32;
+  moonDir.shadow.camera.bottom = -28;
   moonDir.shadow.bias = -0.0005;
   scene.add(moonDir);
 
   const streetFill = new THREE.DirectionalLight(0xffbd6b, 0.48);
-  streetFill.position.set(12, 8, 16);
+  streetFill.position.set(14, 10, 18);
   scene.add(streetFill);
 
   scene.add(buildArcticTwilightSky());
@@ -286,37 +282,37 @@ export async function initWorkshop3D() {
 
   // Luminous Cratered Full Moon + Soft Halo floating cleanly between Left Peak & Left Brick Chimney!
   const fullMoon = buildLuminousFullMoon();
-  fullMoon.position.set(-7.6, 28.5, -56);
+  fullMoon.position.set(-9.2, 35.0, -64);
   scene.add(fullMoon);
 
   // Crisp Arctic Starfield
-  const starCount = 280;
+  const starCount = 320;
   const starPos = new Float32Array(starCount * 3);
   for (let i = 0; i < starCount; i++) {
     const theta = Math.random() * Math.PI * 2;
-    const rad = 60 + Math.random() * 40;
+    const rad = 68 + Math.random() * 44;
     starPos[i * 3] = Math.cos(theta) * rad;
-    starPos[i * 3 + 1] = 17 + Math.random() * 44;
+    starPos[i * 3 + 1] = 20 + Math.random() * 48;
     starPos[i * 3 + 2] = Math.sin(theta) * rad;
   }
   const starGeo = new THREE.BufferGeometry();
   starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
-  scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xeef6ff, size: 0.3, fog: false })));
+  scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xeef6ff, size: 0.32, fog: false })));
 
-  // 4. MOUNT THE 1:1 PIXEL-TEXTURED MICRO-VOXEL STEAMPUNK STREET VISTA!
+  // 4. MOUNT THE HIGH-RESOLUTION FINE MICRO-VOXEL STEAMPUNK STREET VISTA!
   const vista = buildSteampunkStreetVista();
   scene.add(vista.group);
 
   // Warm Golden Snow Light-Spill Pools under the Hero Lantern, Furnace, Mine Portal, Front-Right Porch & Canyon!
   scene.add(
     buildSnowLightPools([
-      { x: -1.95, y: 0.87, z: 14.3, radius: 3.4, color: 0xffc04d, opacity: 0.68 }, // Hero Explorer Lantern golden pool on snow!
-      { x: -6.5, y: 0.06, z: 3.8, radius: 5.0, color: 0xff842b, opacity: 0.60 },   // Roaring Left Copper Furnace spill!
-      { x: -9.8, y: 0.06, z: 10.0, radius: 3.9, color: 0xffb246, opacity: 0.54 },  // Left Mine Tunnel warm lantern spill!
-      { x: 6.4, y: 0.06, z: 11.4, radius: 5.2, color: 0xffbd52, opacity: 0.54 },   // Front-Right Workshop Porch golden glow!
-      { x: 4.0, y: 0.06, z: 6.8, radius: 4.4, color: 0xffba4e, opacity: 0.42 },    // Front-Right street windows spill!
-      { x: 0.0, y: 0.06, z: -4.5, radius: 5.5, color: 0xffb852, opacity: 0.36 },   // Under Gift Skybridge glow!
-      { x: 0.0, y: 0.06, z: -16.0, radius: 8.2, color: 0xffb858, opacity: 0.42 },  // Distant cozy village avenue glow!
+      { x: -2.35, y: 0.90, z: 15.6, radius: 3.8, color: 0xffc04d, opacity: 0.72 }, // Hero Explorer Lantern golden pool!
+      { x: -8.2, y: 0.06, z: 4.6, radius: 5.8, color: 0xff842b, opacity: 0.62 },   // Roaring Left Copper Furnace spill!
+      { x: -12.1, y: 0.06, z: 11.8, radius: 4.5, color: 0xffb246, opacity: 0.56 }, // Left Mine Tunnel warm lantern spill!
+      { x: 7.8, y: 0.06, z: 13.8, radius: 6.0, color: 0xffbd52, opacity: 0.56 },   // Front-Right Workshop Porch golden glow!
+      { x: 5.0, y: 0.06, z: 8.2, radius: 5.0, color: 0xffba4e, opacity: 0.42 },    // Front-Right street windows spill!
+      { x: 0.0, y: 0.06, z: -5.5, radius: 6.5, color: 0xffb852, opacity: 0.36 },   // Under Gift Skybridge glow!
+      { x: 0.0, y: 0.06, z: -20.0, radius: 10.0, color: 0xffb858, opacity: 0.44 }, // Distant spacious village avenue glow!
     ])
   );
 
@@ -713,12 +709,12 @@ export async function initWorkshop3D() {
     new ResizeObserver(handleResize).observe(canvas.parentElement);
   }
 
-  // 10. MAIN 60 FPS ANIMATION LOOP
+  // 10. MAIN 60 FPS ANIMATION LOOP (polite compositor yield on headless software WebGL; uncapped 60+ FPS on desktop GPUs!)
   const clock = new THREE.Clock();
   const sDummy = new THREE.Object3D();
 
   function animate() {
-    requestAnimationFrame(animate);
+    const t0 = performance.now();
     const dt = Math.min(0.05, clock.getDelta());
     const t = clock.elapsedTime;
 
@@ -737,8 +733,8 @@ export async function initWorkshop3D() {
 
     // Moving Colorful Christmas Presents gliding smoothly across the Overhead Gift Skybridge!
     vista.animatedConveyorGifts.forEach((cg) => {
-      const u = (cg.baseT + t * 0.065) % 1;
-      cg.mesh.position.x = -3.6 + u * 7.2;
+      const u = (cg.baseT + t * 0.055) % 1;
+      cg.mesh.position.x = -4.6 + u * 9.2;
     });
 
     // Bustling Micro-Voxel Elves pushing wooden gift carts along the cobblestone avenue!
@@ -756,11 +752,11 @@ export async function initWorkshop3D() {
     smokePuffs.forEach((p) => {
       const prog = (t * 0.24 + p.userData.phase) % 1;
       p.position.set(
-        p.userData.origin.x + Math.sin(t * 0.9 + p.userData.phase * 6) * 0.38 * prog + prog * 0.65,
-        p.userData.origin.y + prog * 3.6,
-        p.userData.origin.z + Math.cos(t * 0.7 + p.userData.phase * 5) * 0.28 * prog
+        p.userData.origin.x + Math.sin(t * 0.9 + p.userData.phase * 6) * 0.42 * prog + prog * 0.72,
+        p.userData.origin.y + prog * 4.2,
+        p.userData.origin.z + Math.cos(t * 0.7 + p.userData.phase * 5) * 0.30 * prog
       );
-      p.scale.setScalar(0.5 + prog * 1.45);
+      p.scale.setScalar(0.52 + prog * 1.5);
       p.material.opacity = (1 - prog) * 0.46;
     });
 
@@ -768,7 +764,7 @@ export async function initWorkshop3D() {
     for (let i = 0; i < snowCount; i++) {
       const s = snowData[i];
       s.y -= s.spd;
-      if (s.y < 0.1) s.y = 16.5;
+      if (s.y < 0.1) s.y = 19.5;
       sDummy.position.set(s.x + Math.sin(t * 0.8 + s.drift) * 0.35, s.y, s.z + Math.cos(t * 0.6 + s.drift) * 0.35);
       sDummy.rotation.set(t + s.drift, t * 0.6, 0);
       sDummy.updateMatrix();
@@ -784,17 +780,16 @@ export async function initWorkshop3D() {
       const turn = (k["q"] ? 1 : 0) - (k["e"] ? 1 : 0);
       playerState.yaw += turn * dt * 2.2;
       if (fwd !== 0 || strafe !== 0) {
-        const speed = 4.2 * dt;
+        const speed = 4.6 * dt;
         const dx = (Math.sin(playerState.yaw) * fwd - Math.cos(playerState.yaw) * strafe) * speed;
         const dz = (Math.cos(playerState.yaw) * fwd + Math.sin(playerState.yaw) * strafe) * speed;
-        const nx = Math.max(-11, Math.min(11, playerState.pos.x + dx));
-        const nz = Math.max(-34, Math.min(15.5, playerState.pos.z + dz));
+        const nx = Math.max(-14, Math.min(14, playerState.pos.x + dx));
+        const nz = Math.max(-42, Math.min(18.5, playerState.pos.z + dz));
         const blocked = villageColliders.some((c) => nx > c.minX && nx < c.maxX && nz > c.minZ && nz < c.maxZ);
         if (!blocked) {
           playerState.pos.x = nx;
           playerState.pos.z = nz;
-          // Smoothly step down off the foreground snow ledge onto the cobblestone avenue!
-          playerState.pos.y = nx < -1.0 && nz > 9.8 ? 0.85 : 0.04;
+          playerState.pos.y = nx < -1.0 && nz > 13.0 ? 0.88 : 0.04;
         }
         if (rig) {
           const sw = Math.sin(t * 11) * 0.5;
@@ -825,6 +820,26 @@ export async function initWorkshop3D() {
 
     if (bloomEnabled && composer) composer.render();
     else renderer.render(scene, camera);
+
+    const renderMs = performance.now() - t0;
+    window.__VISTA_STATS__ = {
+      triangles: renderer.info.render.triangles,
+      calls: renderer.info.render.calls,
+      renderMs: Math.round(renderMs),
+      isSoftwareRenderer,
+      frames: (window.__VISTA_STATS__?.frames || 0) + 1,
+    };
+
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get("still") === "1" && window.__VISTA_STATS__.frames >= 3) {
+      return;
+    }
+
+    if (isSoftwareRenderer) {
+      setTimeout(() => requestAnimationFrame(animate), Math.max(220, renderMs * 2.5));
+    } else {
+      requestAnimationFrame(animate);
+    }
   }
   animate();
 }
