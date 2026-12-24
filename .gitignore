@@ -11,3 +11,6 @@ build/
 *.egg-info/
 *.pem
 /identity/
+godot/.godot/
+godot/assets/voxels/*.glb
+snapshots/*.png
