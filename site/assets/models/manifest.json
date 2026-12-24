@@ -1,14 +1,24 @@
 {
   "version": 1,
-  "pipeline": "TRELLIS.2 / Hunyuan3D-2 Image-to-3D GLB + tools/voxelize_glb.py (Option B2)",
+  "pipeline": "Hunyuan3D-2.1 / TRELLIS.2 Image-to-3D GLB + tools/voxelize_glb.py (Option B2)",
   "slots": {
-    "holiday-craft-shop": { "file": null, "targetHeight": 7.5, "rotY": 0.42 },
-    "bounty-guildhall": { "file": null, "targetHeight": 7.5, "rotY": -0.42 },
-    "post-office": { "file": null, "targetHeight": 7.2, "rotY": 0.65 },
+    "holiday-craft-shop": {
+      "file": "craft_shop_direct.glb",
+      "variants": {
+        "direct": "craft_shop_direct.glb",
+        "voxel96": "craft_shop_voxel96.glb"
+      },
+      "targetHeight": 7.0,
+      "offsetY": -0.30,
+      "modelRotY": 0.0,
+      "rotY": 0.52
+    },
+    "bounty-guildhall": { "file": null, "targetHeight": 7.5, "rotY": -0.58 },
+    "post-office": { "file": null, "targetHeight": 7.2, "rotY": -0.82 },
     "steampunk-foundry": { "file": null, "targetHeight": 9.8, "rotY": 0.0 },
     "coal-crystal-mine": { "file": null, "targetHeight": 6.6, "rotY": 0.0 },
-    "timber-sawmill": { "file": null, "targetHeight": 5.0, "rotY": 0.0 },
-    "sleigh-hangar": { "file": null, "targetHeight": 5.2, "rotY": 0.25 },
-    "santa-sleigh": { "file": null, "targetHeight": 2.2, "rotY": 0.25 }
+    "timber-sawmill": { "file": null, "targetHeight": 5.0, "rotY": 0.42 },
+    "sleigh-hangar": { "file": null, "targetHeight": 5.2, "rotY": 0.52 },
+    "santa-sleigh": { "file": null, "targetHeight": 2.2, "rotY": 0.52 }
   }
 }

@@ -104,20 +104,33 @@ def voxelize_glb(input_path: Path, output_path: Path, resolution: int = 56, samp
     if isinstance(loaded, trimesh.Scene):
         loaded = loaded.dump(concatenate=True)
 
-    # Convert PBR texture UVs to vertex colors so sampling captures real painted colors
-    if hasattr(loaded.visual, "to_color"):
-        loaded.visual = loaded.visual.to_color()
-
     bounds = loaded.bounds
     extents = bounds[1] - bounds[0]
     pitch = float(np.max(extents)) / float(max(12, resolution))
 
-    pts, face_idx = trimesh.sample.sample_surface(loaded, samples)
-    face_colors = loaded.visual.face_colors[face_idx] if loaded.visual.face_colors is not None else np.full((len(pts), 4), 200, dtype=np.uint8)
+    mat = getattr(loaded.visual, "material", None)
+    if mat is not None and not hasattr(mat, "image") and hasattr(mat, "to_simple"):
+        loaded.visual.material = mat.to_simple()
+
+    try:
+        pts, face_idx, sampled_colors = trimesh.sample.sample_surface(loaded, samples, sample_color=True)
+    except Exception:
+        pts, face_idx = trimesh.sample.sample_surface(loaded, samples)
+        sampled_colors = None
+
+    if sampled_colors is not None and len(sampled_colors) == len(pts):
+        pt_colors = sampled_colors
+    else:
+        if hasattr(loaded.visual, "to_color"):
+            loaded.visual = loaded.visual.to_color()
+        if getattr(loaded.visual, "face_colors", None) is not None and len(loaded.visual.face_colors) > 0:
+            pt_colors = loaded.visual.face_colors[face_idx]
+        else:
+            pt_colors = np.full((len(pts), 4), 200, dtype=np.uint8)
 
     accum: dict[tuple[int, int, int], list[int]] = {}
     origin = bounds[0]
-    for p, col in zip(pts, face_colors):
+    for p, col in zip(pts, pt_colors):
         key = (
             int(np.floor((p[0] - origin[0]) / pitch)),
             int(np.floor((p[1] - origin[1]) / pitch)),

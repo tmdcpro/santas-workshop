@@ -44,6 +44,18 @@ function normalizeHeroModel(root, targetHeight = 6.5) {
     if (node.isMesh) {
       node.castShadow = true;
       node.receiveShadow = true;
+      const mats = Array.isArray(node.material) ? node.material : [node.material];
+      mats.forEach((m) => {
+        if (!m) return;
+        // Hunyuan3D-2.1 / TRELLIS.2 glTF exports often set metallicFactor=1.0, which renders black without an IBL envMap
+        if ("metalness" in m) m.metalness = 0.06;
+        if ("metalnessMap" in m && m.metalnessMap) m.metalnessMap = null;
+        if ("roughness" in m) m.roughness = Math.max(0.78, m.roughness ?? 0.86);
+        if (node.geometry && node.geometry.attributes && node.geometry.attributes.color && !m.map) {
+          m.vertexColors = true;
+        }
+        m.needsUpdate = true;
+      });
     }
   });
 
@@ -95,20 +107,29 @@ export async function loadHeroAssetFromFile(file, targetHeight = 6.5) {
 export async function hydrateManifestHeroModels(slotRegistry) {
   let loadedCount = 0;
   try {
+    const params = new URLSearchParams(window.location.search);
+    const styleOverride = params.get("heroStyle"); // e.g. ?heroStyle=voxel96 or ?heroStyle=direct
     const res = await fetch("./assets/models/manifest.json", { cache: "no-store" });
     if (!res.ok) return 0;
     const manifest = await res.json();
     const slots = manifest.slots || {};
     for (const [slotId, cfg] of Object.entries(slots)) {
-      if (!cfg || !cfg.file) continue;
+      if (!cfg) continue;
+      let file = cfg.file;
+      if (styleOverride && cfg.variants && cfg.variants[styleOverride]) {
+        file = cfg.variants[styleOverride];
+      }
+      if (!file) continue;
       const slot = slotRegistry.get(slotId);
       if (!slot) continue;
       try {
-        const hero = await loadHeroAssetFromUrl(`./assets/models/${cfg.file}`, cfg.targetHeight || 6.5);
+        const hero = await loadHeroAssetFromUrl(`./assets/models/${file}`, cfg.targetHeight || 6.5);
+        if (typeof cfg.modelRotY === "number") hero.rotation.y = cfg.modelRotY;
+        if (typeof cfg.offsetY === "number") hero.position.y += cfg.offsetY;
         slot.swapMesh(hero);
         loadedCount++;
       } catch (err) {
-        console.warn(`[HeroAssetLoader] Could not load ${cfg.file} for ${slotId}:`, err);
+        console.warn(`[HeroAssetLoader] Could not load ${file} for ${slotId}:`, err);
       }
     }
   } catch (_) {}
