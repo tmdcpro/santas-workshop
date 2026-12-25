@@ -76,6 +76,8 @@ def make_master_palette() -> Tuple[VoxelPalette, dict]:
     c["slate_1"] = p.add("slate_1", 0x3A434E, MAT_MATTE, jitter=0.032)
     c["slate_2"] = p.add("slate_2", 0x2D353F, MAT_MATTE, jitter=0.028)
     c["slate_warm"] = p.add("slate_warm", 0x4A4745, MAT_MATTE, jitter=0.030)
+    c["frost_slate"] = p.add("frost_slate", 0x7A8EA3, MAT_MATTE, jitter=0.024)
+    c["frost_snow"] = p.add("frost_snow", 0xB8CCE0, MAT_MATTE, jitter=0.020)
     c["brick_1"] = p.add("brick_1", 0x8E4234, MAT_MATTE, jitter=0.038)
     c["brick_2"] = p.add("brick_2", 0x733227, MAT_MATTE, jitter=0.035)
     c["basalt_1"] = p.add("basalt_1", 0x4E5763, MAT_MATTE, jitter=0.038)
@@ -510,8 +512,6 @@ def sculpt_patchy_snow_gable_roof(
     )
 
     if patchy_snow:
-        # Snow clings thickly to ridge (<0.20), lower eave (>0.74), gable verges (along<0.14 or >0.86),
-        # and organic diagonal drifts — leaving big crisp exposed dark-slate patches mid-slope!
         snow_mask = (
             (dist_from_ridge < 0.22 + wave * 0.28)
             | (dist_from_ridge > 0.76 - wave * 0.34)
@@ -519,10 +519,18 @@ def sculpt_patchy_snow_gable_roof(
             | (along > 0.87 - wave * 0.16)
             | (wave > 0.25)
         )
+        frost_mask = (~snow_mask) & (
+            (dist_from_ridge < 0.29 + wave * 0.28)
+            | (dist_from_ridge > 0.69 - wave * 0.34)
+            | (along < 0.19 + wave * 0.16)
+            | (along > 0.81 - wave * 0.16)
+            | (wave > 0.15)
+        )
     else:
-        snow_mask = dist_from_ridge < 0.38 + wave * 0.25 | (dist_from_ridge > 0.68 - wave * 0.25)
+        snow_mask = (dist_from_ridge < 0.38 + wave * 0.25) | (dist_from_ridge > 0.68 - wave * 0.25)
+        frost_mask = (~snow_mask) & ((dist_from_ridge < 0.46 + wave * 0.25) | (dist_from_ridge > 0.60 - wave * 0.25))
 
-    # Paint roof structure (dark timber fascia underside + stepped slate shingles + chunky snow blanket)
+    # Paint roof structure (dark timber fascia underside + stepped slate shingles + frosted transition + chunky snow!)
     i_idx, j_idx = np.nonzero(valid)
     vx = rx0 + i_idx
     vz = rz0 + j_idx
@@ -530,19 +538,21 @@ def sculpt_patchy_snow_gable_roof(
     al_v = along[i_idx, j_idx]
     dr_v = dist_from_ridge[i_idx, j_idx]
     sn_v = snow_mask[i_idx, j_idx]
+    fr_v = frost_mask[i_idx, j_idx]
     wv_v = wave[i_idx, j_idx]
 
-    # Timber fascia edge framing at both gable ends
     is_verge = (al_v < 0.045) | (al_v > 0.955)
-    # Scalloped multi-tone dark weathered slate shingles!
     shingle_course = ((vy + ((vx + vz) // 3)) % 3)
     shingle_id = np.where(
         is_verge,
         c["dark_timber"],
-        np.where(shingle_course == 0, c["slate_1"], np.where(shingle_course == 1, c["slate_2"], c["slate_warm"])),
+        np.where(
+            fr_v,
+            np.where(((vx + vz) & 1) == 0, c["frost_slate"], c["frost_snow"]),
+            np.where(shingle_course == 0, c["slate_1"], np.where(shingle_course == 1, c["slate_2"], c["slate_warm"])),
+        ),
     )
 
-    # 2-voxel thick roof deck so no light leaks through steps
     vol.grid[vx, np.clip(vy - 1, 0, vol.ny - 1), vz] = c["dark_timber"]
     vol.grid[vx, vy, vz] = shingle_id
     vol.grid[vx, np.clip(vy + 1, 0, vol.ny - 1), vz] = shingle_id
@@ -750,15 +760,20 @@ def build_left_factory(p: VoxelPalette, c: dict) -> Tuple[int, int]:
     vol.fill_box(ch_x0 + 2, ch_y1, ch_z0 + 2, ch_x1 - 2, ch_y1 + 4, ch_z1 - 2, c["tunnel_dark"])
     vol.fill_box(ch_x0 - 1, ch_y1 + 3, ch_z0 - 1, ch_x1 + 1, ch_y1 + 4, ch_z0 + 1, c["snow"])
 
-    # Warm glowing recessed multi-pane upper front windows (+Z wall)
+    # Warm glowing recessed multi-pane upper front (+Z), rear (-Z), and west (-X) windows (360° Tripo-verified!)
     for wx_m in (-1.55, 1.15):
         sculpt_recessed_window(vol, "+z", z1 - 1, mx(wx_m), my(8.15), 7, 9, c, shutters=False, panes_x=2, panes_y=2)
+        sculpt_recessed_window(vol, "-z", z0, mx(wx_m), my(8.15), 7, 9, c, shutters=False, panes_x=2, panes_y=2)
+    for wz_m in (-2.0, 1.8):
+        sculpt_recessed_window(vol, "-x", x0, mz(wz_m), my(8.15), 7, 9, c, shutters=False, panes_x=2, panes_y=2)
+    sculpt_recessed_window(vol, "-z", z0, mx(0.0), my(2.0), 7, 8, c, shutters=False, panes_x=2, panes_y=2)
 
     # Circular attic window facing street canyon (+X wall)
     sculpt_circular_attic_window(vol, "+x", x1 - 1, mz(0.0), my(11.15), 7.5, c)
 
-    # Street-facing (+X) paneled doorway atop 4 STONE STEPS, window, wall lantern & double-loop festive garland!
-    sculpt_door(vol, "+x", x1 - 1, mz(1.9), my(0.56), 8, my(2.25), c)
+    # Street-facing (+X) DOUBLE-LEAF paneled doorway atop 4 STONE STEPS, window, wall lantern & double-loop garland!
+    sculpt_door(vol, "+x", x1 - 1, mz(1.9), my(0.56), 9, my(2.25), c)
+    vol.fill_box(x1 - 1, my(0.56), mz(1.9), x1 + 1, my(2.81), mz(1.9) + 1, c["dark_timber"])
     for s in range(4):
         st_x0 = x1
         st_x1 = mx(3.75 + s * 0.34)
@@ -887,11 +902,18 @@ def build_right_factory(p: VoxelPalette, c: dict) -> Tuple[int, int]:
         vol.fill_box(sx - 3, my(11.4 + h_m - 0.35), sz - 3, sx + 4, my(11.4 + h_m), sz + 4, c["iron"])
         vol.fill_box(sx - 1, my(11.4 + h_m - 0.1), sz - 1, sx + 2, my(11.4 + h_m + 0.15), sz + 2, c["tunnel_dark"])
 
-    # Street-facing (-X) circular attic window
+    # Street-facing (-X) circular attic window + Tripo-verified rear (-Z) & east (+X) glowing windows!
     sculpt_circular_attic_window(vol, "-x", x0, mz(0.2), my(11.4), 7.5, c)
+    for wx_m in (-1.4, 1.4):
+        sculpt_recessed_window(vol, "-z", z0, mx(wx_m), my(7.8), 7, 9, c, shutters=False, panes_x=2, panes_y=2)
+        sculpt_recessed_window(vol, "-z", z0, mx(wx_m), my(2.0), 6, 7, c, shutters=False, panes_x=2, panes_y=2)
+    for wz_m in (-2.0, 1.5):
+        sculpt_recessed_window(vol, "+x", x1 - 1, mz(wz_m), my(7.8), 7, 9, c, shutters=False, panes_x=2, panes_y=2)
+    sculpt_double_loop_garland(vol, x0 + 2, my(3.5), z0 - 1, x1 - 2, my(3.5), z0 - 1, c, sag=5, loops=2, out_dir=(0, -1))
 
-    # PINK CIRCLE: Recessed doorway + 4 stepped stone entryway stairs + 2 flanking wall lanterns!
-    sculpt_door(vol, "-x", x0, mz(0.9), my(0.60), 8, my(2.25), c)
+    # PINK CIRCLE: Recessed DOUBLE-LEAF doorway + 4 stepped stone entryway stairs + 2 flanking wall lanterns!
+    sculpt_door(vol, "-x", x0, mz(0.9), my(0.60), 9, my(2.25), c)
+    vol.fill_box(x0 - 1, my(0.60), mz(0.9), x0 + 1, my(2.85), mz(0.9) + 1, c["dark_timber"])
     for s in range(4):
         st_x0 = mx(-3.82 - s * 0.34)
         st_x1 = mx(-3.35)
@@ -936,24 +958,29 @@ def build_right_factory(p: VoxelPalette, c: dict) -> Tuple[int, int]:
 
 def build_front_right_shop(p: VoxelPalette, c: dict) -> Tuple[int, int]:
     vs = 0.08
-    # Local meters: X [-5.2..+4.4], Y [0..11.6], Z [-4.6..+7.6]
-    vol = VoxelVolume(122, 146, 154, vs, p, origin=(-5.2, 0.0, -4.6))
+    # Local meters: X [-5.2..+4.4], Y [0..12.2], Z [-6.4..+7.6] (extended -Z back to meet Right Factory seamlessly!)
+    vol = VoxelVolume(122, 154, 176, vs, p, origin=(-5.2, 0.0, -6.4))
     mx = lambda m: int(round((m - vol.origin[0]) / vs))
     my = lambda m: int(round((m - vol.origin[1]) / vs))
     mz = lambda m: int(round((m - vol.origin[2]) / vs))
 
     x0, x1 = mx(-3.1), mx(3.1)
-    z0, z1 = mz(-3.6), mz(3.6)
+    # Seamless Tripo L-junction: rear wall reaches local z=-5.65 (world z=+2.95, flush against Right Factory z=+2.9!)
+    z0, z1 = mz(-5.65), mz(3.6)
     y_st = my(3.1)
     y_top = my(6.95)
 
     sculpt_stone_foundation(vol, x0, 0, z0, x1, y_st, z1, c)
     sculpt_log_cabin_story(vol, x0 + 1, y_st, z0 + 1, x1 - 1, y_top, z1 - 1, c, log_h=4)
 
-    # Patchy snow weathered slate-shingle main gable roof!
+    # Patchy snow weathered slate-shingle main gable roof w/ frosted snow transitions!
     sculpt_patchy_snow_gable_roof(
         vol, x0, y_top, z0, x1, z1, roof_h=my(3.35), ridge_axis="z", c=c, overhang=5, seed=1.35, patchy_snow=True
     )
+
+    # Slender iron stovepipe chimney on the right (+X) roof slope (clearly visible in Tripo right-3/4 view!)
+    vol.fill_cylinder(mx(2.05), my(8.2), mz(0.45), 2.1, my(3.3), "y", c["iron"])
+    vol.fill_cylinder(mx(2.05), my(11.3), mz(0.45), 2.8, 2, "y", c["iron"])
 
     # RED CIRCLE: Prominent Pitched Snowy Roof Dormer jutting out of the street-facing (-X) roof slope!
     dm_x0, dm_x1 = mx(-2.85), mx(-0.55)
@@ -968,23 +995,31 @@ def build_front_right_shop(p: VoxelPalette, c: dict) -> Tuple[int, int]:
     # BLUE CIRCLE: True Circular Wooden-Framed Glowing Quatrefoil Attic Window!
     sculpt_circular_attic_window(vol, "+z", z1 - 1, mx(0.0), my(8.35), 8.5, c)
 
-    # Warm glowing recessed 6-PANE (2x3) front window with louvered wooden shutters + side canyon windows
+    # Warm glowing recessed 6-PANE (2x3) front window with louvered wooden shutters + street (-X) windows
     sculpt_recessed_window(vol, "+z", z1 - 1, mx(0.0), my(5.05), 8, 10, c, shutters=True, panes_x=2, panes_y=3)
     for wz_m in (-1.65, 1.35):
         sculpt_recessed_window(vol, "-x", x0, mz(wz_m), my(5.05), 7, 8, c, shutters=False, panes_x=2, panes_y=3)
     sculpt_recessed_window(vol, "-x", x0, mz(0.95), my(1.75), 7, 8, c, shutters=False, panes_x=2, panes_y=2)
 
+    # TRIPO RIGHT-3/4 VERIFIED EAST (+X) FACADE: 3 glowing upper windows, 2 lower windows, side wooden door & wrapping garlands!
+    for wz_m in (-3.2, -0.5, 1.85):
+        sculpt_recessed_window(vol, "+x", x1 - 1, mz(wz_m), my(5.05), 7, 8, c, shutters=False, panes_x=2, panes_y=3)
+    for wz_m in (-2.6, 1.75):
+        sculpt_recessed_window(vol, "+x", x1 - 1, mz(wz_m), my(1.75), 7, 8, c, shutters=False, panes_x=2, panes_y=2)
+    sculpt_door(vol, "+x", x1 - 1, mz(-0.4), 0, 7, my(2.2), c)
+    sculpt_double_loop_garland(vol, x1 + 1, my(6.75), z0 + 4, x1 + 1, my(6.75), z1 - 2, c, sag=6, loops=3, out_dir=(1, 0))
+    sculpt_double_loop_garland(vol, x1 + 1, my(3.32), z0 + 4, x1 + 1, my(3.32), z1 - 2, c, sag=5, loops=3, out_dir=(1, 0))
+
     # BLUE CIRCLE: Crisp Double-Loop (loops=2) Evergreen Garlands with Prominent Center Crimson Bows!
     sculpt_double_loop_garland(vol, x0 + 1, my(6.75), z1 + 1, x1 - 1, my(6.75), z1 + 1, c, sag=7, loops=2, out_dir=(0, 1))
-    sculpt_double_loop_garland(vol, x0 - 1, my(6.75), z0 + 2, x0 - 1, my(6.75), z1 - 1, c, sag=6, loops=2, out_dir=(-1, 0))
-    sculpt_double_loop_garland(vol, x0 - 1, my(3.32), z0 + 2, x0 - 1, my(3.32), z1 - 1, c, sag=5, loops=2, out_dir=(-1, 0))
+    sculpt_double_loop_garland(vol, x0 - 1, my(6.75), mz(-3.4), x0 - 1, my(6.75), z1 - 1, c, sag=6, loops=2, out_dir=(-1, 0))
+    sculpt_double_loop_garland(vol, x0 - 1, my(3.32), mz(-3.4), x0 - 1, my(3.32), z1 - 1, c, sag=5, loops=2, out_dir=(-1, 0))
 
     # FRONT TIMBER PORCH + 4 WIDE STONE STEPS W/ CHEEK WALLS + DOUBLE-LEAF DOOR + ORANGE #3 AWNING!
     px0, px1 = mx(-2.85), mx(2.85)
     pz0, pz1 = mz(3.55), mz(5.85)
     sculpt_stone_foundation(vol, px0, 0, pz0, px1, my(0.60), pz1, c, wall_t=4)
     vol.fill_box(px0, my(0.48), pz0, px1, my(0.60), pz1, c["stone_1"])
-    # 4 crisp wide stone stairs + flanking low stone cheek walls (matches ref_q_br.png!)
     for s in range(4):
         sh = my(0.56 - s * 0.14)
         sz0 = pz1 + s * 4
@@ -993,11 +1028,10 @@ def build_front_right_shop(p: VoxelPalette, c: dict) -> Tuple[int, int]:
     for cx_w in (mx(-1.75), mx(1.55)):
         vol.fill_box(cx_w, 0, pz1, cx_w + 3, my(0.58), pz1 + 14, c["stone_2"])
         vol.fill_box(cx_w, my(0.58), pz1, cx_w + 3, my(0.66), pz1 + 14, c["snow"])
-    # Snow patches clinging to corners of lowest porch step
     vol.fill_box(mx(-1.55), my(0.14), pz1 + 12, mx(-0.90), my(0.24), pz1 + 17, c["snow"])
     vol.fill_box(mx(1.00), my(0.14), pz1 + 12, mx(1.55), my(0.24), pz1 + 17, c["snow"])
 
-    # 4 Carved Timber Porch Columns + Balustrade Railings
+    # 4 Carved Timber Porch Columns + Front, Left & Right Balustrade Railings (Tripo verified!)
     for col_x in (-2.58, -1.18, 1.18, 2.58):
         cx = mx(col_x)
         vol.fill_box(cx - 1, my(0.60), mz(5.58), cx + 2, my(3.15), mz(5.82), c["dark_timber"])
@@ -1005,18 +1039,19 @@ def build_front_right_shop(p: VoxelPalette, c: dict) -> Tuple[int, int]:
         vol.fill_box(mx(rx0_m), my(1.32), mz(5.62), mx(rx1_m), my(1.46), mz(5.78), c["dark_timber"])
         for bx in range(mx(rx0_m) + 3, mx(rx1_m) - 1, 3):
             vol.fill_box(bx, my(0.60), mz(5.65), bx + 1, my(1.32), mz(5.75), c["dark_timber"])
-    vol.fill_box(mx(-2.62), my(1.32), pz0, mx(-2.48), my(1.46), mz(5.68), c["dark_timber"])
-    for bz in range(pz0 + 3, mz(5.6), 3):
-        vol.fill_box(mx(-2.60), my(0.60), bz, mx(-2.50), my(1.32), bz + 1, c["dark_timber"])
+    for side_x in (-2.55, 2.55):
+        vol.fill_box(mx(side_x) - 1, my(1.32), pz0, mx(side_x) + 1, my(1.46), mz(5.68), c["dark_timber"])
+        for bz in range(pz0 + 3, mz(5.6), 3):
+            vol.fill_box(mx(side_x), my(0.60), bz, mx(side_x) + 1, my(1.32), bz + 1, c["dark_timber"])
 
-    # Double-Leaf Paneled Timber Porch Door (split down center w/ twin brass handles!) & Wall-Mounted Lantern
+    # Double-Leaf Paneled Timber Porch Door & Wall-Mounted Lantern
     sculpt_door(vol, "+z", z1 - 1, mx(0.0), my(0.60), 10, my(2.35), c)
-    vol.fill_box(mx(0.0), my(0.60), z1 - 1, mx(0.0) + 1, my(2.95), z1 + 1, c["dark_timber"])  # center meeting stile
+    vol.fill_box(mx(0.0), my(0.60), z1 - 1, mx(0.0) + 1, my(2.95), z1 + 1, c["dark_timber"])
     vol.fill_box(mx(-0.18), my(1.65), z1, mx(-0.08), my(1.82), z1 + 2, c["brass"])
     vol.fill_box(mx(0.12), my(1.65), z1, mx(0.22), my(1.82), z1 + 2, c["brass"])
     sculpt_hanging_lantern(vol, mx(1.10), my(3.02), mz(5.45), c)
 
-    # ORANGE CIRCLE #3: Sloped Weathered Dark Slate-Shingle Porch Awning with Windblown Partial Snow!
+    # ORANGE CIRCLE #3: Sloped Weathered Dark Slate-Shingle Porch Awning w/ Frosted Windblown Snow!
     aw_x0, aw_x1 = mx(-3.15), mx(3.15)
     aw_z0, aw_z1 = mz(3.55), mz(6.25)
     for iz in range(aw_z0, aw_z1):
@@ -1024,12 +1059,14 @@ def build_front_right_shop(p: VoxelPalette, c: dict) -> Tuple[int, int]:
         ay = int(round(my(3.68) - t * my(0.72)))
         for ix in range(aw_x0, aw_x1):
             u = (ix - aw_x0) / max(1.0, float(aw_x1 - aw_x0 - 1)) - 0.5
-            sh_id = c["slate_1"] if ((iz + ix // 3) % 2 == 0) else c["slate_2"]
+            wv = math.sin(u * 12.0 + t * 5.2) * 0.14 + math.cos(u * 19.0 - t * 8.0) * 0.08
+            is_sn = t > 0.72 - wv * 0.65 or t < 0.22 + wv * 0.55 or u < -0.26 + wv * 0.45 or wv > 0.16
+            is_fr = (not is_sn) and (t > 0.64 - wv * 0.65 or t < 0.30 + wv * 0.55 or u < -0.18 + wv * 0.45)
+            sh_id = c["frost_slate"] if is_fr else (c["slate_1"] if ((iz + ix // 3) % 2 == 0) else c["slate_2"])
             vol.set_voxel(ix, ay - 1, iz, c["dark_timber"])
             vol.set_voxel(ix, ay, iz, sh_id)
             vol.set_voxel(ix, ay + 1, iz, sh_id)
-            wv = math.sin(u * 12.0 + t * 5.2) * 0.14 + math.cos(u * 19.0 - t * 8.0) * 0.08
-            if t > 0.72 - wv * 0.65 or t < 0.22 + wv * 0.55 or u < -0.26 + wv * 0.45 or wv > 0.16:
+            if is_sn:
                 vol.set_voxel(ix, ay + 2, iz, c["snow"])
                 if t > 0.84 or u < -0.35:
                     vol.set_voxel(ix, ay + 3, iz, c["snow"])
@@ -1038,24 +1075,19 @@ def build_front_right_shop(p: VoxelPalette, c: dict) -> Tuple[int, int]:
             vol.set_voxel(ix, my(2.90) - k, aw_z1 - 1, c["icicle"])
     sculpt_double_loop_garland(vol, mx(-2.55), my(2.96), mz(5.85), mx(2.55), my(2.96), mz(5.85), c, sag=4, loops=2, out_dir=(0, 1))
 
-    # P6 FOREGROUND RIGHT CURB PROPS (exact ref_q_br.png sequence!):
-    # 1) Stacked wooden timber beams/logs lying flat beside the left stone porch corner!
+    # P6 FOREGROUND RIGHT CURB PROPS:
     for ly in (0, 2):
         for lx_o in (0, 3):
             vol.fill_box(mx(-3.55) + lx_o, ly, mz(3.65), mx(-3.55) + lx_o + 2, ly + 2, mz(5.20), c["log_main"] if ly == 0 else c["log_hi"])
             vol.fill_box(mx(-3.55) + lx_o, ly, mz(5.20), mx(-3.55) + lx_o + 2, ly + 2, mz(5.28), c["log_end"])
-    # 2) Large braced wooden crate topped w/ red-and-gold present
     sculpt_crate(vol, mx(-4.35), 0, mz(2.45), my(1.04), c)
     sculpt_gift_box(vol, mx(-4.15), my(1.04), mz(2.65), 7, 5, 7, c["elf_red"], c["gift_gold"])
-    # 3) Stacked dark wooden chests right under the glowing ground-floor street window!
     vol.fill_box(mx(-4.25), 0, mz(0.90), mx(-3.30), my(0.75), mz(2.05), c["dark_timber"])
     vol.fill_box(mx(-4.20), my(0.75), mz(1.00), mx(-3.35), my(1.32), mz(1.95), c["log_dark"])
     vol.fill_box(mx(-4.28), my(0.70), mz(0.92), mx(-3.28), my(0.78), mz(2.03), c["iron"])
-    # 4) Wide wooden packing bench/crates topped w/ green-and-gold present near copper manifold!
     sculpt_crate(vol, mx(-4.25), 0, mz(-0.65), my(0.92), c)
     sculpt_crate(vol, mx(-4.25), 0, mz(-1.60), my(0.88), c)
     sculpt_gift_box(vol, mx(-4.05), my(0.92), mz(-0.45), 7, 6, 7, c["elf_green"], c["gift_gold"])
-    # Porch deck red-and-gold gift box (P5)
     sculpt_gift_box(vol, mx(1.45), my(0.60), mz(4.55), 9, 7, 9, c["elf_red"], c["gift_gold"])
     sculpt_gift_box(vol, mx(1.95), my(0.60), mz(3.85), 6, 6, 6, c["gift_gold"], c["elf_red"])
 
@@ -1085,24 +1117,22 @@ def build_skybridge(p: VoxelPalette, c: dict) -> Tuple[int, int]:
         vol.fill_box(ix, my(-0.14), z1, ix + 3, my(0.12), z1 + 1, c["brass"])
         vol.set_voxel(ix + 1, my(-0.02), z1, c["dark_timber"])
 
-    # Open Curved Timber Corbel Arch Brackets at both ends (clear open span in center so canyon cottages shine through!)
+    # Sleek flat-bottomed center span + slender curved timber knee-brace corbel struts ONLY at outer ends (Tripo-verified!)
     for ix in range(x0, x1):
         u = ((ix - x0) / max(1.0, float(x1 - x0 - 1))) * 2.0 - 1.0  # -1..1
         au = abs(u)
-        if au < 0.42:
-            # Thin horizontal bottom girder beam only across center span!
-            vol.fill_box(ix, my(-0.46), z0, ix + 1, my(-0.22), z0 + 3, c["dark_timber"])
-            vol.fill_box(ix, my(-0.46), z1 - 3, ix + 1, my(-0.22), z1, c["dark_timber"])
+        if au < 0.62:
+            vol.fill_box(ix, my(-0.42), z0, ix + 1, my(-0.22), z0 + 3, c["dark_timber"])
+            vol.fill_box(ix, my(-0.42), z1 - 3, ix + 1, my(-0.22), z1, c["dark_timber"])
             continue
-        # Graceful curved timber corbel bracket sweeping smoothly down against factory walls!
-        t_c = (au - 0.42) / 0.58
-        drop_m = (t_c * t_c) * 2.35
-        ay_bot = my(-0.46 - drop_m)
-        # Curved lower rib (open spandrel above with spaced vertical struts!)
-        vol.fill_box(ix, ay_bot, z0, ix + 1, ay_bot + 4, z1, c["dark_timber"])
-        if ix % 6 == 0:
-            vol.fill_box(ix, ay_bot + 3, z0 + 1, ix + 2, my(-0.20), z0 + 3, c["log_dark"])
-            vol.fill_box(ix, ay_bot + 3, z1 - 3, ix + 2, my(-0.20), z1 - 1, c["log_dark"])
+        t_c = (au - 0.62) / 0.38
+        drop_m = (t_c * t_c) * 2.25
+        ay_bot = my(-0.42 - drop_m)
+        # Slender curved corbel brace ribs on front & rear faces (open airy space underneath!)
+        vol.fill_box(ix, ay_bot, z0, ix + 1, ay_bot + 3, z0 + 3, c["dark_timber"])
+        vol.fill_box(ix, ay_bot, z1 - 3, ix + 1, ay_bot + 3, z1, c["dark_timber"])
+        if ix % 8 == 0:
+            vol.fill_box(ix, ay_bot, z0 + 3, ix + 2, ay_bot + 2, z1 - 3, c["log_dark"])
 
     # Open gallery colonnade posts, diagonal knee-braces, handrails & fine balusters
     for px_m in (-4.6, -2.75, -0.92, 0.92, 2.75, 4.6):
@@ -1181,8 +1211,8 @@ def build_street_and_terrace(p: VoxelPalette, c: dict) -> Tuple[int, int]:
     extreme bottom-left stepped dirt-and-snow foreground ledge & Hero Elf terrace!
     """
     vs = 0.11
-    # World region: X [-22..+18], Y [-0.2..+2.6], Z [-54..+27]
-    nx = int(round(40.0 / vs))   # 364
+    # World region: X [-22..+24], Y [-0.2..+2.6], Z [-54..+27]
+    nx = int(round(46.0 / vs))   # 418
     ny = int(round(2.8 / vs))    # 26
     nz = int(round(81.0 / vs))   # 736
     vol = VoxelVolume(nx, ny, nz, vs, p, origin=(-22.0, -0.22, -54.0))

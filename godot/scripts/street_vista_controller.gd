@@ -13,12 +13,36 @@ extends Node3D
 
 const VOXEL_DIR := "res://assets/voxels/"
 
-# Exact Concept Art #3 Hero Vista Camera Framing (wide 3rd-person RPG vista matching reference 1-to-1!)
+# Exact Concept Art #3 Hero Vista + Tripo 360° Multi-Angle Inspection Camera Presets!
+const CAM_PRESETS := {
+	"hero": {
+		"pos": Vector3(-1.72, 4.55, 27.6),
+		"target": Vector3(0.55, 5.18, -4.5),
+		"fov": 52.0,
+	},
+	"aerial": {
+		"pos": Vector3(-1.0, 29.0, 21.0),
+		"target": Vector3(0.5, 2.0, -3.5),
+		"fov": 50.0,
+	},
+	"right": {
+		"pos": Vector3(23.5, 6.4, 20.0),
+		"target": Vector3(5.2, 4.2, 4.2),
+		"fov": 50.0,
+	},
+	"rear": {
+		"pos": Vector3(-8.0, 12.5, -24.0),
+		"target": Vector3(2.0, 5.2, 2.0),
+		"fov": 52.0,
+	},
+}
 const HERO_CAM_POS := Vector3(-1.72, 4.55, 27.6)
 const HERO_CAM_TARGET := Vector3(0.55, 5.18, -4.5)
 const HERO_CAM_FOV := 52.0
 
 var _mesh_cache: Dictionary = {}
+var _voxel_matte_mat: ShaderMaterial
+var _voxel_metal_mat: ShaderMaterial
 var _camera: Camera3D
 var _hero_elf: Node3D
 var _furnace_light: OmniLight3D
@@ -40,12 +64,14 @@ var _elapsed := 0.0
 
 # Automated QA capture state
 var _qa_capture_path := ""
+var _qa_cam_preset := "hero"
 var _qa_frames := 0
 var _qa_wait_frames := 6
 
 
 func _ready() -> void:
 	_parse_cmdline()
+	_setup_voxel_shaders()
 	_setup_environment()
 	_setup_lights()
 	_setup_camera()
@@ -70,6 +96,32 @@ func _parse_cmdline() -> void:
 			_qa_capture_path = args[i + 1]
 		elif args[i] == "--frames" and i + 1 < args.size():
 			_qa_wait_frames = max(3, int(args[i + 1]))
+		elif args[i] == "--cam" and i + 1 < args.size():
+			var preset := args[i + 1].to_lower()
+			if CAM_PRESETS.has(preset):
+				_qa_cam_preset = preset
+
+
+func _setup_voxel_shaders() -> void:
+	var sh := load("res://shaders/voxel_micrograin.gdshader") as Shader
+	if sh == null:
+		push_warning("Could not load res://shaders/voxel_micrograin.gdshader; falling back to StandardMaterial3D")
+		return
+	_voxel_matte_mat = ShaderMaterial.new()
+	_voxel_matte_mat.shader = sh
+	_voxel_matte_mat.set_shader_parameter("roughness_val", 0.88)
+	_voxel_matte_mat.set_shader_parameter("metallic_val", 0.0)
+	_voxel_matte_mat.set_shader_parameter("voxel_step", 0.055)
+	_voxel_matte_mat.set_shader_parameter("grain_strength", 0.052)
+	_voxel_matte_mat.set_shader_parameter("bevel_strength", 0.038)
+
+	_voxel_metal_mat = ShaderMaterial.new()
+	_voxel_metal_mat.shader = sh
+	_voxel_metal_mat.set_shader_parameter("roughness_val", 0.28)
+	_voxel_metal_mat.set_shader_parameter("metallic_val", 0.84)
+	_voxel_metal_mat.set_shader_parameter("voxel_step", 0.045)
+	_voxel_metal_mat.set_shader_parameter("grain_strength", 0.042)
+	_voxel_metal_mat.set_shader_parameter("bevel_strength", 0.032)
 
 
 func _setup_environment() -> void:
@@ -176,6 +228,9 @@ func _setup_lights() -> void:
 	# 7. Receding Snowy Village Canyon Warm Streetlight Glow
 	_add_omni("CanyonWarmth1", Vector3(0.0, 4.2, -16.0), Color(1.0, 0.72, 0.36), 7.8, 28.0, false)
 	_add_omni("CanyonWarmth2", Vector3(0.0, 4.0, -32.0), Color(1.0, 0.74, 0.40), 6.5, 28.0, false)
+	# 8. Tripo 360° Orbit Warmth for Front-Right East Facade & Rear Complex Facades
+	_add_omni("FrontRightEastLight", Vector3(14.8, 4.2, 8.2), Color(1.0, 0.74, 0.36), 5.4, 15.0, false)
+	_add_omni("RearComplexLight", Vector3(0.0, 5.2, -9.2), Color(1.0, 0.74, 0.38), 5.6, 18.0, false)
 
 
 func _add_omni(
@@ -208,8 +263,17 @@ func _setup_camera() -> void:
 	_camera.far = 260.0
 	_camera.current = true
 	add_child(_camera)
-	_camera.position = HERO_CAM_POS
-	_camera.look_at(HERO_CAM_TARGET, Vector3.UP)
+	_apply_cam_preset(_qa_cam_preset)
+
+
+func _apply_cam_preset(preset_name: String) -> void:
+	if not CAM_PRESETS.has(preset_name):
+		return
+	var p: Dictionary = CAM_PRESETS[preset_name]
+	_free_orbit_mode = false
+	_camera.fov = float(p["fov"])
+	_camera.position = p["pos"] as Vector3
+	_camera.look_at(p["target"] as Vector3, Vector3.UP)
 
 
 func _load_glb_template(filename: String) -> Node3D:
@@ -242,6 +306,13 @@ func _tune_materials(node: Node) -> void:
 						sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 						sm.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 						sm.albedo_color = Color(1.0, 1.0, 1.0)
+					elif sm.roughness < 0.22 and sm.metallic < 0.2:
+						# Keep glossy translucent-feel ice_voxel on StandardMaterial3D
+						pass
+					elif sm.metallic >= 0.45 and _voxel_metal_mat != null:
+						mi.mesh.surface_set_material(s, _voxel_metal_mat)
+					elif _voxel_matte_mat != null:
+						mi.mesh.surface_set_material(s, _voxel_matte_mat)
 	for child in node.get_children():
 		_tune_materials(child)
 
@@ -320,6 +391,8 @@ func _build_world() -> void:
 	# 6. Stepped-Forward Front-Right Gabled Workshop (Red Circle Dormer + Blue Circle Round Window &
 	#    Double-Loop Garlands + Orange Circle #3 Patchy Slate Porch Awning + Double Door + Timber Logs!)
 	_spawn_voxel("front_right_shop.glb", Vector3(9.2, 0.0, 8.6))
+	# Tripo-revealed extra snow-roofed side cottage tucked behind Front-Right Workshop on the right slope
+	_spawn_voxel("village_cottage.glb", Vector3(17.5, 0.0, 2.2), Vector3(0, -90, 0), Vector3.ONE * 0.92)
 
 	# 7. Receding Snowy Village Canyon Cottages + Warm Glowing Wrought-Iron Sidewalk Streetlamps!
 	var cottage_specs := [
@@ -477,7 +550,7 @@ func _setup_hud() -> void:
 	_hud_layer = CanvasLayer.new()
 	add_child(_hud_layer)
 	var lbl := Label.new()
-	lbl.text = "SANTA CLAWS · GODOT 4 MICRO-VOXEL WORKSHOP  |  WASD: Walk Explorer Elf · Right-Drag: Orbit · R: Reset Vista · H: Hide HUD"
+	lbl.text = "SANTA CLAWS · GODOT 4 MICRO-VOXEL WORKSHOP  |  WASD: Walk · Drag: Orbit · 1-4: Hero/Aerial/Right/Rear · R: Reset · H: HUD"
 	lbl.position = Vector2(18, 14)
 	lbl.add_theme_font_size_override("font_size", 15)
 	lbl.add_theme_color_override("font_color", Color(0.94, 0.97, 1.0, 0.92))
@@ -506,10 +579,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		_cam_pitch = clamp(_cam_pitch - mm.relative.y * 0.004, -0.35, 0.85)
 	elif event is InputEventKey and event.pressed:
 		var ke := event as InputEventKey
-		if ke.keycode == KEY_R:
-			_free_orbit_mode = false
-			_camera.position = HERO_CAM_POS
-			_camera.look_at(HERO_CAM_TARGET, Vector3.UP)
+		if ke.keycode == KEY_R or ke.keycode == KEY_1:
+			_apply_cam_preset("hero")
+		elif ke.keycode == KEY_2:
+			_apply_cam_preset("aerial")
+		elif ke.keycode == KEY_3:
+			_apply_cam_preset("right")
+		elif ke.keycode == KEY_4:
+			_apply_cam_preset("rear")
 		elif ke.keycode == KEY_H and _hud_layer != null:
 			_hud_layer.visible = not _hud_layer.visible
 
