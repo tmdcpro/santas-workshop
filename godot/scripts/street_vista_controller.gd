@@ -288,26 +288,28 @@ func _build_world() -> void:
 	for sp in pine_specs:
 		_spawn_voxel("snowy_pine.glb", sp[0], sp[1], Vector3.ONE * sp[2])
 
-	# 3. Left Steampunk Boiler & Gear Factory (Orange Circle #1 + Roaring Furnace + Riveted Copper Pipes!)
+	# 3. Left Steampunk Boiler & Gear Factory (Orange Circle #1 + Cast-Iron Furnace + Riveted Copper Pipes + Gauge!)
 	_spawn_voxel("left_factory.glb", Vector3(-8.4, 0.0, -1.6))
 
-	# Spinning Toothed Metallic Brass Cogwheels on Left Factory
+	# 3 Spinning Toothed Metallic Brass Cogwheels on Left Factory (1 Front + 2 Meshed Street-Side — Forensic A12!)
 	var lf_gear_front := _spawn_voxel("steampunk_gear.glb", Vector3(-6.35, 5.85, 2.98), Vector3.ZERO, Vector3.ONE * 1.02)
 	_spinning_gears.append({"node": lf_gear_front, "axis": "z", "speed": 0.62})
 
-	var lf_gear_street := _spawn_voxel("steampunk_gear.glb", Vector3(-4.92, 5.75, 0.95), Vector3(0, 90, 0), Vector3.ONE * 1.05)
-	_spinning_gears.append({"node": lf_gear_street, "axis": "x", "speed": -0.56})
+	var lf_gear_street1 := _spawn_voxel("steampunk_gear.glb", Vector3(-4.92, 5.75, 0.95), Vector3(0, 90, 0), Vector3.ONE * 1.04)
+	_spinning_gears.append({"node": lf_gear_street1, "axis": "x", "speed": -0.56})
+	var lf_gear_street2 := _spawn_voxel("steampunk_gear.glb", Vector3(-4.92, 5.65, -0.95), Vector3(0, 90, 0), Vector3.ONE * 0.74)
+	_spinning_gears.append({"node": lf_gear_street2, "axis": "x", "speed": 0.78})
 
-	# 4. Elevated Overhead Gift Conveyor Skybridge + 10 Animated Moving Presents!
+	# 4. Elevated Overhead Gift Conveyor Skybridge + 6 Cleanly Framed Animated Presents (Forensic B2 + P4!)
 	var sb_pos := Vector3(0.0, 7.4, -1.6)
 	_spawn_voxel("skybridge.glb", sb_pos)
-	var gift_files := ["gift_red.glb", "gift_blue.glb", "gift_green.glb", "gift_purple.glb", "gift_gold.glb"]
-	for i in range(10):
+	var gift_files := ["gift_red.glb", "gift_blue.glb", "gift_gold.glb", "gift_red.glb", "gift_purple.glb", "gift_green.glb"]
+	for i in range(6):
 		var gf: String = gift_files[i % gift_files.size()]
-		var gnode := _spawn_voxel(gf, sb_pos + Vector3(-4.5 + i * 1.0, 0.24, 0.08), Vector3.ZERO, Vector3(0.92, 0.95 + (i % 2) * 0.24, 0.92))
-		_conveyor_gifts.append({"node": gnode, "base_t": float(i) / 10.0, "origin": sb_pos})
+		var gnode := _spawn_voxel(gf, sb_pos + Vector3(-4.0 + i * 1.6, 0.26, 0.08), Vector3.ZERO, Vector3(0.95, 0.98 + (i % 2) * 0.24, 0.95))
+		_conveyor_gifts.append({"node": gnode, "base_t": float(i) / 6.0, "origin": sb_pos})
 
-	# 5. Right Grand Factory Hall (Orange Circle #2 + Pink Circle 3 Stairs & Copper Manifold!)
+	# 5. Right Grand Factory Hall (Orange Circle #2 + Pink Circle 4 Stairs & Copper Manifold!)
 	_spawn_voxel("right_factory.glb", Vector3(8.4, 0.0, -1.6))
 
 	var rf_gear1 := _spawn_voxel("steampunk_gear.glb", Vector3(4.92, 5.65, 0.12), Vector3(0, 90, 0), Vector3.ONE * 0.94)
@@ -316,10 +318,10 @@ func _build_world() -> void:
 	_spinning_gears.append({"node": rf_gear2, "axis": "x", "speed": -0.82})
 
 	# 6. Stepped-Forward Front-Right Gabled Workshop (Red Circle Dormer + Blue Circle Round Window &
-	#    Double-Loop Garlands + Orange Circle #3 Patchy Slate Porch Awning!)
+	#    Double-Loop Garlands + Orange Circle #3 Patchy Slate Porch Awning + Double Door + Timber Logs!)
 	_spawn_voxel("front_right_shop.glb", Vector3(9.2, 0.0, 8.6))
 
-	# 7. Receding Snowy Village Canyon Cottages (8 warm-lit log cottages curving into the Alpine valley)
+	# 7. Receding Snowy Village Canyon Cottages + Warm Glowing Wrought-Iron Sidewalk Streetlamps!
 	var cottage_specs := [
 		[-1, -13.5, 0.98],
 		[1, -14.5, 0.98],
@@ -337,6 +339,36 @@ func _build_world() -> void:
 		var xp: float = side * (6.2 + (-0.5 if abs(zp) > 26.0 else 0.0))
 		_spawn_voxel("village_cottage.glb", Vector3(xp, 0.0, zp), Vector3.ZERO, Vector3.ONE * sc)
 
+	# Glowing wrought-iron canyon sidewalk streetlamps receding into the misty Alpine valley!
+	var post_mat := StandardMaterial3D.new()
+	post_mat.albedo_color = Color(0.18, 0.20, 0.23)
+	post_mat.roughness = 0.6
+	var lamp_mat := StandardMaterial3D.new()
+	lamp_mat.albedo_color = Color(1.0, 0.88, 0.55)
+	lamp_mat.emission_enabled = true
+	lamp_mat.emission = Color(1.0, 0.78, 0.35)
+	lamp_mat.emission_energy_multiplier = 3.2
+	lamp_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var post_mesh := BoxMesh.new()
+	post_mesh.size = Vector3(0.16, 3.1, 0.16)
+	post_mesh.material = post_mat
+	var lamp_mesh := BoxMesh.new()
+	lamp_mesh.size = Vector3(0.32, 0.42, 0.32)
+	lamp_mesh.material = lamp_mat
+	for lp in [
+		Vector3(-3.3, 0.0, -11.5), Vector3(3.3, 0.0, -12.5),
+		Vector3(-3.2, 0.0, -20.5), Vector3(3.2, 0.0, -21.5),
+		Vector3(-3.0, 0.0, -29.5), Vector3(3.0, 0.0, -30.5),
+	]:
+		var pm := MeshInstance3D.new()
+		pm.mesh = post_mesh
+		pm.position = lp + Vector3(0, 1.55, 0)
+		add_child(pm)
+		var lm := MeshInstance3D.new()
+		lm.mesh = lamp_mesh
+		lm.position = lp + Vector3(0, 3.25, 0)
+		add_child(lm)
+
 	# 8. Towering High-Density Micro-Voxel Craggy Snow-and-Slate Alpine Mountain Massifs!
 	_spawn_voxel("peak_left.glb", Vector3(-26.5, -0.5, -48.0), Vector3(0, 12, 0), Vector3(1.12, 1.06, 1.12))
 	_spawn_voxel("peak_center.glb", Vector3(-12.5, -0.5, -62.0), Vector3(0, 68, 0), Vector3(0.88, 0.72, 0.88))
@@ -345,30 +377,29 @@ func _build_world() -> void:
 	_spawn_voxel("peak_right.glb", Vector3(-45.0, -0.5, -36.0), Vector3(0, 120, 0), Vector3(0.98, 0.88, 0.98))
 	_spawn_voxel("peak_center.glb", Vector3(46.0, -0.5, -38.0), Vector3(0, 46, 0), Vector3(1.0, 0.92, 1.0))
 
-	# 9. ULTRA-FINE 0.025m HERO EXPLORER ELF standing FULL-BODY on foreground snow terrace holding glowing brass lantern!
+	# 9. ULTRA-FINE 0.025m HERO EXPLORER ELF (TOP-mounted rolled bedroll + 2 lower pockets + glowing lantern!)
 	_hero_elf = _spawn_voxel("hero_explorer_elf.glb", Vector3(-3.12, 0.88, 18.9), Vector3(0, -14, 0), Vector3.ONE * 1.26)
-	# Real warm OmniLight3D right inside the Hero Elf's handheld lantern casting golden light onto snow steps!
 	_hero_lantern_light = _add_omni(
 		"HeroLanternLight", Vector3(0.55, 0.42, -0.08), Color(1.0, 0.78, 0.34), 6.2, 8.5, true
 	)
 	_hero_lantern_light.reparent(_hero_elf, false)
 	_hero_lantern_light.position = Vector3(0.52, 0.38, -0.05)
 
-	# 10. Bustling Street Worker Elf Gift-Cart Teams & Strolling Elves!
+	# 10. Complete 11-Elf Bustling Street Population & Spoked Gift Cart Teams!
 	_spawn_cart_team(Vector3(4.0, 0.08, 15.6), -64.0, Vector3(4.5, 0.08, 16.0), Vector3(2.4, 0.08, 14.0), 0.06, 0.2)
 	_spawn_cart_team(Vector3(-1.5, 0.08, 6.4), 66.0, Vector3(-2.3, 0.08, 6.8), Vector3(-0.7, 0.08, 5.8), 0.07, 1.4)
 	_spawn_cart_team(Vector3(2.35, 0.08, -5.2), 0.0, Vector3(2.4, 0.08, -3.5), Vector3(2.3, 0.08, -12.0), 0.05, 0.8)
 
 	var walker_specs := [
-		[Vector3(-6.6, 0.08, 7.8), Vector3(-5.8, 0.08, 8.4), "street_elf_red.glb", 0.5],
-		[Vector3(4.9, 0.08, 7.6), Vector3(4.7, 0.08, 5.4), "street_elf_red.glb", 1.1],
-		[Vector3(2.1, 0.08, 4.2), Vector3(2.0, 0.08, -2.5), "street_elf_green.glb", 2.0],
-		[Vector3(2.9, 0.08, 9.2), Vector3(2.6, 0.08, 6.4), "street_elf_red.glb", 2.7],
-		[Vector3(-1.3, 0.08, -5.8), Vector3(-1.0, 0.08, -14.0), "street_elf_red.glb", 3.2],
-		[Vector3(-9.5, 0.08, 10.8), Vector3(-8.6, 0.08, 10.4), "street_elf_green.glb", 1.9],
+		[Vector3(-7.6, 0.08, 7.6), Vector3(-7.2, 0.08, 7.2), "street_elf_red.glb", 0.5, 25.0],   # E2 Furnace Tender Elf
+		[Vector3(4.8, 0.08, 7.6), Vector3(4.7, 0.08, 5.4), "street_elf_red.glb", 1.1, -90.0],   # Crate-Inspecting Elf
+		[Vector3(2.1, 0.08, 4.2), Vector3(2.0, 0.08, -2.5), "street_elf_green.glb", 2.0, 180.0],# Standing Center Elf
+		[Vector3(2.9, 0.08, 9.2), Vector3(2.6, 0.08, 6.4), "street_elf_red.glb", 2.7, 170.0],   # Mid-Right Street Elf
+		[Vector3(-1.3, 0.08, -5.8), Vector3(-1.0, 0.08, -14.0), "street_elf_red.glb", 3.2, 180.0],
+		[Vector3(3.4, 0.08, 0.8), Vector3(3.2, 0.08, -2.0), "street_elf_red.glb", 1.5, 180.0],
 	]
 	for ws in walker_specs:
-		var e := _spawn_voxel(ws[2], ws[0], Vector3(0, 180, 0))
+		var e := _spawn_voxel(ws[2], ws[0], Vector3(0, ws[4], 0))
 		_animated_elves.append({"node": e, "a": ws[0], "b": ws[1], "speed": 0.09, "phase": ws[3]})
 
 

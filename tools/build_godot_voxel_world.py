@@ -460,26 +460,27 @@ def sculpt_patchy_snow_gable_roof(
     cz = (z0 + z1) * 0.5
     half_span = ((z1 - z0) * 0.5 if ridge_axis == "x" else (x1 - x0) * 0.5) + overhang
 
-    # 1. Fill cedar-log gable triangle walls flush with cabin walls
+    # 1. Fill VERTICAL board-and-batten dark cedar timber siding inside roof gable triangles (matches ref_q_tl & ref_q_tr!)
     for dy in range(0, roof_h):
         frac = dy / max(1.0, float(roof_h))
-        log_col = c["log_hi"] if ((dy // 4) % 2 == 0) else c["log_main"]
-        if dy % 4 == 0:
-            log_col = c["log_chink"]
         if ridge_axis == "x":
             hz = int(round((z1 - z0) * 0.5 * (1.0 - frac)))
             if hz <= 0:
                 continue
             za, zb = int(round(cz - hz)), int(round(cz + hz))
-            vol.fill_box(x0, y_base + dy, za, x0 + 2, y_base + dy + 1, zb, log_col)
-            vol.fill_box(x1 - 2, y_base + dy, za, x1, y_base + dy + 1, zb, log_col)
+            for iz in range(za, zb):
+                bcol = c["log_chink"] if (iz % 3 == 0) else (c["log_main"] if ((iz // 3) % 2 == 0) else c["log_dark"])
+                vol.fill_box(x0, y_base + dy, iz, x0 + 2, y_base + dy + 1, iz + 1, bcol)
+                vol.fill_box(x1 - 2, y_base + dy, iz, x1, y_base + dy + 1, iz + 1, bcol)
         else:
             hx = int(round((x1 - x0) * 0.5 * (1.0 - frac)))
             if hx <= 0:
                 continue
             xa, xb = int(round(cx - hx)), int(round(cx + hx))
-            vol.fill_box(xa, y_base + dy, z0, xb, y_base + dy + 1, z0 + 2, log_col)
-            vol.fill_box(xa, y_base + dy, z1 - 2, xb, y_base + dy + 1, z1, log_col)
+            for ix in range(xa, xb):
+                bcol = c["log_chink"] if (ix % 3 == 0) else (c["log_main"] if ((ix // 3) % 2 == 0) else c["log_dark"])
+                vol.fill_box(ix, y_base + dy, z0, ix + 1, y_base + dy + 1, z0 + 2, bcol)
+                vol.fill_box(ix, y_base + dy, z1 - 2, ix + 1, y_base + dy + 1, z1, bcol)
 
     # 2. Vectorized stepped slate shingles + organic partially melted snow drifts!
     rx0, rx1 = max(1, x0 - overhang), min(vol.nx - 1, x1 + overhang)
@@ -756,69 +757,85 @@ def build_left_factory(p: VoxelPalette, c: dict) -> Tuple[int, int]:
     # Circular attic window facing street canyon (+X wall)
     sculpt_circular_attic_window(vol, "+x", x1 - 1, mz(0.0), my(11.15), 7.5, c)
 
-    # Street-facing (+X) paneled doorway, window, hanging lantern & double-loop festive garland!
-    sculpt_door(vol, "+x", x1 - 1, mz(1.9), 0, 8, my(2.35), c)
+    # Street-facing (+X) paneled doorway atop 4 STONE STEPS, window, wall lantern & double-loop festive garland!
+    sculpt_door(vol, "+x", x1 - 1, mz(1.9), my(0.56), 8, my(2.25), c)
+    for s in range(4):
+        st_x0 = x1
+        st_x1 = mx(3.75 + s * 0.34)
+        st_y0 = my(0.42 - s * 0.14) if s < 3 else 0
+        st_y1 = my(0.56 - s * 0.14)
+        vol.fill_box(st_x0, st_y0, mz(0.9 - s * 0.08), st_x1, st_y1, mz(2.9 + s * 0.08), c["stone_1"] if s % 2 == 0 else c["stone_2"])
     sculpt_recessed_window(vol, "+x", x1 - 1, mz(-0.85), my(1.85), 6, 7, c, shutters=False, panes_x=2, panes_y=2)
     sculpt_hanging_lantern(vol, x1 + 4, my(3.0), mz(2.95), c)
     sculpt_double_loop_garland(vol, x1 + 1, my(3.5), mz(4.1), x1 + 1, my(3.5), mz(-1.5), c, sag=5, loops=2, out_dir=(1, 0))
 
-    # MASSIVE FRONT EXTERIOR ROARING SMELTING FURNACE + RIVETED COPPER BOILER PIPES!
+    # CAST-IRON INDUSTRIAL SMELTING FURNACE STOVE ON STONE PLINTH + RIVETED COPPER PIPES (A10, A11)!
     fx0, fx1 = mx(-1.0), mx(1.35)
     fz0, fz1 = mz(4.4), mz(6.8)
     fy_top = my(2.95)
-    sculpt_stone_foundation(vol, fx0, 0, fz0, fx1, fy_top, fz1, c, wall_t=3)
-    # Heavy dark iron furnace hood & rivets
-    vol.fill_box(fx0 - 1, fy_top, fz0 - 1, fx1 + 1, fy_top + 4, fz1 + 1, c["iron"])
-    vol.fill_box(fx0 + 2, fy_top + 4, fz0 + 2, fx1 - 2, fy_top + 7, fz1 - 2, c["iron"])
+    # Heavy stone plinth base + dark riveted cast-iron boiler stove body (matches ref_q_bl.png!)
+    vol.fill_box(fx0 - 1, 0, fz0 - 1, fx1 + 1, my(0.42), fz1 + 1, c["stone_2"])
+    vol.fill_box(fx0, my(0.42), fz0, fx1, fy_top, fz1, c["iron"])
+    # Subtle stone-gray side rivets & corner trim + snow-dusted iron shoulder
+    vol.fill_box(fx0 - 1, fy_top, fz0 - 1, fx1 + 1, fy_top + 3, fz1 + 1, c["iron"])
+    vol.fill_box(fx0 - 1, fy_top + 3, fz0 - 1, fx1 + 1, fy_top + 4, fz0 + 4, c["snow"])
+    vol.fill_box(fx0 + 2, fy_top + 3, fz0 + 2, fx1 - 2, fy_top + 7, fz1 - 2, c["iron"])
+    # Small hanging wooden workshop sign bracket on upper-left of furnace!
+    vol.fill_box(fx0 - 7, my(3.35), fz1 - 5, fx0, my(3.50), fz1 - 3, c["dark_timber"])
+    vol.fill_box(fx0 - 6, my(2.82), fz1 - 5, fx0 - 1, my(3.32), fz1 - 3, c["crate_wood"])
+
     # Arched dark-iron smelting firebox with layered roaring 3D orange-gold voxel flames!
     fb_x0, fb_x1 = mx(-0.55), mx(0.88)
-    fb_y0, fb_y1 = my(0.55), my(2.05)
+    fb_y0, fb_y1 = my(1.05), my(2.25)
     vol.fill_box(fb_x0, fb_y0, fz1 - 5, fb_x1, fb_y1, fz1 + 2, 0)
-    # Dark charred interior back wall
     vol.fill_box(fb_x0, fb_y0, fz1 - 6, fb_x1, fb_y1, fz1 - 4, c["tunnel_dark"])
-    # Molten glowing ember bed + arched roaring flame tongues!
     fcx = (fb_x0 + fb_x1) // 2
     for ix in range(fb_x0, fb_x1):
         dist_c = abs(ix - fcx) / max(1.0, (fb_x1 - fb_x0) * 0.5)
-        flame_h = int((fb_y1 - fb_y0) * (0.82 - dist_c * 0.42 + 0.14 * math.sin(ix * 1.4)))
+        flame_h = int((fb_y1 - fb_y0) * (0.85 - dist_c * 0.40 + 0.14 * math.sin(ix * 1.4)))
         vol.fill_box(ix, fb_y0, fz1 - 4, ix + 1, fb_y0 + max(3, flame_h), fz1 - 1, c["fire_orange"])
-        core_h = int(flame_h * 0.56)
+        core_h = int(flame_h * 0.58)
         if core_h > 2:
             vol.fill_box(ix, fb_y0, fz1 - 3, ix + 1, fb_y0 + core_h, fz1 - 1, c["fire_core"])
-    # Arched iron corners rounding the top of the firebox!
+    # Arched iron corners + surround
     vol.fill_box(fb_x0, fb_y1 - 3, fz1 - 1, fb_x0 + 3, fb_y1, fz1 + 2, c["iron"])
     vol.fill_box(fb_x1 - 3, fb_y1 - 3, fz1 - 1, fb_x1, fb_y1, fz1 + 2, c["iron"])
-    # Iron firebox surround + ash pit grate
     vol.fill_box(fb_x0 - 2, fb_y0 - 2, fz1 - 1, fb_x1 + 2, fb_y0, fz1 + 2, c["iron"])
     vol.fill_box(fb_x0 - 2, fb_y1, fz1 - 1, fb_x1 + 2, fb_y1 + 2, fz1 + 2, c["iron"])
     vol.fill_box(fb_x0 - 2, fb_y0, fz1 - 1, fb_x0, fb_y1, fz1 + 2, c["iron"])
     vol.fill_box(fb_x1, fb_y0, fz1 - 1, fb_x1 + 2, fb_y1, fz1 + 2, c["iron"])
-    for gx in range(fb_x0 + 2, fb_x1 - 1, 3):
-        vol.fill_box(gx, my(0.18), fz1, gx + 1, my(0.52), fz1 + 1, c["iron"])
-    vol.fill_box(fb_x0, my(0.18), fz1 - 2, fb_x1, my(0.52), fz1, c["fire_orange"])
+    # Vertical glowing slotted ash-grate clearly visible below the firebox (exact ref_q_bl.png detail!)
+    vol.fill_box(fb_x0 + 1, my(0.45), fz1 - 2, fb_x1 - 1, my(0.88), fz1, c["fire_orange"])
+    vol.fill_box(fb_x0 + 3, my(0.50), fz1 - 2, fb_x1 - 3, my(0.82), fz1, c["fire_core"])
+    for gx in range(fb_x0 + 1, fb_x1, 3):
+        vol.fill_box(gx, my(0.45), fz1, gx + 2, my(0.90), fz1 + 1, c["iron"])
 
     # Main vertical riveted copper boiler pipe rising straight from furnace -> 90° curved elbow into log wall!
     pcx, pcz = mx(0.15), mz(5.6)
     vol.fill_cylinder(pcx, fy_top + 6, pcz, 5.2, my(3.45), "y", c["copper"])
     for fy_m in (3.9, 4.95, 5.85):
         vol.fill_cylinder(pcx, my(fy_m), pcz, 6.4, 2, "y", c["brass"])
-    # Rounded copper elbow sphere + horizontal pipe entering front log wall
     vol.fill_sphere(pcx, my(6.45), pcz, 5.6, c["copper"])
     vol.fill_cylinder(pcx, my(6.45), mz(4.1), 4.9, mz(5.65) - mz(4.1), "z", c["copper"])
     vol.fill_cylinder(pcx, my(6.45), mz(4.45), 6.2, 2, "z", c["brass"])
 
-    # Secondary copper feeder pipe loop on right side of furnace
-    scx, scz = mx(1.8), mz(5.25)
-    vol.fill_cylinder(scx, my(1.65), scz, 3.2, my(4.0), "y", c["copper"])
+    # Small round brass pressure gauge mounted on log wall between main copper elbow & front gear!
+    vol.fill_cylinder(mx(1.12), my(6.85), z1, 3.2, 2, "z", c["brass"])
+    vol.fill_cylinder(mx(1.12), my(6.85), z1 + 1, 2.0, 1, "z", c["elf_cream"])
+
+    # Secondary copper feeder pipe loop on right side of furnace curving into front cogwheel hub!
+    scx, scz = mx(1.85), mz(5.25)
+    vol.fill_cylinder(scx, my(1.65), scz, 3.2, my(4.15), "y", c["copper"])
     for fy_m in (2.5, 3.85, 4.95):
         vol.fill_cylinder(scx, my(fy_m), scz, 4.2, 2, "y", c["brass"])
-    vol.fill_sphere(scx, my(5.65), scz, 3.5, c["copper"])
-    vol.fill_cylinder(scx, my(5.65), mz(4.2), 3.1, scz - mz(4.2), "z", c["copper"])
+    vol.fill_sphere(scx, my(5.8), scz, 3.5, c["copper"])
+    vol.fill_cylinder(scx, my(5.8), mz(4.2), 3.1, scz - mz(4.2), "z", c["copper"])
     vol.fill_sphere(scx, my(1.65), scz, 3.5, c["copper"])
     vol.fill_cylinder(mx(0.9), my(1.65), scz, 3.1, scx - mx(0.9), "x", c["copper"])
+    vol.fill_cylinder(mx(1.35), my(1.65), scz, 4.0, 2, "x", c["brass"])
 
-    # Wooden barrels flanking the furnace
-    for bx_m, bz_m in ((-1.45, 6.1), (-2.25, 6.45), (2.8, 5.0)):
+    # Wooden barrels flanking furnace + street barrel beside Left Factory steps
+    for bx_m, bz_m in ((-1.45, 6.1), (-2.25, 6.45), (3.85, 3.35)):
         sculpt_barrel(vol, mx(bx_m), 0, mz(bz_m), 4.2, my(0.92), c)
 
     return export_volume_to_glb(vol, os.path.join(OUT_DIR, "left_factory.glb"), mesh_name="LeftFactory")
@@ -863,26 +880,26 @@ def build_right_factory(p: VoxelPalette, c: dict) -> Tuple[int, int]:
     vol.fill_box(ch_x0 - 1, ch_y1, ch_z0 - 1, ch_x1 + 1, ch_y1 + 3, ch_z1 + 1, c["stone_2"])
     vol.fill_box(ch_x0 + 2, ch_y1, ch_z0 + 2, ch_x1 - 2, ch_y1 + 4, ch_z1 - 2, c["tunnel_dark"])
 
-    # Twin iron smokestacks right of brick chimney
-    vol.fill_cylinder(mx(2.15), my(11.4), mz(1.2), 3.0, my(3.5), "y", c["iron"])
-    vol.fill_cylinder(mx(2.15), my(14.7), mz(1.2), 3.7, 2, "y", c["iron"])
-    vol.fill_cylinder(mx(2.8), my(11.2), mz(1.45), 2.4, my(3.2), "y", c["iron"])
-    vol.fill_cylinder(mx(2.8), my(14.2), mz(1.45), 3.1, 2, "y", c["iron"])
+    # Twin collared dark-iron industrial smokestacks right of brick chimney (matches ref_q_tr.png!)
+    for sx_m, sz_m, h_m in ((2.15, 1.2, 3.6), (2.82, 1.45, 3.3)):
+        sx, sz = mx(sx_m), mz(sz_m)
+        vol.fill_box(sx - 2, my(11.4), sz - 2, sx + 3, my(11.4 + h_m), sz + 3, c["iron"])
+        vol.fill_box(sx - 3, my(11.4 + h_m - 0.35), sz - 3, sx + 4, my(11.4 + h_m), sz + 4, c["iron"])
+        vol.fill_box(sx - 1, my(11.4 + h_m - 0.1), sz - 1, sx + 2, my(11.4 + h_m + 0.15), sz + 2, c["tunnel_dark"])
 
     # Street-facing (-X) circular attic window
     sculpt_circular_attic_window(vol, "-x", x0, mz(0.2), my(11.4), 7.5, c)
 
-    # PINK CIRCLE: Recessed doorway + 3 stepped stone entryway stairs + flanking lanterns!
-    sculpt_door(vol, "-x", x0, mz(0.9), my(0.56), 8, my(2.25), c)
-    for s in range(3):
-        st_x0 = mx(-3.95 - s * 0.42)
+    # PINK CIRCLE: Recessed doorway + 4 stepped stone entryway stairs + 2 flanking wall lanterns!
+    sculpt_door(vol, "-x", x0, mz(0.9), my(0.60), 8, my(2.25), c)
+    for s in range(4):
+        st_x0 = mx(-3.82 - s * 0.34)
         st_x1 = mx(-3.35)
-        st_y0 = my(0.38 - s * 0.19) if s < 2 else 0
-        st_y1 = my(0.56 - s * 0.19)
-        st_z0 = mz(-0.15 - s * 0.12)
-        st_z1 = mz(1.95 + s * 0.12)
+        st_y0 = my(0.45 - s * 0.15) if s < 3 else 0
+        st_y1 = my(0.60 - s * 0.15)
+        st_z0 = mz(-0.15 - s * 0.10)
+        st_z1 = mz(1.95 + s * 0.10)
         vol.fill_box(st_x0, st_y0, st_z0, st_x1, st_y1, st_z1, c["stone_1"] if s % 2 == 0 else c["stone_2"])
-        # Light snow dusting on outer edge of steps
         vol.fill_box(st_x0, st_y1, st_z0, st_x0 + 2, st_y1 + 1, st_z0 + 4, c["snow"])
         vol.fill_box(st_x0, st_y1, st_z1 - 4, st_x0 + 2, st_y1 + 1, st_z1, c["snow"])
 
@@ -951,10 +968,10 @@ def build_front_right_shop(p: VoxelPalette, c: dict) -> Tuple[int, int]:
     # BLUE CIRCLE: True Circular Wooden-Framed Glowing Quatrefoil Attic Window!
     sculpt_circular_attic_window(vol, "+z", z1 - 1, mx(0.0), my(8.35), 8.5, c)
 
-    # Warm glowing recessed front window with louvered wooden shutters + side canyon windows
-    sculpt_recessed_window(vol, "+z", z1 - 1, mx(0.0), my(5.05), 8, 9, c, shutters=True, panes_x=2, panes_y=2)
+    # Warm glowing recessed 6-PANE (2x3) front window with louvered wooden shutters + side canyon windows
+    sculpt_recessed_window(vol, "+z", z1 - 1, mx(0.0), my(5.05), 8, 10, c, shutters=True, panes_x=2, panes_y=3)
     for wz_m in (-1.65, 1.35):
-        sculpt_recessed_window(vol, "-x", x0, mz(wz_m), my(5.05), 7, 8, c, shutters=False, panes_x=2, panes_y=2)
+        sculpt_recessed_window(vol, "-x", x0, mz(wz_m), my(5.05), 7, 8, c, shutters=False, panes_x=2, panes_y=3)
     sculpt_recessed_window(vol, "-x", x0, mz(0.95), my(1.75), 7, 8, c, shutters=False, panes_x=2, panes_y=2)
 
     # BLUE CIRCLE: Crisp Double-Loop (loops=2) Evergreen Garlands with Prominent Center Crimson Bows!
@@ -962,42 +979,48 @@ def build_front_right_shop(p: VoxelPalette, c: dict) -> Tuple[int, int]:
     sculpt_double_loop_garland(vol, x0 - 1, my(6.75), z0 + 2, x0 - 1, my(6.75), z1 - 1, c, sag=6, loops=2, out_dir=(-1, 0))
     sculpt_double_loop_garland(vol, x0 - 1, my(3.32), z0 + 2, x0 - 1, my(3.32), z1 - 1, c, sag=5, loops=2, out_dir=(-1, 0))
 
-    # FRONT TIMBER PORCH + 3 STONE STEPS + ORANGE CIRCLE #3 PARTIALLY SNOW-COVERED SLATE AWNING!
+    # FRONT TIMBER PORCH + 4 WIDE STONE STEPS W/ CHEEK WALLS + DOUBLE-LEAF DOOR + ORANGE #3 AWNING!
     px0, px1 = mx(-2.85), mx(2.85)
     pz0, pz1 = mz(3.55), mz(5.85)
-    # Stone porch deck + 3 stepped front stone stairs
-    sculpt_stone_foundation(vol, px0, 0, pz0, px1, my(0.55), pz1, c, wall_t=4)
-    vol.fill_box(px0, my(0.45), pz0, px1, my(0.55), pz1, c["stone_1"])
-    vol.fill_box(mx(-1.55), 0, pz1, mx(1.55), my(0.40), mz(6.35), c["stone_2"])
-    vol.fill_box(mx(-1.55), 0, mz(6.35), mx(1.55), my(0.26), mz(6.82), c["stone_1"])
-    vol.fill_box(mx(-1.55), 0, mz(6.82), mx(1.55), my(0.13), mz(7.25), c["stone_2"])
-    # Snow patches clinging to corners of porch steps
-    vol.fill_box(mx(-1.55), my(0.13), mz(6.82), mx(-0.95), my(0.22), mz(7.25), c["snow"])
-    vol.fill_box(mx(1.05), my(0.13), mz(6.82), mx(1.55), my(0.22), mz(7.25), c["snow"])
+    sculpt_stone_foundation(vol, px0, 0, pz0, px1, my(0.60), pz1, c, wall_t=4)
+    vol.fill_box(px0, my(0.48), pz0, px1, my(0.60), pz1, c["stone_1"])
+    # 4 crisp wide stone stairs + flanking low stone cheek walls (matches ref_q_br.png!)
+    for s in range(4):
+        sh = my(0.56 - s * 0.14)
+        sz0 = pz1 + s * 4
+        sz1 = sz0 + 5
+        vol.fill_box(mx(-1.55), 0, sz0, mx(1.55), sh, sz1, c["stone_2"] if s % 2 == 0 else c["stone_1"])
+    for cx_w in (mx(-1.75), mx(1.55)):
+        vol.fill_box(cx_w, 0, pz1, cx_w + 3, my(0.58), pz1 + 14, c["stone_2"])
+        vol.fill_box(cx_w, my(0.58), pz1, cx_w + 3, my(0.66), pz1 + 14, c["snow"])
+    # Snow patches clinging to corners of lowest porch step
+    vol.fill_box(mx(-1.55), my(0.14), pz1 + 12, mx(-0.90), my(0.24), pz1 + 17, c["snow"])
+    vol.fill_box(mx(1.00), my(0.14), pz1 + 12, mx(1.55), my(0.24), pz1 + 17, c["snow"])
 
     # 4 Carved Timber Porch Columns + Balustrade Railings
     for col_x in (-2.58, -1.18, 1.18, 2.58):
         cx = mx(col_x)
-        vol.fill_box(cx - 1, my(0.55), mz(5.58), cx + 2, my(3.15), mz(5.82), c["dark_timber"])
-    # Front railings flanking stairs
+        vol.fill_box(cx - 1, my(0.60), mz(5.58), cx + 2, my(3.15), mz(5.82), c["dark_timber"])
     for rx0_m, rx1_m in ((-2.58, -1.18), (1.18, 2.58)):
-        vol.fill_box(mx(rx0_m), my(1.30), mz(5.62), mx(rx1_m), my(1.44), mz(5.78), c["dark_timber"])
+        vol.fill_box(mx(rx0_m), my(1.32), mz(5.62), mx(rx1_m), my(1.46), mz(5.78), c["dark_timber"])
         for bx in range(mx(rx0_m) + 3, mx(rx1_m) - 1, 3):
-            vol.fill_box(bx, my(0.55), mz(5.65), bx + 1, my(1.30), mz(5.75), c["dark_timber"])
-    # Left side porch railing
-    vol.fill_box(mx(-2.62), my(1.30), pz0, mx(-2.48), my(1.44), mz(5.68), c["dark_timber"])
+            vol.fill_box(bx, my(0.60), mz(5.65), bx + 1, my(1.32), mz(5.75), c["dark_timber"])
+    vol.fill_box(mx(-2.62), my(1.32), pz0, mx(-2.48), my(1.46), mz(5.68), c["dark_timber"])
     for bz in range(pz0 + 3, mz(5.6), 3):
-        vol.fill_box(mx(-2.60), my(0.55), bz, mx(-2.50), my(1.30), bz + 1, c["dark_timber"])
+        vol.fill_box(mx(-2.60), my(0.60), bz, mx(-2.50), my(1.32), bz + 1, c["dark_timber"])
 
-    # Porch Door & Glowing Hanging Porch Lantern
-    sculpt_door(vol, "+z", z1 - 1, mx(0.0), my(0.55), 8, my(2.35), c)
-    sculpt_hanging_lantern(vol, mx(0.88), my(3.05), mz(5.45), c)
+    # Double-Leaf Paneled Timber Porch Door (split down center w/ twin brass handles!) & Wall-Mounted Lantern
+    sculpt_door(vol, "+z", z1 - 1, mx(0.0), my(0.60), 10, my(2.35), c)
+    vol.fill_box(mx(0.0), my(0.60), z1 - 1, mx(0.0) + 1, my(2.95), z1 + 1, c["dark_timber"])  # center meeting stile
+    vol.fill_box(mx(-0.18), my(1.65), z1, mx(-0.08), my(1.82), z1 + 2, c["brass"])
+    vol.fill_box(mx(0.12), my(1.65), z1, mx(0.22), my(1.82), z1 + 2, c["brass"])
+    sculpt_hanging_lantern(vol, mx(1.10), my(3.02), mz(5.45), c)
 
     # ORANGE CIRCLE #3: Sloped Weathered Dark Slate-Shingle Porch Awning with Windblown Partial Snow!
     aw_x0, aw_x1 = mx(-3.15), mx(3.15)
     aw_z0, aw_z1 = mz(3.55), mz(6.25)
     for iz in range(aw_z0, aw_z1):
-        t = (iz - aw_z0) / max(1.0, float(aw_z1 - aw_z0 - 1))  # 0 wall -> 1 front eave
+        t = (iz - aw_z0) / max(1.0, float(aw_z1 - aw_z0 - 1))
         ay = int(round(my(3.68) - t * my(0.72)))
         for ix in range(aw_x0, aw_x1):
             u = (ix - aw_x0) / max(1.0, float(aw_x1 - aw_x0 - 1)) - 0.5
@@ -1005,25 +1028,36 @@ def build_front_right_shop(p: VoxelPalette, c: dict) -> Tuple[int, int]:
             vol.set_voxel(ix, ay - 1, iz, c["dark_timber"])
             vol.set_voxel(ix, ay, iz, sh_id)
             vol.set_voxel(ix, ay + 1, iz, sh_id)
-            # Windblown partial snow: clings to front eave, back wall junction & left corner; dark slate clearly exposed mid-awning!
             wv = math.sin(u * 12.0 + t * 5.2) * 0.14 + math.cos(u * 19.0 - t * 8.0) * 0.08
             if t > 0.72 - wv * 0.65 or t < 0.22 + wv * 0.55 or u < -0.26 + wv * 0.45 or wv > 0.16:
                 vol.set_voxel(ix, ay + 2, iz, c["snow"])
                 if t > 0.84 or u < -0.35:
                     vol.set_voxel(ix, ay + 3, iz, c["snow"])
-    # Delicate icicles along porch awning eave + double-loop porch garland!
     for ix in range(aw_x0 + 2, aw_x1 - 2, 4):
         for k in range(2 + ((ix * 11) % 3)):
             vol.set_voxel(ix, my(2.90) - k, aw_z1 - 1, c["icicle"])
     sculpt_double_loop_garland(vol, mx(-2.55), my(2.96), mz(5.85), mx(2.55), my(2.96), mz(5.85), c, sag=4, loops=2, out_dir=(0, 1))
 
-    # Stacked Wooden Crates & Wrapped Christmas Gifts along porch & street curb!
-    for cx_m, cz_m, sm, gcol in ((-4.15, 2.55, 1.04, c["elf_red"]), (-4.18, 1.2, 0.88, c["elf_green"]), (-3.95, -0.5, 0.96, c["elf_red"])):
-        sv = my(sm)
-        sculpt_crate(vol, mx(cx_m), 0, mz(cz_m), sv, c)
-        sculpt_gift_box(vol, mx(cx_m) + 3, sv, mz(cz_m) + 3, 6, 5, 6, gcol, c["gift_gold"])
-    sculpt_gift_box(vol, mx(1.45), my(0.55), mz(4.55), 9, 7, 9, c["elf_red"], c["gift_gold"])
-    sculpt_gift_box(vol, mx(1.95), my(0.55), mz(3.85), 6, 6, 6, c["gift_gold"], c["elf_red"])
+    # P6 FOREGROUND RIGHT CURB PROPS (exact ref_q_br.png sequence!):
+    # 1) Stacked wooden timber beams/logs lying flat beside the left stone porch corner!
+    for ly in (0, 2):
+        for lx_o in (0, 3):
+            vol.fill_box(mx(-3.55) + lx_o, ly, mz(3.65), mx(-3.55) + lx_o + 2, ly + 2, mz(5.20), c["log_main"] if ly == 0 else c["log_hi"])
+            vol.fill_box(mx(-3.55) + lx_o, ly, mz(5.20), mx(-3.55) + lx_o + 2, ly + 2, mz(5.28), c["log_end"])
+    # 2) Large braced wooden crate topped w/ red-and-gold present
+    sculpt_crate(vol, mx(-4.35), 0, mz(2.45), my(1.04), c)
+    sculpt_gift_box(vol, mx(-4.15), my(1.04), mz(2.65), 7, 5, 7, c["elf_red"], c["gift_gold"])
+    # 3) Stacked dark wooden chests right under the glowing ground-floor street window!
+    vol.fill_box(mx(-4.25), 0, mz(0.90), mx(-3.30), my(0.75), mz(2.05), c["dark_timber"])
+    vol.fill_box(mx(-4.20), my(0.75), mz(1.00), mx(-3.35), my(1.32), mz(1.95), c["log_dark"])
+    vol.fill_box(mx(-4.28), my(0.70), mz(0.92), mx(-3.28), my(0.78), mz(2.03), c["iron"])
+    # 4) Wide wooden packing bench/crates topped w/ green-and-gold present near copper manifold!
+    sculpt_crate(vol, mx(-4.25), 0, mz(-0.65), my(0.92), c)
+    sculpt_crate(vol, mx(-4.25), 0, mz(-1.60), my(0.88), c)
+    sculpt_gift_box(vol, mx(-4.05), my(0.92), mz(-0.45), 7, 6, 7, c["elf_green"], c["gift_gold"])
+    # Porch deck red-and-gold gift box (P5)
+    sculpt_gift_box(vol, mx(1.45), my(0.60), mz(4.55), 9, 7, 9, c["elf_red"], c["gift_gold"])
+    sculpt_gift_box(vol, mx(1.95), my(0.60), mz(3.85), 6, 6, 6, c["gift_gold"], c["elf_red"])
 
     return export_volume_to_glb(vol, os.path.join(OUT_DIR, "front_right_shop.glb"), mesh_name="FrontRightShop")
 
@@ -1044,22 +1078,31 @@ def build_skybridge(p: VoxelPalette, c: dict) -> Tuple[int, int]:
     x0, x1 = mx(-5.4), mx(5.4)
     z0, z1 = mz(-1.45), mz(1.45)
 
-    # Heavy timber bridge deck
-    vol.fill_box(x0, my(-0.2), z0, x1, my(0.22), z1, c["dark_timber"])
+    # Heavy timber bridge deck + decorative pierced parapet fascia w/ miniature brass rosettes (matches ref_q_tr.png!)
+    vol.fill_box(x0, my(-0.22), z0, x1, my(0.24), z1, c["dark_timber"])
     vol.fill_box(x0, my(0.18), z0 + 2, x1, my(0.26), z1 - 2, c["log_main"])
+    for ix in range(x0 + 4, x1 - 4, 6):
+        vol.fill_box(ix, my(-0.14), z1, ix + 3, my(0.12), z1 + 1, c["brass"])
+        vol.set_voxel(ix + 1, my(-0.02), z1, c["dark_timber"])
 
-    # Graceful 3D micro-voxel parabolic underside arch truss framing the receding canyon!
+    # Open Curved Timber Corbel Arch Brackets at both ends (clear open span in center so canyon cottages shine through!)
     for ix in range(x0, x1):
         u = ((ix - x0) / max(1.0, float(x1 - x0 - 1))) * 2.0 - 1.0  # -1..1
-        drop_m = (u * u) * 2.15
-        ay_top = my(-0.18)
+        au = abs(u)
+        if au < 0.42:
+            # Thin horizontal bottom girder beam only across center span!
+            vol.fill_box(ix, my(-0.46), z0, ix + 1, my(-0.22), z0 + 3, c["dark_timber"])
+            vol.fill_box(ix, my(-0.46), z1 - 3, ix + 1, my(-0.22), z1, c["dark_timber"])
+            continue
+        # Graceful curved timber corbel bracket sweeping smoothly down against factory walls!
+        t_c = (au - 0.42) / 0.58
+        drop_m = (t_c * t_c) * 2.35
         ay_bot = my(-0.46 - drop_m)
-        # Solid arch outer ribs on both faces + cross ties
+        # Curved lower rib (open spandrel above with spaced vertical struts!)
         vol.fill_box(ix, ay_bot, z0, ix + 1, ay_bot + 4, z1, c["dark_timber"])
-        vol.fill_box(ix, ay_bot, z0, ix + 1, ay_top, z0 + 3, c["dark_timber"])
-        vol.fill_box(ix, ay_bot, z1 - 3, ix + 1, ay_top, z1, c["dark_timber"])
-        if ix % 8 == 0:
-            vol.fill_box(ix, ay_bot, z0 + 3, ix + 2, ay_top, z1 - 3, c["log_dark"])
+        if ix % 6 == 0:
+            vol.fill_box(ix, ay_bot + 3, z0 + 1, ix + 2, my(-0.20), z0 + 3, c["log_dark"])
+            vol.fill_box(ix, ay_bot + 3, z1 - 3, ix + 2, my(-0.20), z1 - 1, c["log_dark"])
 
     # Open gallery colonnade posts, diagonal knee-braces, handrails & fine balusters
     for px_m in (-4.6, -2.75, -0.92, 0.92, 2.75, 4.6):
@@ -1205,27 +1248,36 @@ def build_street_and_terrace(p: VoxelPalette, c: dict) -> Tuple[int, int]:
     set_snow_step(1.0, 2.2, 17.8, 26.5, 0.32)
     set_snow_step(2.2, 3.2, 18.8, 26.5, 0.14)
 
-    # EXTREME BOTTOM-LEFT FOREGROUND STEPPED BROWN-DIRT-AND-SNOW LEDGE (exact Concept #3 corner!)
-    # Rich speckled brown earth walls rising cleanly above the white snow terrace, capped with jagged overhanging snow!
-    lx0, lx1 = int(round((-12.2 - vol.origin[0]) / vs)), int(round((-5.7 - vol.origin[0]) / vs))
-    lz0, lz1 = int(round((18.4 - vol.origin[2]) / vs)), int(round((26.5 - vol.origin[2]) / vs))
+    # EXTREME BOTTOM-LEFT FOREGROUND TWO-TIER CORNER (exact ref_q_bl.png match: T1 stone block + T2 dirt ledge!):
+    # T1: Upper-back dark gray basalt stone block capped with thick white snow (x: -12.2..-7.7, z: 18.0..21.3, y: 0.88..2.62m)
+    # T2: Lower-front speckled brown-earth ledge draped with jagged white snow (x: -12.2..-5.8, z: 20.6..26.5, y: 0.88..1.98m)
     ly_base = int(round((0.88 - vol.origin[1]) / vs))
-    ly_top = int(round((2.28 - vol.origin[1]) / vs))
+    ly_t1 = min(ny, int(round((2.58 - vol.origin[1]) / vs)))
+    ly_t2 = min(ny, int(round((1.96 - vol.origin[1]) / vs)))
+    lx0, lx1 = int(round((-12.2 - vol.origin[0]) / vs)), int(round((-5.7 - vol.origin[0]) / vs))
+    lz0, lz1 = int(round((18.0 - vol.origin[2]) / vs)), int(round((26.5 - vol.origin[2]) / vs))
     for ix in range(max(0, lx0), min(nx, lx1)):
         for iz in range(max(0, lz0), min(nz, lz1)):
             wx = vol.origin[0] + ix * vs
             wz = vol.origin[2] + iz * vs
-            # Clean corner cutout so the lower-left cliff juts proudly into the bottom-left foreground!
-            if wx > -7.3 and wz < 20.4:
-                continue
-            top_y = ly_top if (wx < -7.7 and wz > 20.0) else ly_top - 3
-            snow_drape = 2 + int(abs(math.sin(ix * 0.65 + iz * 0.52)) * 2.2)
-            for iy in range(ly_base, top_y):
-                if iy >= top_y - snow_drape:
-                    vol.grid[ix, iy, iz] = c["snow"]
-                else:
-                    h = ((ix * 31 + iy * 17 + iz * 47) & 7)
-                    vol.grid[ix, iy, iz] = c["dirt_1"] if h < 3 else (c["dirt_2"] if h < 6 else (c["dirt_3"] if h == 6 else c["dirt_stone"]))
+            if wx < -7.7 and wz < 21.3:
+                # T1: Upper-back gray stone block w/ crisp flat snow cap
+                snow_h = 3 + int(abs(math.sin(ix * 0.4 + iz * 0.5)) * 1.4)
+                for iy in range(ly_base, ly_t1):
+                    if iy >= ly_t1 - snow_h:
+                        vol.grid[ix, iy, iz] = c["snow"]
+                    else:
+                        h = ((ix * 23 + iy * 13 + iz * 37) & 3)
+                        vol.grid[ix, iy, iz] = c["basalt_1"] if h < 2 else (c["basalt_2"] if h == 2 else c["stone_2"])
+            elif wz >= 20.6:
+                # T2: Lower-front speckled brown earth ledge w/ jagged overhanging snow rim!
+                snow_drape = 2 + int(abs(math.sin(ix * 0.72 + iz * 0.58)) * 2.4)
+                for iy in range(ly_base, ly_t2):
+                    if iy >= ly_t2 - snow_drape:
+                        vol.grid[ix, iy, iz] = c["snow"]
+                    else:
+                        h = ((ix * 31 + iy * 17 + iz * 47) & 7)
+                        vol.grid[ix, iy, iz] = c["dirt_1"] if h < 3 else (c["dirt_2"] if h < 6 else (c["dirt_3"] if h == 6 else c["dirt_stone"]))
 
     # CURVING STEEL-AND-TIMBER MINECART RAILWAY emerging from Mine Tunnel -> curving 90° down street!
     pts = [
@@ -1351,40 +1403,48 @@ def build_mine_cliff_and_portal(p: VoxelPalette, c: dict) -> Tuple[int, int]:
     vol.fill_box(tx0, ty0, tz0, tx1, ty1, tz1, 0)
     vol.fill_box(tx0, ty0, tz0, tx1, ty1, tz0 + 4, c["tunnel_dark"])
 
-    # Heavy weathered Timber A-Frame Mine Portal framing the cave mouth!
+    # Heavy weathered Timber A-Frame Mine Portal framing the cave mouth w/ 45° diagonal top corner braces!
     pz_p = mz(3.75)
     for px_m in (0.75, 3.85):
         vol.fill_box(mx(px_m), 0, pz_p - 2, mx(px_m) + 4, my(2.75), pz_p + 3, c["dark_timber"])
     # Heavy snow-capped lintel beam
     vol.fill_box(mx(0.35), my(2.65), pz_p - 3, mx(4.35), my(3.05), pz_p + 4, c["dark_timber"])
     vol.fill_box(mx(0.35), my(3.05), pz_p - 3, mx(4.35), my(3.25), pz_p + 4, c["snow"])
+    # 45° diagonal timber knee braces inside top corners of mine portal (exact ref_q_bl.png detail!)
+    for k in range(10):
+        vol.fill_box(mx(1.05) + k, my(2.65) - 10 + k, pz_p - 1, mx(1.05) + k + 3, my(2.65) - 7 + k, pz_p + 2, c["dark_timber"])
+        vol.fill_box(mx(3.85) - k - 3, my(2.65) - 10 + k, pz_p - 1, mx(3.85) - k, my(2.65) - 7 + k, pz_p + 2, c["dark_timber"])
     # Inner tunnel timber ribs
     for tz_m in (2.3, 3.05):
         vol.fill_box(mx(0.85), 0, mz(tz_m), mx(1.15), my(2.65), mz(tz_m) + 2, c["log_dark"])
         vol.fill_box(mx(3.55), 0, mz(tz_m), mx(3.85), my(2.65), mz(tz_m) + 2, c["log_dark"])
         vol.fill_box(mx(0.85), my(2.5), mz(tz_m), mx(3.85), my(2.75), mz(tz_m) + 2, c["log_dark"])
 
-    # Two warm glowing hanging lanterns flanking the mine entrance!
-    sculpt_hanging_lantern(vol, mx(1.15), my(2.62), pz_p + 4, c)
-    sculpt_hanging_lantern(vol, mx(3.65), my(2.62), pz_p + 4, c)
+    # Two warm glowing iron wall-bracket lanterns flanking the mine entrance!
+    for lx_m, arm_dir in ((1.15, 1), (3.65, -1)):
+        lx = mx(lx_m)
+        vol.fill_box(lx - 1, my(2.48), pz_p + 2, lx + 2, my(2.60), pz_p + 5, c["iron"])
+        sculpt_hanging_lantern(vol, lx, my(2.55), pz_p + 4, c)
 
-    # Wooden Ore Minecart sitting right at the portal mouth!
+    # Flared Trapezoidal Wooden Hopper Ore Minecart sitting right at the portal mouth (P1)!
     mc_x0, mc_x1 = mx(1.75), mx(3.05)
-    mc_z0, mc_z1 = mz(3.2), mz(4.65)
-    vol.fill_box(mc_x0, my(0.28), mc_z0, mc_x1, my(0.95), mc_z1, c["crate_wood"])
-    vol.fill_box(mc_x0 + 2, my(0.45), mc_z0 + 2, mc_x1 - 2, my(0.95), mc_z1 - 2, c["crate_trim"])
-    # Glowing/bronze ore heap inside cart
-    vol.fill_box(mc_x0 + 2, my(0.82), mc_z0 + 2, mc_x1 - 2, my(1.22), mc_z1 - 2, c["copper"])
-    vol.fill_box(mc_x0 + 4, my(1.15), mc_z0 + 4, mc_x1 - 4, my(1.38), mc_z1 - 4, c["brass"])
-    # Iron trim & 4 wheels
-    vol.fill_box(mc_x0 - 1, my(0.88), mc_z0 - 1, mc_x1 + 1, my(0.96), mc_z1 + 1, c["iron"])
-    for wx in (mc_x0, mc_x1 - 2):
+    mc_z0, mc_z1 = mz(3.25), mz(4.65)
+    # Tapered bottom -> wider flared top hopper!
+    vol.fill_box(mc_x0 + 2, my(0.28), mc_z0 + 2, mc_x1 - 2, my(0.58), mc_z1 - 2, c["crate_trim"])
+    vol.fill_box(mc_x0 + 1, my(0.55), mc_z0 + 1, mc_x1 - 1, my(0.82), mc_z1 - 1, c["crate_wood"])
+    vol.fill_box(mc_x0, my(0.78), mc_z0, mc_x1, my(1.02), mc_z1, c["crate_wood"])
+    vol.fill_box(mc_x0 - 1, my(0.95), mc_z0 - 1, mc_x1 + 1, my(1.04), mc_z1 + 1, c["iron"])
+    # Heaped wooden/bronze ore blocks inside flared hopper
+    vol.fill_box(mc_x0 + 2, my(0.95), mc_z0 + 2, mc_x1 - 2, my(1.26), mc_z1 - 2, c["copper"])
+    vol.fill_box(mc_x0 + 4, my(1.18), mc_z0 + 4, mc_x1 - 4, my(1.42), mc_z1 - 4, c["brass"])
+    for wx in (mc_x0 + 1, mc_x1 - 3):
         for wz in (mc_z0 + 2, mc_z1 - 4):
             vol.fill_box(wx, 0, wz, wx + 2, my(0.35), wz + 3, c["iron"])
 
-    # Two wooden barrels beside mine entrance
+    # Two strapped oak barrels beside mine entrance — rear barrel topped with snow cap (P2)!
     sculpt_barrel(vol, mx(4.6), 0, mz(4.0), 4.0, my(0.88), c)
     sculpt_barrel(vol, mx(5.35), 0, mz(4.3), 3.6, my(0.78), c)
+    vol.fill_cylinder(mx(5.35), my(0.78), mz(4.3), 3.5, 2, "y", c["snow"])
 
     return export_volume_to_glb(vol, os.path.join(OUT_DIR, "mine_cliff.glb"), cull_bottom_y=True, mesh_name="MineCliff")
 
@@ -1642,21 +1702,24 @@ def build_hero_explorer_elf(p: VoxelPalette, c: dict) -> Tuple[int, int]:
             vol.fill_box(lx + dx, 7, lz + dz, lx + dx + 1, 15, lz + dz + 1, c["iron"])
     vol.fill_box(lx - 4, 5, lz - 4, lx + 4, 7, lz + 4, c["iron"])              # lantern base
 
-    # 4. Detailed Stitched Leather Explorer Backpack on his back (+Z side, facing camera!)
-    vol.fill_box(cx - 9, 21, cz + 6, cx + 9, 41, cz + 14, c["leather"])
-    # Top rounded leather flap
-    vol.fill_box(cx - 10, 34, cz + 6, cx + 10, 41, cz + 15, c["leather_hi"])
+    # 4. Detailed Stitched Leather Explorer Backpack (exact ref_q_bl.png match: TOP rolled bedroll + 2 lower buttoned pockets!)
+    vol.fill_box(cx - 9, 20, cz + 6, cx + 9, 39, cz + 14, c["leather"])
     # Side gear pouches
-    vol.fill_box(cx - 12, 23, cz + 7, cx - 9, 32, cz + 13, c["leather_dark"])
-    vol.fill_box(cx + 9, 23, cz + 7, cx + 12, 32, cz + 13, c["leather_dark"])
-    # Twin vertical dark leather straps + shiny brass buckles!
+    vol.fill_box(cx - 12, 22, cz + 7, cx - 9, 32, cz + 13, c["leather_dark"])
+    vol.fill_box(cx + 9, 22, cz + 7, cx + 12, 32, cz + 13, c["leather_dark"])
+    # Two prominent square buttoned lower pockets on back face!
+    vol.fill_box(cx - 8, 21, cz + 14, cx - 1, 29, cz + 16, c["leather_hi"])
+    vol.fill_box(cx + 1, 21, cz + 14, cx + 8, 29, cz + 16, c["leather_hi"])
+    vol.fill_box(cx - 5, 25, cz + 16, cx - 3, 27, cz + 17, c["brass"])
+    vol.fill_box(cx + 3, 25, cz + 16, cx + 5, 27, cz + 17, c["brass"])
+    # Rolled tan/cream canvas bedroll strapped cleanly across the TOP flap of the backpack!
+    vol.fill_cylinder(cx - 9, 40, cz + 11, 3.2, 18, "x", c["leather_hi"])
+    vol.fill_cylinder(cx - 8, 40, cz + 11, 2.2, 16, "x", c["log_end"])
+    # Twin vertical dark leather straps wrapping over top bedroll & down across backpack w/ brass buckles!
     for sx in (-5, 4):
-        vol.fill_box(cx + sx, 21, cz + 14, cx + sx + 2, 41, cz + 16, c["leather_dark"])
-        vol.fill_box(cx + sx, 28, cz + 15, cx + sx + 2, 31, cz + 17, c["brass"])
-    # Rolled canvas bedroll strapped across bottom of backpack
-    vol.fill_cylinder(cx - 9, 21, cz + 15, 2.3, 18, "x", c["elf_cream"])
-    for sx in (-5, 4):
-        vol.fill_box(cx + sx, 19, cz + 13, cx + sx + 2, 24, cz + 18, c["leather_dark"])
+        vol.fill_box(cx + sx, 20, cz + 14, cx + sx + 2, 43, cz + 16, c["leather_dark"])
+        vol.fill_box(cx + sx, 37, cz + 8, cx + sx + 2, 44, cz + 16, c["leather_dark"])
+        vol.fill_box(cx + sx, 31, cz + 15, cx + sx + 2, 34, cz + 17, c["brass"])
 
     # 5. Head, Tousled Chestnut Hair Curls & Pointed Elf Ears (y = 44..60)
     vol.fill_box(cx - 8, 44, cz - 7, cx + 8, 59, cz + 7, c["elf_skin"])
