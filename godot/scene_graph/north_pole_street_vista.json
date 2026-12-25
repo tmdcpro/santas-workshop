@@ -1,0 +1,3535 @@
+{
+  "schema_version": "1.0.0",
+  "title": "Santa Claws \u2014 North Pole Steampunk Street Vista (Master Semantic Scene Graph)",
+  "reference_image": "/home/antigravity/upload/696d8d2c-de93-43f2-9b9a-1891387f4cd3/image.png",
+  "reference_resolution_px": [
+    1344,
+    756
+  ],
+  "hd2d_world_builder_compatible": {
+    "world_json": "res://scene_graph/hd2d_world.json",
+    "routes_json": "res://scene_graph/hd2d_routes.json",
+    "plan_svg": "res://scene_graph/hd2d_blockout/plan.svg"
+  },
+  "camera": {
+    "code": "CAM0",
+    "id": "camera.hero_vista",
+    "pos": [
+      -1.72,
+      4.55,
+      27.6
+    ],
+    "target": [
+      0.55,
+      5.18,
+      -4.5
+    ],
+    "fov_deg": 52.0,
+    "aspect": "16:9",
+    "description": "3rd-person RPG hero vista positioned behind/above Hero Explorer Elf looking north (-Z) down the cobblestone street canyon."
+  },
+  "hierarchy": [
+    {
+      "code": "Z1",
+      "id": "zone.foreground_terrace",
+      "name": "Foreground Left Snow Terrace & Hero Vantage",
+      "category": "zone",
+      "dynamic": "static",
+      "image_pin": [
+        0.2,
+        0.88
+      ],
+      "image_bbox": [
+        0.0,
+        0.68,
+        0.54,
+        1.0
+      ],
+      "label_in_overview": false,
+      "transform": {
+        "pos": [
+          -4.5,
+          0.0,
+          20.0
+        ],
+        "size": [
+          13.0,
+          2.4,
+          11.0
+        ],
+        "rot_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "cardboard": {
+        "shape": "group",
+        "grey_tone": 0.78,
+        "params": {}
+      },
+      "appearance": {
+        "shape": "Multi-tier stepped foreground cliff and snow landing overlooking the street canyon",
+        "palette_hex": [
+          "#EDF4FC",
+          "#C6DAF0",
+          "#5C3D24",
+          "#4E5763"
+        ],
+        "material_texture": "Crisp matte snow blanket draped over speckled brown voxel earth & basalt",
+        "lighting_shadows": "Cool moonlit top plane; warm golden pool cast from Hero Elf's handheld lantern",
+        "voxel_size_m": 0.05
+      },
+      "children": [
+        {
+          "code": "T1",
+          "id": "terrain.fg_stone_block",
+          "name": "Upper-Left Snowy Basalt Corner Block",
+          "category": "terrain",
+          "dynamic": "static",
+          "image_pin": [
+            0.04,
+            0.74
+          ],
+          "image_bbox": [
+            0.0,
+            0.68,
+            0.08,
+            0.82
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              -9.4,
+              1.35,
+              19.6
+            ],
+            "size": [
+              3.4,
+              2.7,
+              3.2
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "box",
+            "grey_tone": 0.56,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Stepped rectilinear basalt-stone corner block with flat white snow cap",
+            "dimensions_m": "3.4W x 2.7H x 3.2D",
+            "palette_hex": [
+              "#4E5763",
+              "#39414C",
+              "#EDF4FC"
+            ],
+            "material_texture": "Dark gray ashlar/basalt micro-voxels topped by 3-voxel snow crust",
+            "lighting_shadows": "Cool moonlight on top face; dark shadowed vertical cliff face",
+            "voxel_size_m": 0.06
+          },
+          "children": []
+        },
+        {
+          "code": "T2",
+          "id": "terrain.fg_dirt_ledge",
+          "name": "Bottom-Left Stepped Dirt-and-Snow Ledge",
+          "category": "terrain",
+          "dynamic": "static",
+          "image_pin": [
+            0.09,
+            0.88
+          ],
+          "image_bbox": [
+            0.0,
+            0.77,
+            0.17,
+            1.0
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              -8.2,
+              0.9,
+              22.8
+            ],
+            "size": [
+              5.2,
+              1.8,
+              5.4
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "box",
+            "grey_tone": 0.6,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Chunky foreground earth ledge with jagged overhanging snow drip rim",
+            "dimensions_m": "5.2W x 1.8H x 5.4D",
+            "palette_hex": [
+              "#5C3D24",
+              "#472E1A",
+              "#734E30",
+              "#EDF4FC"
+            ],
+            "material_texture": "Rich 4-tone speckled brown earth voxels with irregular white snow cap",
+            "lighting_shadows": "Crisp cool shadow on right earth wall; soft snow rim highlights",
+            "voxel_size_m": 0.05
+          },
+          "children": []
+        },
+        {
+          "code": "T3",
+          "id": "terrain.hero_snow_terrace",
+          "name": "Hero Snow Terrace & 3 Descending Snow Steps",
+          "category": "terrain",
+          "dynamic": "static",
+          "image_pin": [
+            0.45,
+            0.92
+          ],
+          "image_bbox": [
+            0.14,
+            0.8,
+            0.54,
+            1.0
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              -4.2,
+              0.44,
+              20.4
+            ],
+            "size": [
+              9.8,
+              0.88,
+              10.6
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "terrace_steps",
+            "grey_tone": 0.84,
+            "params": {
+              "steps": 3,
+              "step_w": 1.15
+            }
+          },
+          "appearance": {
+            "shape": "Broad flat snowy landing stepping down via 3 crisp snow risers onto cobblestones",
+            "dimensions_m": "9.8W x 0.88H x 10.6D (+3 risers descending +X)",
+            "palette_hex": [
+              "#EDF4FC",
+              "#D4E5F7",
+              "#B8CFE6"
+            ],
+            "material_texture": "Smooth matte snow micro-voxels with clean crisp step edges",
+            "lighting_shadows": "Bright moonlit white with vivid golden radial glow beside Hero Elf's lantern",
+            "voxel_size_m": 0.08
+          },
+          "children": []
+        },
+        {
+          "code": "E1",
+          "id": "hero.explorer_elf",
+          "name": "Hero Explorer Elf (3rd-Person Protagonist)",
+          "category": "character",
+          "dynamic": "dynamic: player WASD movement + idle breathing + lantern sway",
+          "image_pin": [
+            0.35,
+            0.75
+          ],
+          "image_bbox": [
+            0.28,
+            0.56,
+            0.43,
+            0.98
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              -3.12,
+              0.88,
+              18.9
+            ],
+            "size": [
+              1.35,
+              2.45,
+              1.05
+            ],
+            "rot_deg": [
+              0,
+              -14,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "elf_hero",
+            "grey_tone": 0.72,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Chunky high-resolution 3rd-person micro-voxel Elf seen from rear-3/4 angle",
+            "dimensions_m": "1.35W x 2.45H x 1.05D (2.5cm micro-voxels)",
+            "palette_hex": [
+              "#BA242B",
+              "#1F5E38",
+              "#ECE5D8",
+              "#6D4525",
+              "#FFDF85"
+            ],
+            "material_texture": "Matte wool knit hat & coat, stitched leather backpack, metallic brass lantern",
+            "lighting_shadows": "Warm rim light on right coat edge & backpack from lantern; long left shadow",
+            "voxel_size_m": 0.025
+          },
+          "children": [
+            {
+              "code": "E1a",
+              "id": "hero.explorer_elf.hat",
+              "name": "Striped Knit Elf Cap w/ Left Pom-Pom",
+              "category": "character",
+              "dynamic": "dynamic: gentle idle bob",
+              "image_pin": [
+                0.34,
+                0.6
+              ],
+              "image_bbox": [
+                0.29,
+                0.56,
+                0.39,
+                0.66
+              ],
+              "label_in_overview": false,
+              "transform": {
+                "pos": [
+                  -3.12,
+                  2.75,
+                  18.9
+                ],
+                "size": [
+                  0.85,
+                  0.62,
+                  0.82
+                ],
+                "rot_deg": [
+                  0,
+                  -14,
+                  0
+                ]
+              },
+              "cardboard": {
+                "shape": "none",
+                "grey_tone": 0.74,
+                "params": {}
+              },
+              "appearance": {
+                "shape": "Cuffed knit toque: white brim, forest-green band, burgundy dome, left pom-pom",
+                "palette_hex": [
+                  "#ECE5D8",
+                  "#1F5E38",
+                  "#BA242B"
+                ],
+                "material_texture": "Chunky knit micro-voxel wool",
+                "lighting_shadows": "Cool moonlit top; soft AO under folded pom-pom"
+              },
+              "children": []
+            },
+            {
+              "code": "E1b",
+              "id": "hero.explorer_elf.backpack",
+              "name": "Stitched Leather Explorer Backpack w/ Top Bedroll",
+              "category": "prop",
+              "dynamic": "dynamic: follows Hero Elf torso",
+              "image_pin": [
+                0.33,
+                0.79
+              ],
+              "image_bbox": [
+                0.28,
+                0.71,
+                0.37,
+                0.86
+              ],
+              "label_in_overview": false,
+              "transform": {
+                "pos": [
+                  -3.12,
+                  1.85,
+                  19.35
+                ],
+                "size": [
+                  0.86,
+                  0.92,
+                  0.42
+                ],
+                "rot_deg": [
+                  0,
+                  -14,
+                  0
+                ]
+              },
+              "cardboard": {
+                "shape": "none",
+                "grey_tone": 0.62,
+                "params": {}
+              },
+              "appearance": {
+                "shape": "Boxy explorer rucksack w/ top rolled tan bedroll, 2 straps/buckles, 2 lower pockets, side pouches",
+                "palette_hex": [
+                  "#6D4525",
+                  "#472B16",
+                  "#8C5D34",
+                  "#D6A448",
+                  "#D9C39E"
+                ],
+                "material_texture": "Matte weathered leather + metallic brass buckles",
+                "lighting_shadows": "Deep micro-voxel crevice AO between pockets and straps"
+              },
+              "children": []
+            },
+            {
+              "code": "E1c",
+              "id": "hero.explorer_elf.lantern",
+              "name": "Handheld Glowing Brass Explorer Lantern",
+              "category": "light",
+              "dynamic": "dynamic: swings gently + real warm OmniLight3D",
+              "image_pin": [
+                0.41,
+                0.87
+              ],
+              "image_bbox": [
+                0.39,
+                0.81,
+                0.43,
+                0.93
+              ],
+              "label_in_overview": true,
+              "transform": {
+                "pos": [
+                  -2.45,
+                  1.35,
+                  18.75
+                ],
+                "size": [
+                  0.36,
+                  0.55,
+                  0.36
+                ],
+                "rot_deg": [
+                  0,
+                  -14,
+                  0
+                ]
+              },
+              "cardboard": {
+                "shape": "none",
+                "grey_tone": 0.92,
+                "params": {}
+              },
+              "appearance": {
+                "shape": "Wireframe-caged brass lantern with handle ring, stepped cap & glowing glass core",
+                "palette_hex": [
+                  "#FFDF85",
+                  "#D6A448",
+                  "#3B4048"
+                ],
+                "material_texture": "HDR emissive warm glass inside metallic brass/iron cage",
+                "lighting_shadows": "Primary foreground warm OmniLight3D casting golden pool onto snow steps"
+              },
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "code": "Z2",
+      "id": "zone.west_mine_and_pines",
+      "name": "West Basalt Mine Cliff, Tunnel & Snowy Pine Ridge",
+      "category": "zone",
+      "dynamic": "static",
+      "image_pin": [
+        0.12,
+        0.52
+      ],
+      "image_bbox": [
+        0.0,
+        0.18,
+        0.24,
+        0.75
+      ],
+      "label_in_overview": false,
+      "transform": {
+        "pos": [
+          -14.0,
+          0.0,
+          8.0
+        ],
+        "size": [
+          14.0,
+          12.0,
+          16.0
+        ],
+        "rot_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "cardboard": {
+        "shape": "group",
+        "grey_tone": 0.6,
+        "params": {}
+      },
+      "appearance": {
+        "shape": "Stepped craggy basalt rock escarpment supporting snow terraces & conifer forest",
+        "palette_hex": [
+          "#4E5763",
+          "#39414C",
+          "#EDF4FC",
+          "#193B2A"
+        ],
+        "material_texture": "Rough dark volcanic basalt blocks, smooth snow ridge, dark pine foliage",
+        "lighting_shadows": "Cool moonlit snowy terrace above; warm amber glow inside mine tunnel mouth",
+        "voxel_size_m": 0.075
+      },
+      "children": [
+        {
+          "code": "T4",
+          "id": "terrain.mine_cliff",
+          "name": "Craggy Basalt Mine Cliff & Snowy Upper Terrace",
+          "category": "terrain",
+          "dynamic": "static",
+          "image_pin": [
+            0.06,
+            0.53
+          ],
+          "image_bbox": [
+            0.0,
+            0.41,
+            0.24,
+            0.69
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              -14.2,
+              1.9,
+              7.6
+            ],
+            "size": [
+              11.2,
+              3.8,
+              10.6
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "cliff_terrace",
+            "grey_tone": 0.54,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Craggy vertical dark basalt cliff face capped by smooth terraced snow slope",
+            "dimensions_m": "11.2W x 3.8H x 10.6D",
+            "palette_hex": [
+              "#4E5763",
+              "#39414C",
+              "#EDF4FC"
+            ],
+            "material_texture": "Stepped basalt rock micro-voxels with clean snow blanket on top plateau",
+            "lighting_shadows": "Warm spill from mine lanterns & furnace on lower rock; cool blue shadows",
+            "voxel_size_m": 0.08
+          },
+          "children": []
+        },
+        {
+          "code": "A1",
+          "id": "mine.timber_portal",
+          "name": "Timber A-Frame Mine Portal w/ Corner Braces & 2 Wall Lanterns",
+          "category": "architecture",
+          "dynamic": "static (lantern glow flickers softly)",
+          "image_pin": [
+            0.13,
+            0.58
+          ],
+          "image_bbox": [
+            0.07,
+            0.55,
+            0.19,
+            0.74
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              -11.6,
+              1.5,
+              11.7
+            ],
+            "size": [
+              3.8,
+              3.0,
+              1.1
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "mine_portal",
+            "grey_tone": 0.48,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Heavy timber post-and-lintel frame w/ 45-deg diagonal braces, arched dark tunnel, 2 iron-bracket lanterns",
+            "dimensions_m": "3.8W x 3.0H x 1.1D",
+            "palette_hex": [
+              "#3F2715",
+              "#5B361B",
+              "#EDF4FC",
+              "#FFDF85",
+              "#120D0A"
+            ],
+            "material_texture": "Weathered rough timber beams, snow-dusted lintel, dark cave interior, glowing lanterns",
+            "lighting_shadows": "Twin warm wall lanterns illuminate inner timber ribs & ore cart",
+            "voxel_size_m": 0.06
+          },
+          "children": []
+        },
+        {
+          "code": "P1",
+          "id": "mine.ore_cart",
+          "name": "Loaded Wooden Ore Minecart on Tunnel Rails",
+          "category": "prop",
+          "dynamic": "dynamic-capable: can roll along T5 minecart track",
+          "image_pin": [
+            0.13,
+            0.69
+          ],
+          "image_bbox": [
+            0.1,
+            0.66,
+            0.16,
+            0.74
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              -11.6,
+              0.65,
+              11.8
+            ],
+            "size": [
+              1.35,
+              1.15,
+              1.55
+            ],
+            "rot_deg": [
+              0,
+              12,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "minecart",
+            "grey_tone": 0.66,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Flared trapezoidal wooden hopper box on 4 iron wheels heaped with wooden ore blocks",
+            "dimensions_m": "1.35W x 1.15H x 1.55D",
+            "palette_hex": [
+              "#8C5D34",
+              "#623E1E",
+              "#3B4048",
+              "#C87342"
+            ],
+            "material_texture": "Planked crate wood, iron wheel rims, bronze/amber ore pile",
+            "lighting_shadows": "Top-lit by left/right mine portal lanterns; crisp cast shadow under chassis",
+            "voxel_size_m": 0.045
+          },
+          "children": []
+        },
+        {
+          "code": "P2",
+          "id": "mine.oak_barrels",
+          "name": "Twin Strapped Oak Barrels (One Snow-Capped)",
+          "category": "prop",
+          "dynamic": "static",
+          "image_pin": [
+            0.2,
+            0.67
+          ],
+          "image_bbox": [
+            0.18,
+            0.64,
+            0.22,
+            0.71
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              -9.5,
+              0.45,
+              11.7
+            ],
+            "size": [
+              1.4,
+              0.9,
+              0.9
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "barrel_pair",
+            "grey_tone": 0.58,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Two bulging wooden stave barrels with iron hoops; rear barrel snow-capped",
+            "dimensions_m": "0.68D x 0.88H each",
+            "palette_hex": [
+              "#5B361B",
+              "#3B4048",
+              "#EDF4FC"
+            ],
+            "material_texture": "Matte dark oak staves + metallic iron hoops",
+            "lighting_shadows": "Warm side rim light from smelting furnace",
+            "voxel_size_m": 0.05
+          },
+          "children": []
+        },
+        {
+          "code": "T5",
+          "id": "terrain.minecart_railway",
+          "name": "Curving Steel-and-Timber Minecart Railway",
+          "category": "terrain",
+          "dynamic": "static",
+          "image_pin": [
+            0.5,
+            0.76
+          ],
+          "image_bbox": [
+            0.09,
+            0.58,
+            0.58,
+            0.8
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              0.0,
+              0.1,
+              0.0
+            ],
+            "size": [
+              14.0,
+              0.16,
+              58.0
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "rail_curve",
+            "grey_tone": 0.44,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Narrow-gauge twin steel rails over wooden ties sweeping 90-deg out of mine tunnel down street canyon",
+            "dimensions_m": "0.86m gauge, ~58m total run",
+            "palette_hex": [
+              "#6D7784",
+              "#3F2715",
+              "#EDF4FC"
+            ],
+            "material_texture": "Metallic brushed steel rails over dark timber sleepers partially snow-dusted",
+            "lighting_shadows": "Specular moonlight glint along curved steel rails",
+            "voxel_size_m": 0.055
+          },
+          "children": []
+        },
+        {
+          "code": "N1",
+          "id": "nature.pine_fg_left",
+          "name": "Snowy Spruce Tree #1 (Far-Left Foreground)",
+          "category": "nature",
+          "dynamic": "static",
+          "image_pin": [
+            0.04,
+            0.34
+          ],
+          "image_bbox": [
+            0.0,
+            0.18,
+            0.09,
+            0.44
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              -17.4,
+              3.3,
+              8.8
+            ],
+            "size": [
+              4.4,
+              7.2,
+              4.4
+            ],
+            "rot_deg": [
+              0,
+              14,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "pine_tiers",
+            "grey_tone": 0.64,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "7-tier lacy conical evergreen spruce with thick overhanging snow shelves on each bough",
+            "dimensions_m": "4.4W x 7.2H x 4.4D",
+            "palette_hex": [
+              "#193B2A",
+              "#25533A",
+              "#EDF4FC",
+              "#3F2715"
+            ],
+            "material_texture": "Dark spruce needle micro-voxels topped by white snow mantles, dark trunk",
+            "lighting_shadows": "Strong moonlight contrast on snow shelves; deep green shadows underneath boughs",
+            "voxel_size_m": 0.06
+          },
+          "children": []
+        },
+        {
+          "code": "N2",
+          "id": "nature.pine_mid_left",
+          "name": "Snowy Spruce Trees #2\u2013#5 (Left Hillside Cluster)",
+          "category": "nature",
+          "dynamic": "static",
+          "image_pin": [
+            0.14,
+            0.37
+          ],
+          "image_bbox": [
+            0.07,
+            0.27,
+            0.23,
+            0.48
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              -14.6,
+              3.6,
+              3.2
+            ],
+            "size": [
+              7.0,
+              6.4,
+              9.0
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "pine_cluster",
+            "grey_tone": 0.66,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "4 staggered lacy snowy conifer trees receding up the left snowy ridge behind the cliff",
+            "dimensions_m": "Heights 4.8m to 6.8m",
+            "palette_hex": [
+              "#193B2A",
+              "#25533A",
+              "#EDF4FC",
+              "#B8CFE6"
+            ],
+            "material_texture": "Layered pine micro-voxels with aerial frost haze on background trees",
+            "lighting_shadows": "Soft moonlight + atmospheric depth softening on rear trees",
+            "voxel_size_m": 0.06
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "code": "B1",
+      "id": "bldg.left_factory",
+      "name": "Left Steampunk Boiler & Gear Factory Hall",
+      "category": "building",
+      "dynamic": "static (gears spin, furnace flickers, chimney & pipe emit smoke)",
+      "image_pin": [
+        0.32,
+        0.35
+      ],
+      "image_bbox": [
+        0.22,
+        0.11,
+        0.44,
+        0.72
+      ],
+      "label_in_overview": true,
+      "transform": {
+        "pos": [
+          -8.4,
+          0.0,
+          -1.6
+        ],
+        "size": [
+          6.8,
+          13.0,
+          9.0
+        ],
+        "rot_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "cardboard": {
+        "shape": "group",
+        "grey_tone": 0.68,
+        "params": {}
+      },
+      "appearance": {
+        "shape": "Two-story steampunk log-and-stone factory hall w/ gable facing street (+X), exterior furnace & gears",
+        "dimensions_m": "6.8W x 13.0H x 9.0D",
+        "palette_hex": [
+          "#7A4F2B",
+          "#4E3019",
+          "#7D848C",
+          "#3A434E",
+          "#EDF4FC",
+          "#C87342",
+          "#D6A448"
+        ],
+        "material_texture": "Ashlar stone ground floor, rounded horizontal cedar logs + Lincoln-log corners, vertical gable siding, slate roof",
+        "lighting_shadows": "Warm upward orange glow from smelting furnace; golden window light; cool moonlit snow roof",
+        "voxel_size_m": 0.075
+      },
+      "children": [
+        {
+          "code": "A5",
+          "id": "bldg.left_factory.stone_base",
+          "name": "Ashlar Stone Foundation",
+          "category": "architecture",
+          "dynamic": "static",
+          "image_pin": [
+            0.37,
+            0.59
+          ],
+          "image_bbox": [
+            0.24,
+            0.51,
+            0.44,
+            0.7
+          ],
+          "label_in_overview": false,
+          "transform": {
+            "pos": [
+              -8.4,
+              1.7,
+              -1.6
+            ],
+            "size": [
+              6.8,
+              3.4,
+              9.0
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "box",
+            "grey_tone": 0.58,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Solid rectilinear ground-floor stone masonry wall with projecting corner quoins",
+            "dimensions_m": "6.8W x 3.4H x 9.0D",
+            "palette_hex": [
+              "#7D848C",
+              "#646B74",
+              "#3F444C"
+            ],
+            "material_texture": "Individual protruding ashlar stone blocks with recessed dark mortar lines",
+            "lighting_shadows": "Strong furnace glow on +Z face; warm door-lantern light on +X street wall"
+          },
+          "children": []
+        },
+        {
+          "code": "A6",
+          "id": "bldg.left_factory.log_story",
+          "name": "Cedar Log Upper Story & Vertical Gable Pediment",
+          "category": "architecture",
+          "dynamic": "static",
+          "image_pin": [
+            0.31,
+            0.36
+          ],
+          "image_bbox": [
+            0.24,
+            0.25,
+            0.44,
+            0.52
+          ],
+          "label_in_overview": false,
+          "transform": {
+            "pos": [
+              -8.4,
+              6.6,
+              -1.6
+            ],
+            "size": [
+              6.6,
+              6.4,
+              8.8
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "box",
+            "grey_tone": 0.66,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Stacked horizontal rounded cedar logs w/ protruding notched Lincoln-log corners",
+            "dimensions_m": "6.6W x 6.4H x 8.8D",
+            "palette_hex": [
+              "#7A4F2B",
+              "#926138",
+              "#331E10",
+              "#B88554"
+            ],
+            "material_texture": "Rounded log relief with dark horizontal chinking grooves & pale log end-grain",
+            "lighting_shadows": "Deep crevice AO between every log course; warm spill from upper windows"
+          },
+          "children": []
+        },
+        {
+          "code": "A7",
+          "id": "bldg.left_factory.roof",
+          "name": "Patchy-Snow Weathered Slate Gable Roof & Icicles [ORANGE #1]",
+          "category": "architecture",
+          "dynamic": "static",
+          "image_pin": [
+            0.35,
+            0.21
+          ],
+          "image_bbox": [
+            0.22,
+            0.16,
+            0.44,
+            0.29
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              -8.4,
+              11.4,
+              -1.6
+            ],
+            "size": [
+              7.6,
+              3.2,
+              9.8
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "gable_prism",
+            "grey_tone": 0.78,
+            "params": {
+              "ridge_axis": "x"
+            }
+          },
+          "appearance": {
+            "shape": "Pitched gable roof (ridge along X) with overhanging eaves, vertical gable siding, icicles",
+            "dimensions_m": "7.6W x 3.2H x 9.8D",
+            "palette_hex": [
+              "#3A434E",
+              "#2D353F",
+              "#EDF4FC",
+              "#D2ECFF"
+            ],
+            "material_texture": "Stepped dark weathered slate shingles clearly exposed mid-slope; snow banked on ridge, verges & eaves",
+            "lighting_shadows": "Bright moonlit white snow edges contrasting against dark charcoal-slate middle slope",
+            "callout": "ORANGE CIRCLE #1: Partially melted / windblown snow exposing weathered dark slate"
+          },
+          "children": []
+        },
+        {
+          "code": "A8",
+          "id": "bldg.left_factory.chimney",
+          "name": "Tall Brick Chimney w/ Stone Crown & Smoke Plume",
+          "category": "architecture",
+          "dynamic": "dynamic: billowing smoke plume rises from flue",
+          "image_pin": [
+            0.29,
+            0.15
+          ],
+          "image_bbox": [
+            0.27,
+            0.11,
+            0.31,
+            0.24
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              -9.8,
+              12.9,
+              0.6
+            ],
+            "size": [
+              1.35,
+              3.6,
+              1.35
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "box",
+            "grey_tone": 0.54,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Square red-brick stack rising through roof slope with stepped gray stone cap",
+            "dimensions_m": "1.35W x 3.6H x 1.35D",
+            "palette_hex": [
+              "#8E4234",
+              "#733227",
+              "#646B74",
+              "#EDF4FC"
+            ],
+            "material_texture": "Micro-voxel red brick courses + dark stone cap + translucent rising smoke clouds",
+            "lighting_shadows": "Backlit silhouette against moonlit sky"
+          },
+          "children": []
+        },
+        {
+          "code": "A9",
+          "id": "bldg.left_factory.windows",
+          "name": "2 Recessed Glowing Upper Front Windows + Circular Attic Window",
+          "category": "architecture",
+          "dynamic": "static (HDR warm emission)",
+          "image_pin": [
+            0.31,
+            0.32
+          ],
+          "image_bbox": [
+            0.27,
+            0.29,
+            0.36,
+            0.36
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              -8.4,
+              8.2,
+              2.85
+            ],
+            "size": [
+              4.2,
+              1.5,
+              0.3
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "window_pair",
+            "grey_tone": 0.9,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Two 4-pane recessed timber-framed front windows (+Z) w/ snowy sills + round attic window (+X)",
+            "dimensions_m": "1.18W x 1.42H each; round attic R=0.62m",
+            "palette_hex": [
+              "#FFE28A",
+              "#FFA43B",
+              "#3F2715",
+              "#EDF4FC"
+            ],
+            "material_texture": "HDR warm golden glass recessed inside dark timber frames & mullions",
+            "lighting_shadows": "Emits warm golden bloom & bounces soft amber glow onto adjacent logs"
+          },
+          "children": []
+        },
+        {
+          "code": "A10",
+          "id": "bldg.left_factory.furnace",
+          "name": "Exterior Cast-Iron & Stone Roaring Smelting Furnace",
+          "category": "architecture",
+          "dynamic": "dynamic: roaring orange-gold flames + flickering OmniLight3D",
+          "image_pin": [
+            0.26,
+            0.65
+          ],
+          "image_bbox": [
+            0.22,
+            0.58,
+            0.3,
+            0.72
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              -8.25,
+              1.5,
+              4.05
+            ],
+            "size": [
+              2.4,
+              3.0,
+              2.4
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "box",
+            "grey_tone": 0.46,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Industrial riveted cast-iron boiler stove on stone plinth w/ arched firebox & vertical glowing ash grate",
+            "dimensions_m": "2.4W x 3.0H x 2.4D",
+            "palette_hex": [
+              "#3B4048",
+              "#646B74",
+              "#FF5A12",
+              "#FFE99A"
+            ],
+            "material_texture": "Riveted dark iron plates, snow-dusted top shoulder, blazing molten firebox",
+            "lighting_shadows": "Strongest warm orange-amber light source on left side of plaza"
+          },
+          "children": []
+        },
+        {
+          "code": "A11",
+          "id": "bldg.left_factory.copper_pipes",
+          "name": "Riveted Copper Boiler Pipes, Elbow, Flanges & Pressure Gauge",
+          "category": "architecture",
+          "dynamic": "dynamic: billowing white steam vents from elbow joint",
+          "image_pin": [
+            0.28,
+            0.47
+          ],
+          "image_bbox": [
+            0.25,
+            0.4,
+            0.33,
+            0.64
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              -7.8,
+              4.4,
+              3.85
+            ],
+            "size": [
+              2.2,
+              4.2,
+              1.6
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "copper_pipes",
+            "grey_tone": 0.62,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Main vertical flanged copper stack curving 90-deg into wall + brass gauge + secondary pipe into front gear hub",
+            "dimensions_m": "Main pipe R=0.40m H=3.6m; secondary R=0.25m",
+            "palette_hex": [
+              "#C87342",
+              "#9B512A",
+              "#D6A448"
+            ],
+            "material_texture": "Metallic riveted burnished copper with brass flange rings",
+            "lighting_shadows": "Catches warm upward orange reflection from smelting furnace"
+          },
+          "children": []
+        },
+        {
+          "code": "A12",
+          "id": "bldg.left_factory.gears",
+          "name": "3 Spinning Toothed Brass Cogwheels (1 Front + 2 Street-Side)",
+          "category": "architecture",
+          "dynamic": "dynamic: continuous counter-rotating brass gears",
+          "image_pin": [
+            0.35,
+            0.45
+          ],
+          "image_bbox": [
+            0.31,
+            0.41,
+            0.43,
+            0.52
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              -6.35,
+              5.8,
+              2.98
+            ],
+            "size": [
+              2.4,
+              2.4,
+              0.35
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "gear_set_left",
+            "grey_tone": 0.68,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Finely toothed spoked brass gears: 1 large on +Z facade, 2 meshed gears on +X street facade",
+            "dimensions_m": "Front R=1.22m; Street R=1.25m & R=0.88m",
+            "palette_hex": [
+              "#D6A448",
+              "#9B512A",
+              "#3B4048"
+            ],
+            "material_texture": "Metallic brass rims/teeth/spokes with dark iron central hubs",
+            "lighting_shadows": "Warm specular highlights on lower teeth; crisp wall shadow behind spokes"
+          },
+          "children": []
+        },
+        {
+          "code": "A13",
+          "id": "bldg.left_factory.entryway",
+          "name": "Left Street Entryway (4 Stone Steps, Door, Lantern & Garland)",
+          "category": "architecture",
+          "dynamic": "static",
+          "image_pin": [
+            0.41,
+            0.6
+          ],
+          "image_bbox": [
+            0.38,
+            0.53,
+            0.44,
+            0.69
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              -4.7,
+              1.5,
+              0.3
+            ],
+            "size": [
+              1.0,
+              3.2,
+              3.6
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "entry_stairs",
+            "grey_tone": 0.6,
+            "params": {
+              "dir": "+x"
+            }
+          },
+          "appearance": {
+            "shape": "Recessed wooden street door atop 4 stone steps, wall lantern on left, glowing window right, double-loop garland above",
+            "dimensions_m": "3.6m street frontage x 3.2H",
+            "palette_hex": [
+              "#5B361B",
+              "#7D848C",
+              "#1F5C35",
+              "#C82028",
+              "#FFE57F"
+            ],
+            "material_texture": "Paneled timber door, ashlar stairs, lush holly garland w/ red bow & fairy bulbs",
+            "lighting_shadows": "Warm local glow from entry lantern"
+          },
+          "children": []
+        },
+        {
+          "code": "E2",
+          "id": "char.furnace_elf",
+          "name": "Furnace Tender Elf (Beside Smelting Furnace)",
+          "category": "character",
+          "dynamic": "dynamic: tending smelting fire",
+          "image_pin": [
+            0.23,
+            0.7
+          ],
+          "image_bbox": [
+            0.21,
+            0.66,
+            0.25,
+            0.75
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              -6.8,
+              0.08,
+              8.0
+            ],
+            "size": [
+              0.62,
+              1.25,
+              0.55
+            ],
+            "rot_deg": [
+              0,
+              140,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "elf_worker",
+            "grey_tone": 0.7,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Small micro-voxel worker Elf in red knit cap and green coat standing facing the furnace",
+            "dimensions_m": "0.62W x 1.25H x 0.55D",
+            "palette_hex": [
+              "#BA242B",
+              "#1F5E38",
+              "#ECE5D8",
+              "#472B16"
+            ],
+            "material_texture": "Matte wool knit & leather boots",
+            "lighting_shadows": "Strongly warm-lit on front by roaring furnace firebox"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "code": "B2",
+      "id": "bldg.skybridge",
+      "name": "Elevated Overhead Gift Conveyor Skybridge",
+      "category": "building",
+      "dynamic": "static structure with dynamic moving wrapped gifts",
+      "image_pin": [
+        0.54,
+        0.32
+      ],
+      "image_bbox": [
+        0.4,
+        0.25,
+        0.68,
+        0.43
+      ],
+      "label_in_overview": true,
+      "transform": {
+        "pos": [
+          0.0,
+          7.4,
+          -1.6
+        ],
+        "size": [
+          10.6,
+          3.6,
+          2.8
+        ],
+        "rot_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "cardboard": {
+        "shape": "skybridge_assembly",
+        "grey_tone": 0.64,
+        "params": {}
+      },
+      "appearance": {
+        "shape": "5-bay open-timber covered conveyor bridge spanning between Left & Right Factories above the street",
+        "dimensions_m": "10.6W x 3.6H x 2.8D (clear height 7.4m above cobblestones)",
+        "palette_hex": [
+          "#3F2715",
+          "#7A4F2B",
+          "#3A434E",
+          "#EDF4FC",
+          "#C82028",
+          "#2669CC",
+          "#F0C43C"
+        ],
+        "material_texture": "Dark timber posts & 45-deg knee braces, curved end corbel brackets, pierced parapet fretwork, snowy slate roof",
+        "lighting_shadows": "Warm gallery light illuminates colorful wrapped presents; underside casts dramatic arch shadow",
+        "voxel_size_m": 0.07
+      },
+      "children": [
+        {
+          "code": "A15",
+          "id": "bldg.skybridge.corbel_arch",
+          "name": "Curved Open Timber Corbel Arch Brackets & Fretwork Fascia",
+          "category": "architecture",
+          "dynamic": "static",
+          "image_pin": [
+            0.44,
+            0.4
+          ],
+          "image_bbox": [
+            0.4,
+            0.36,
+            0.68,
+            0.43
+          ],
+          "label_in_overview": false,
+          "transform": {
+            "pos": [
+              0.0,
+              6.6,
+              -1.6
+            ],
+            "size": [
+              10.4,
+              1.8,
+              2.6
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "none",
+            "grey_tone": 0.5,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Open curved wooden corbel brackets at both bridge ends + pierced decorative parapet fascia",
+            "palette_hex": [
+              "#3F2715",
+              "#4E3019"
+            ],
+            "material_texture": "Carved dark timber beams",
+            "lighting_shadows": "Dark crisp silhouette framing the receding snowy canyon cottages"
+          },
+          "children": []
+        },
+        {
+          "code": "A16",
+          "id": "bldg.skybridge.roof",
+          "name": "Pitched Patchy-Snow Skybridge Gallery Roof",
+          "category": "architecture",
+          "dynamic": "static",
+          "image_pin": [
+            0.54,
+            0.27
+          ],
+          "image_bbox": [
+            0.4,
+            0.25,
+            0.68,
+            0.3
+          ],
+          "label_in_overview": false,
+          "transform": {
+            "pos": [
+              0.0,
+              10.2,
+              -1.6
+            ],
+            "size": [
+              10.8,
+              1.0,
+              3.2
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "none",
+            "grey_tone": 0.78,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Shallow-pitched slate shingle gallery roof w/ windblown patchy snow & fine icicles",
+            "palette_hex": [
+              "#3A434E",
+              "#EDF4FC",
+              "#D2ECFF"
+            ],
+            "material_texture": "Stepped dark shingles partially snow-covered",
+            "lighting_shadows": "Cool moonlit ridge catching Aurora reflections"
+          },
+          "children": []
+        },
+        {
+          "code": "P4",
+          "id": "bldg.skybridge.conveyor_gifts",
+          "name": "6 Animated Colorful Wrapped Presents on Conveyor",
+          "category": "prop",
+          "dynamic": "dynamic: glides continuously left-to-right across skybridge",
+          "image_pin": [
+            0.57,
+            0.34
+          ],
+          "image_bbox": [
+            0.42,
+            0.32,
+            0.66,
+            0.37
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              0.0,
+              7.85,
+              -1.55
+            ],
+            "size": [
+              9.2,
+              0.85,
+              0.85
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "none",
+            "grey_tone": 0.84,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "6 bright cube & tall rectangular ribbon-wrapped Christmas presents w/ bows",
+            "palette_hex": [
+              "#BA242B",
+              "#2669CC",
+              "#F0C43C",
+              "#8E34B8",
+              "#1F5E38"
+            ],
+            "material_texture": "Crisp festive wrapping paper & metallic gold/red ribbons",
+            "lighting_shadows": "Warm overhead gallery light makes gifts glow vividly against twilight sky"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "code": "B3",
+      "id": "bldg.right_factory",
+      "name": "Right Grand Factory Hall",
+      "category": "building",
+      "dynamic": "static (twin gears spin, chimney & smokestacks emit smoke)",
+      "image_pin": [
+        0.71,
+        0.3
+      ],
+      "image_bbox": [
+        0.64,
+        0.08,
+        0.86,
+        0.69
+      ],
+      "label_in_overview": true,
+      "transform": {
+        "pos": [
+          8.4,
+          0.0,
+          -1.6
+        ],
+        "size": [
+          6.8,
+          13.6,
+          9.0
+        ],
+        "rot_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "cardboard": {
+        "shape": "group",
+        "grey_tone": 0.68,
+        "params": {}
+      },
+      "appearance": {
+        "shape": "Tall two-story log-and-stone factory hall mirroring Left Factory on east side of canyon",
+        "dimensions_m": "6.8W x 13.6H x 9.0D",
+        "palette_hex": [
+          "#7A4F2B",
+          "#7D848C",
+          "#3A434E",
+          "#EDF4FC",
+          "#8E4234",
+          "#D6A448",
+          "#C87342"
+        ],
+        "material_texture": "Ashlar stone ground story, horizontal cedar logs, vertical gable siding, patchy slate roof",
+        "lighting_shadows": "Warm street entry lanterns + warm bounce from Front-Right Workshop windows",
+        "voxel_size_m": 0.075
+      },
+      "children": [
+        {
+          "code": "A19",
+          "id": "bldg.right_factory.body",
+          "name": "Stone Ground Story & Cedar Log Upper Hall",
+          "category": "architecture",
+          "dynamic": "static",
+          "image_pin": [
+            0.71,
+            0.33
+          ],
+          "image_bbox": [
+            0.65,
+            0.22,
+            0.84,
+            0.68
+          ],
+          "label_in_overview": false,
+          "transform": {
+            "pos": [
+              8.4,
+              5.1,
+              -1.6
+            ],
+            "size": [
+              6.8,
+              10.2,
+              9.0
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "box",
+            "grey_tone": 0.64,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Ashlar stone base (3.4m) + horizontal cedar log hall (6.8m) w/ notched corners & round attic window",
+            "dimensions_m": "6.8W x 10.2H x 9.0D",
+            "palette_hex": [
+              "#7D848C",
+              "#7A4F2B",
+              "#4E3019",
+              "#FFE28A"
+            ],
+            "material_texture": "Bulging stone masonry below, rounded cedar logs above",
+            "lighting_shadows": "Warm glow from flanking entry lanterns & round attic window"
+          },
+          "children": []
+        },
+        {
+          "code": "A20",
+          "id": "bldg.right_factory.roof",
+          "name": "Patchy-Snow Slate Gable Roof & Icicles [ORANGE #2]",
+          "category": "architecture",
+          "dynamic": "static",
+          "image_pin": [
+            0.78,
+            0.19
+          ],
+          "image_bbox": [
+            0.64,
+            0.13,
+            0.86,
+            0.25
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              8.4,
+              11.85,
+              -1.6
+            ],
+            "size": [
+              7.6,
+              3.35,
+              9.8
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "gable_prism",
+            "grey_tone": 0.78,
+            "params": {
+              "ridge_axis": "x"
+            }
+          },
+          "appearance": {
+            "shape": "Pitched gable roof (ridge along X) w/ dark weathered slate exposed between chimneys & snow edges",
+            "dimensions_m": "7.6W x 3.35H x 9.8D",
+            "palette_hex": [
+              "#3A434E",
+              "#2D353F",
+              "#EDF4FC",
+              "#D2ECFF"
+            ],
+            "material_texture": "Stepped dark slate shingles + thick snow drifts along ridge, verges & eaves + icicles",
+            "lighting_shadows": "Bright moonlit snow border around dark slate patch",
+            "callout": "ORANGE CIRCLE #2: Exposed dark weathered slate shingles between chimneys"
+          },
+          "children": []
+        },
+        {
+          "code": "A21",
+          "id": "bldg.right_factory.chimneys",
+          "name": "Brick Chimney + Twin Iron Smokestacks w/ Smoke Plumes",
+          "category": "architecture",
+          "dynamic": "dynamic: twin rising smoke plumes",
+          "image_pin": [
+            0.76,
+            0.12
+          ],
+          "image_bbox": [
+            0.71,
+            0.06,
+            0.84,
+            0.2
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              9.5,
+              13.4,
+              0.0
+            ],
+            "size": [
+              3.4,
+              3.6,
+              1.5
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "right_chimneys",
+            "grey_tone": 0.5,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Large red-brick chimney w/ stone cap (left) + twin tall dark collared iron smokestacks (right)",
+            "dimensions_m": "Brick 1.35x3.6m; Iron stacks 0.45x3.2m & 0.38x2.8m",
+            "palette_hex": [
+              "#8E4234",
+              "#3B4048",
+              "#646B74"
+            ],
+            "material_texture": "Red brick masonry + matte dark wrought iron pipes + billowing smoke",
+            "lighting_shadows": "Crisp twilight silhouette against Aurora sky"
+          },
+          "children": []
+        },
+        {
+          "code": "A22",
+          "id": "bldg.right_factory.gears",
+          "name": "Twin Meshed Spinning Brass Cogwheels (-X Street Wall)",
+          "category": "architecture",
+          "dynamic": "dynamic: counter-rotating meshed brass gears",
+          "image_pin": [
+            0.67,
+            0.47
+          ],
+          "image_bbox": [
+            0.65,
+            0.42,
+            0.69,
+            0.52
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              4.92,
+              5.65,
+              -0.7
+            ],
+            "size": [
+              0.35,
+              2.3,
+              3.6
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "gear_set_right",
+            "grey_tone": 0.68,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Two intermeshed spoked metallic brass cogwheels mounted on east street facade",
+            "dimensions_m": "R=1.12m (front) & R=0.86m (rear)",
+            "palette_hex": [
+              "#D6A448",
+              "#9B512A",
+              "#3B4048"
+            ],
+            "material_texture": "Metallic brass teeth & spokes",
+            "lighting_shadows": "Warm street glow glints off brass rim"
+          },
+          "children": []
+        },
+        {
+          "code": "A23",
+          "id": "bldg.right_factory.entryway",
+          "name": "4 Stepped Stone Stairs, Door & 2 Flanking Lanterns [PINK]",
+          "category": "architecture",
+          "dynamic": "static (lanterns flicker softly)",
+          "image_pin": [
+            0.66,
+            0.63
+          ],
+          "image_bbox": [
+            0.63,
+            0.56,
+            0.69,
+            0.69
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              4.5,
+              1.4,
+              -0.7
+            ],
+            "size": [
+              1.3,
+              2.8,
+              2.4
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "entry_stairs",
+            "grey_tone": 0.58,
+            "params": {
+              "dir": "-x"
+            }
+          },
+          "appearance": {
+            "shape": "4 wide snow-dusted stone stairs leading to paneled timber door flanked by 2 glowing wall lanterns + garland",
+            "dimensions_m": "1.3D x 2.8H x 2.4W",
+            "palette_hex": [
+              "#7D848C",
+              "#5B361B",
+              "#FFDF85",
+              "#1F5C35",
+              "#C82028"
+            ],
+            "material_texture": "Ashlar stone stairs, warm paneled wood door, iron-caged lanterns",
+            "lighting_shadows": "Twin warm wall lanterns cast bright golden pools onto stone steps",
+            "callout": "PINK CIRCLE: Stepped stone stairs & flanking lanterns"
+          },
+          "children": []
+        },
+        {
+          "code": "A24",
+          "id": "bldg.right_factory.copper_manifold",
+          "name": "Copper Boiler Pressure Tank, Curved Pipes & Valve [PINK]",
+          "category": "architecture",
+          "dynamic": "static",
+          "image_pin": [
+            0.72,
+            0.65
+          ],
+          "image_bbox": [
+            0.69,
+            0.58,
+            0.76,
+            0.72
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              4.45,
+              1.65,
+              2.0
+            ],
+            "size": [
+              1.2,
+              3.2,
+              1.9
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "copper_manifold",
+            "grey_tone": 0.62,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Vertical riveted copper pressure tank w/ brass girth bands, curved pipe manifold & round valve wheel",
+            "dimensions_m": "1.2W x 3.2H x 1.9D",
+            "palette_hex": [
+              "#C87342",
+              "#9B512A",
+              "#D6A448",
+              "#B82626"
+            ],
+            "material_texture": "Burnished metallic copper, brass collars, red handwheel",
+            "lighting_shadows": "Warm reflections from adjacent lanterns & Front-Right lower window",
+            "callout": "PINK CIRCLE: Intricate copper steam pressure manifold at building junction"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "code": "B4",
+      "id": "bldg.front_right_workshop",
+      "name": "Front-Right Gabled Log Workshop & Timber Porch",
+      "category": "building",
+      "dynamic": "static (fairy lights & porch lantern glow warmly)",
+      "image_pin": [
+        0.84,
+        0.45
+      ],
+      "image_bbox": [
+        0.69,
+        0.17,
+        1.0,
+        0.87
+      ],
+      "label_in_overview": true,
+      "transform": {
+        "pos": [
+          9.2,
+          0.0,
+          8.6
+        ],
+        "size": [
+          6.4,
+          10.3,
+          10.8
+        ],
+        "rot_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "cardboard": {
+        "shape": "group",
+        "grey_tone": 0.7,
+        "params": {}
+      },
+      "appearance": {
+        "shape": "Stepped-forward 2-story gabled workshop cottage facing +Z w/ street-side dormer & front covered porch",
+        "dimensions_m": "6.4W x 10.3H x 10.8D (including front porch & steps)",
+        "palette_hex": [
+          "#7A4F2B",
+          "#7D848C",
+          "#3A434E",
+          "#EDF4FC",
+          "#FFE28A",
+          "#1F5C35",
+          "#C82028"
+        ],
+        "material_texture": "Ashlar stone ground story, rounded cedar logs w/ notched corners, vertical gable boards, patchy slate roofs",
+        "lighting_shadows": "Rich golden glow from 6-pane front window, circular attic window, dormer & covered porch lantern",
+        "voxel_size_m": 0.075
+      },
+      "children": [
+        {
+          "code": "A26",
+          "id": "bldg.front_right.body",
+          "name": "Stone Ground Floor & Cedar Log Upper Floor",
+          "category": "architecture",
+          "dynamic": "static",
+          "image_pin": [
+            0.85,
+            0.46
+          ],
+          "image_bbox": [
+            0.7,
+            0.35,
+            0.98,
+            0.82
+          ],
+          "label_in_overview": false,
+          "transform": {
+            "pos": [
+              9.2,
+              3.45,
+              8.6
+            ],
+            "size": [
+              6.2,
+              6.9,
+              7.2
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "box",
+            "grey_tone": 0.64,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Ashlar stone ground story (3.1m) + rounded cedar log 2nd story (3.8m) w/ notched corners",
+            "dimensions_m": "6.2W x 6.9H x 7.2D",
+            "palette_hex": [
+              "#7D848C",
+              "#7A4F2B",
+              "#4E3019",
+              "#B88554"
+            ],
+            "material_texture": "Protruding stone blocks below, horizontal hewn logs above",
+            "lighting_shadows": "Warm window & garland fairy-light wash on both +Z and -X walls"
+          },
+          "children": []
+        },
+        {
+          "code": "A27",
+          "id": "bldg.front_right.roof",
+          "name": "Pitched Patchy-Snow Slate Gable Roof w/ Stepped Rafters",
+          "category": "architecture",
+          "dynamic": "static",
+          "image_pin": [
+            0.88,
+            0.22
+          ],
+          "image_bbox": [
+            0.69,
+            0.17,
+            1.0,
+            0.41
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              9.2,
+              8.6,
+              8.6
+            ],
+            "size": [
+              7.2,
+              3.4,
+              8.0
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "gable_prism",
+            "grey_tone": 0.78,
+            "params": {
+              "ridge_axis": "z"
+            }
+          },
+          "appearance": {
+            "shape": "Steep pitched gable roof (ridge along Z) w/ stepped dark-timber rafter fascia & organic snow blanket",
+            "dimensions_m": "7.2W x 3.4H x 8.0D",
+            "palette_hex": [
+              "#3A434E",
+              "#EDF4FC",
+              "#3F2715",
+              "#D2ECFF"
+            ],
+            "material_texture": "Weathered slate shingles + thick snow drifts + delicate eave icicles",
+            "lighting_shadows": "Crisp cool moonlit snow slopes; vertical dark-wood gable pediment below"
+          },
+          "children": []
+        },
+        {
+          "code": "A28",
+          "id": "bldg.front_right.dormer",
+          "name": "Pitched Snowy Roof Dormer w/ Glowing Window [RED CIRCLE]",
+          "category": "architecture",
+          "dynamic": "static",
+          "image_pin": [
+            0.76,
+            0.3
+          ],
+          "image_bbox": [
+            0.73,
+            0.24,
+            0.82,
+            0.35
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              7.5,
+              8.3,
+              8.2
+            ],
+            "size": [
+              2.4,
+              2.2,
+              2.1
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "dormer",
+            "grey_tone": 0.74,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Cedar-log gabled dormer jutting out of -X street-facing roof slope w/ glowing 4-pane window & snowy roof",
+            "dimensions_m": "2.4D x 2.2H x 2.1W",
+            "palette_hex": [
+              "#7A4F2B",
+              "#FFE28A",
+              "#EDF4FC",
+              "#3A434E"
+            ],
+            "material_texture": "Log cheek walls, glowing golden panes, patchy-snow miniature gable roof",
+            "lighting_shadows": "Warm dormer window glow illuminates adjacent roof snow",
+            "callout": "RED CIRCLE: Pitched snowy roof dormer on street-facing roof slope"
+          },
+          "children": []
+        },
+        {
+          "code": "A29",
+          "id": "bldg.front_right.attic_window",
+          "name": "Circular/Octagonal Carved Wooden Attic Window [BLUE CIRCLE]",
+          "category": "architecture",
+          "dynamic": "static (HDR warm emission)",
+          "image_pin": [
+            0.89,
+            0.3
+          ],
+          "image_bbox": [
+            0.87,
+            0.27,
+            0.91,
+            0.33
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              9.2,
+              8.35,
+              12.25
+            ],
+            "size": [
+              1.45,
+              1.45,
+              0.25
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "round_window",
+            "grey_tone": 0.9,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "8-sided/circular recessed wooden-bezel attic window w/ cross mullions in vertical-board gable",
+            "dimensions_m": "Diameter 1.45m",
+            "palette_hex": [
+              "#FFE28A",
+              "#FFA43B",
+              "#3F2715",
+              "#7A4F2B"
+            ],
+            "material_texture": "Carved timber circular bezel + blazing golden quatrefoil glass",
+            "lighting_shadows": "Bright golden beacon in upper-right gable triangle",
+            "callout": "BLUE CIRCLE: True circular wooden-bezel glowing attic window"
+          },
+          "children": []
+        },
+        {
+          "code": "A30",
+          "id": "bldg.front_right.shuttered_window",
+          "name": "6-Pane Shuttered Glowing Front Window & Side Windows",
+          "category": "architecture",
+          "dynamic": "static (HDR warm emission)",
+          "image_pin": [
+            0.89,
+            0.45
+          ],
+          "image_bbox": [
+            0.86,
+            0.4,
+            0.93,
+            0.5
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              9.2,
+              5.05,
+              12.22
+            ],
+            "size": [
+              2.2,
+              1.65,
+              0.22
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "shuttered_window",
+            "grey_tone": 0.9,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "6-pane (2x3) glowing front window flanked by 2 slatted dark timber shutters + 3 glowing street-side windows",
+            "dimensions_m": "1.36W x 1.52H pane + 0.38m hinged shutters each side",
+            "palette_hex": [
+              "#FFE28A",
+              "#FFA43B",
+              "#3F2715",
+              "#4E3019"
+            ],
+            "material_texture": "HDR warm candlelight glass, dark timber mullions & louvered shutters",
+            "lighting_shadows": "Casts warm golden rectangle onto snowy porch awning roof below"
+          },
+          "children": []
+        },
+        {
+          "code": "A31",
+          "id": "bldg.front_right.garlands",
+          "name": "Double-Loop Garlands w/ Crimson Bows & Fairy Lights [BLUE]",
+          "category": "architecture",
+          "dynamic": "static (HDR golden & ruby fairy bulbs)",
+          "image_pin": [
+            0.89,
+            0.38
+          ],
+          "image_bbox": [
+            0.7,
+            0.35,
+            0.98,
+            0.59
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              9.2,
+              6.75,
+              12.32
+            ],
+            "size": [
+              6.0,
+              0.65,
+              0.25
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "garland_arcs",
+            "grey_tone": 0.86,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Double-loop (loops=2) swooping evergreen holly swags meeting at sculpted center crimson ribbon bows",
+            "dimensions_m": "Front gable span 6.0m; street upper/lower spans 6.8m; porch span 5.2m",
+            "palette_hex": [
+              "#1F5C35",
+              "#C82028",
+              "#FFE57F",
+              "#FF3E34"
+            ],
+            "material_texture": "Lush evergreen voxel garlands studded w/ HDR warm golden & ruby fairy bulbs",
+            "lighting_shadows": "Tiny HDR fairy blooms trace warm festive accents across dark cedar logs",
+            "callout": "BLUE CIRCLE: Exact double-loop garlands with central crimson bows"
+          },
+          "children": []
+        },
+        {
+          "code": "A32",
+          "id": "bldg.front_right.porch",
+          "name": "Covered Timber Porch, Double Door, Lantern & 4 Stone Steps",
+          "category": "architecture",
+          "dynamic": "static (hanging porch lantern glows warmly)",
+          "image_pin": [
+            0.91,
+            0.7
+          ],
+          "image_bbox": [
+            0.81,
+            0.59,
+            1.0,
+            0.86
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              9.2,
+              1.8,
+              13.6
+            ],
+            "size": [
+              5.8,
+              3.2,
+              3.0
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "porch_assembly",
+            "grey_tone": 0.6,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Raised stone deck + 4 wide stone steps w/ cheek walls + 4 timber posts & railings + double paneled door + wall lantern",
+            "dimensions_m": "5.8W x 3.2H x 3.0D",
+            "palette_hex": [
+              "#7D848C",
+              "#3F2715",
+              "#5B361B",
+              "#FFDF85"
+            ],
+            "material_texture": "Ashlar stone porch & steps, heavy dark timber columns/rails, paneled double door",
+            "lighting_shadows": "Cozy golden porch lantern illuminates double door, stone walls & porch gift box"
+          },
+          "children": []
+        },
+        {
+          "code": "A33",
+          "id": "bldg.front_right.porch_awning",
+          "name": "Sloped Patchy-Snow Weathered Slate Porch Awning [ORANGE #3]",
+          "category": "architecture",
+          "dynamic": "static",
+          "image_pin": [
+            0.91,
+            0.55
+          ],
+          "image_bbox": [
+            0.81,
+            0.51,
+            1.0,
+            0.6
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              9.2,
+              3.45,
+              13.65
+            ],
+            "size": [
+              6.4,
+              0.85,
+              2.9
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "sloped_awning",
+            "grey_tone": 0.76,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Sloped shed awning roof w/ dark weathered slate shingles exposed upper-right & snow banked front/left + icicles",
+            "dimensions_m": "6.4W x 0.85H x 2.9D",
+            "palette_hex": [
+              "#3A434E",
+              "#2D353F",
+              "#EDF4FC",
+              "#D2ECFF"
+            ],
+            "material_texture": "Stepped dark slate courses + thick white windblown snow drift on front/left edge",
+            "lighting_shadows": "Moonlit snow overhang contrasts against exposed dark charcoal shingles",
+            "callout": "ORANGE CIRCLE #3: Partially melted snow on porch awning exposing slate"
+          },
+          "children": []
+        },
+        {
+          "code": "P5",
+          "id": "prop.porch_gift",
+          "name": "Large Red-and-Gold Gift Box on Porch Deck",
+          "category": "prop",
+          "dynamic": "static",
+          "image_pin": [
+            0.95,
+            0.74
+          ],
+          "image_bbox": [
+            0.92,
+            0.7,
+            0.98,
+            0.78
+          ],
+          "label_in_overview": false,
+          "transform": {
+            "pos": [
+              10.8,
+              0.9,
+              13.3
+            ],
+            "size": [
+              0.85,
+              0.72,
+              0.85
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "box",
+            "grey_tone": 0.82,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Oversized red-wrapped present with crossing gold ribbons sitting behind right porch railing",
+            "palette_hex": [
+              "#BA242B",
+              "#F0C43C"
+            ],
+            "material_texture": "Matte festive wrap + satin gold ribbon",
+            "lighting_shadows": "Warmly lit directly by porch wall lantern above"
+          },
+          "children": []
+        },
+        {
+          "code": "P6",
+          "id": "prop.front_right_crates",
+          "name": "Braced Wooden Crates, Stacked Timber Beams & Gifts",
+          "category": "prop",
+          "dynamic": "static",
+          "image_pin": [
+            0.77,
+            0.76
+          ],
+          "image_bbox": [
+            0.7,
+            0.66,
+            0.84,
+            0.83
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              5.5,
+              0.55,
+              10.6
+            ],
+            "size": [
+              1.2,
+              1.1,
+              4.4
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "crate_row",
+            "grey_tone": 0.62,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Stacked timber beams beside porch + braced wooden crate w/ red gift + dark chests + wide packing crates w/ green gift",
+            "dimensions_m": "4.4m street-curb cluster",
+            "palette_hex": [
+              "#9B6A3A",
+              "#623E1E",
+              "#BA242B",
+              "#1F5E38",
+              "#F0C43C"
+            ],
+            "material_texture": "Diagonally braced wooden shipping crates, rough timber logs, wrapped presents",
+            "lighting_shadows": "Warm amber top-glow from ground-floor street window; snow pools around base"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "code": "Z7",
+      "id": "zone.canyon_and_vista",
+      "name": "Cobblestone Canyon, Receding Village, Elves, Mountains & Arctic Sky",
+      "category": "zone",
+      "dynamic": "mixed static terrain/buildings + dynamic carts/elves/sky/snow",
+      "image_pin": [
+        0.55,
+        0.55
+      ],
+      "image_bbox": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "label_in_overview": false,
+      "transform": {
+        "pos": [
+          0.0,
+          0.0,
+          -15.0
+        ],
+        "size": [
+          80.0,
+          42.0,
+          90.0
+        ],
+        "rot_deg": [
+          0,
+          0,
+          0
+        ]
+      },
+      "cardboard": {
+        "shape": "group",
+        "grey_tone": 0.72,
+        "params": {}
+      },
+      "appearance": {
+        "shape": "Central vanishing-point village canyon framed by towering snow-and-slate Alpine peaks & Aurora sky",
+        "palette_hex": [
+          "#6E7682",
+          "#EDF4FC",
+          "#465F7A",
+          "#22F59E",
+          "#8C4AE8"
+        ],
+        "material_texture": "3D cobblestone avenue, windblown snow curbs, distant log cottages, craggy mountains",
+        "lighting_shadows": "Receding warm streetlight glow dissolving into cool Arctic valley mist",
+        "voxel_size_m": 0.1
+      },
+      "children": [
+        {
+          "code": "T6",
+          "id": "terrain.cobblestone_avenue",
+          "name": "Individual 3D Cobblestone Avenue & Foreground Plaza",
+          "category": "terrain",
+          "dynamic": "static",
+          "image_pin": [
+            0.58,
+            0.86
+          ],
+          "image_bbox": [
+            0.38,
+            0.56,
+            0.98,
+            1.0
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              0.7,
+              0.0,
+              -8.0
+            ],
+            "size": [
+              14.5,
+              0.12,
+              74.0
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "road_plane",
+            "grey_tone": 0.56,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Winding cobblestone avenue flaring wide in foreground plaza, narrowing into receding village canyon",
+            "dimensions_m": "9.5m canyon width -> 15m foreground plaza",
+            "palette_hex": [
+              "#6E7682",
+              "#565F6B",
+              "#7E848C",
+              "#3A424E"
+            ],
+            "material_texture": "Offset rows of rounded blue-gray cobbles with frosty recessed mortar joints",
+            "lighting_shadows": "Catches cool moonlight sheen & warm pools from carts, porch & canyon lamps",
+            "voxel_size_m": 0.09
+          },
+          "children": []
+        },
+        {
+          "code": "T7",
+          "id": "terrain.curb_snow_drifts",
+          "name": "Organic Windblown Road-Edge Snow Drifts [YELLOW CIRCLE]",
+          "category": "terrain",
+          "dynamic": "static",
+          "image_pin": [
+            0.83,
+            0.84
+          ],
+          "image_bbox": [
+            0.64,
+            0.72,
+            0.9,
+            0.9
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              6.4,
+              0.1,
+              13.8
+            ],
+            "size": [
+              4.2,
+              0.22,
+              6.2
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "snow_drifts",
+            "grey_tone": 0.86,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Irregular windblown snow banks encroaching organically over BOTH road curbs, around crates & porch steps",
+            "dimensions_m": "Organic tongues 1.5m\u20133.5m deep, 0.15\u20130.30m high",
+            "palette_hex": [
+              "#EDF4FC",
+              "#C6DAF0"
+            ],
+            "material_texture": "Soft stepped micro-voxel snow aprons feathering onto exposed cobblestones",
+            "lighting_shadows": "Bright moonlit white contrasting sharply against dark blue-gray cobbles",
+            "callout": "YELLOW CIRCLE: Partly snow-covered cobblestone road edges & porch-step drift"
+          },
+          "children": []
+        },
+        {
+          "code": "B5",
+          "id": "bldg.canyon_left_row",
+          "name": "Receding Left Canyon Cottages (3 Gabled Snowy Cottages)",
+          "category": "building",
+          "dynamic": "static",
+          "image_pin": [
+            0.48,
+            0.47
+          ],
+          "image_bbox": [
+            0.43,
+            0.4,
+            0.56,
+            0.61
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              -6.2,
+              0.0,
+              -22.5
+            ],
+            "size": [
+              5.6,
+              8.2,
+              26.0
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "cottage_row_left",
+            "grey_tone": 0.64,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "3 diminishing snowy gabled log-and-stone cottages w/ brick chimneys, porch awnings & fairy eaves",
+            "dimensions_m": "5.4W x 7.8H x 6.2D each (scaled 0.98 -> 0.78)",
+            "palette_hex": [
+              "#7A4F2B",
+              "#7D848C",
+              "#EDF4FC",
+              "#FFE28A"
+            ],
+            "material_texture": "Log & stone facades, glowing warm windows, snowy patchy roofs",
+            "lighting_shadows": "Warm window & sidewalk lamp glow softening into cool valley fog"
+          },
+          "children": []
+        },
+        {
+          "code": "B6",
+          "id": "bldg.canyon_right_row",
+          "name": "Receding Right Canyon Cottages (3 Gabled Snowy Cottages)",
+          "category": "building",
+          "dynamic": "static",
+          "image_pin": [
+            0.62,
+            0.48
+          ],
+          "image_bbox": [
+            0.56,
+            0.4,
+            0.66,
+            0.61
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              6.2,
+              0.0,
+              -23.5
+            ],
+            "size": [
+              5.6,
+              8.2,
+              26.0
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "cottage_row_right",
+            "grey_tone": 0.64,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "3 diminishing snowy gabled cottages mirroring left canyon row w/ warm lit windows & lamps",
+            "dimensions_m": "5.4W x 7.8H x 6.2D each (scaled 0.98 -> 0.80)",
+            "palette_hex": [
+              "#7A4F2B",
+              "#7D848C",
+              "#EDF4FC",
+              "#FFE28A"
+            ],
+            "material_texture": "Log & stone facades, glowing warm windows, snowy patchy roofs",
+            "lighting_shadows": "Warm golden window beacons receding toward misty Alpine pass"
+          },
+          "children": []
+        },
+        {
+          "code": "E3",
+          "id": "char.fg_cart_team",
+          "name": "Foreground-Right Gift Cart Team (2 Elves + Spoked Cart)",
+          "category": "character",
+          "dynamic": "dynamic: rolls & patrols across foreground plaza",
+          "image_pin": [
+            0.7,
+            0.82
+          ],
+          "image_bbox": [
+            0.63,
+            0.72,
+            0.77,
+            0.91
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              4.0,
+              0.08,
+              15.6
+            ],
+            "size": [
+              2.4,
+              1.35,
+              1.4
+            ],
+            "rot_deg": [
+              0,
+              -64,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "cart_team",
+            "grey_tone": 0.74,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Green-hat Elf pulling left + Red-hat Elf pushing right of spoked wooden cart w/ 2 large blue & red gifts",
+            "dimensions_m": "Cart 1.4m + 2 Elves 1.25m tall",
+            "palette_hex": [
+              "#1F5E38",
+              "#BA242B",
+              "#9B6A3A",
+              "#2669CC",
+              "#F0C43C"
+            ],
+            "material_texture": "Matte wool elf uniforms, slatted crate cart w/ spoked wheels, bright gift boxes",
+            "lighting_shadows": "Crisp moonlight shadows cast across cobblestones"
+          },
+          "children": []
+        },
+        {
+          "code": "E4",
+          "id": "char.mid_left_cart_team",
+          "name": "Mid-Left Gift Cart Team (2 Elves + Loaded Cart)",
+          "category": "character",
+          "dynamic": "dynamic: patrols beside Left Factory & railway bend",
+          "image_pin": [
+            0.47,
+            0.68
+          ],
+          "image_bbox": [
+            0.43,
+            0.63,
+            0.51,
+            0.74
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              -1.5,
+              0.08,
+              6.4
+            ],
+            "size": [
+              2.2,
+              1.3,
+              1.3
+            ],
+            "rot_deg": [
+              0,
+              66,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "cart_team",
+            "grey_tone": 0.74,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Two worker Elves pushing/pulling wooden spoked handcart heaped with colorful Christmas gifts",
+            "dimensions_m": "Cart 1.3m + 2 Elves 1.22m tall",
+            "palette_hex": [
+              "#1F5E38",
+              "#BA242B",
+              "#9B6A3A",
+              "#F0C43C"
+            ],
+            "material_texture": "Micro-voxel wool, crate timber & colorful presents",
+            "lighting_shadows": "Soft shadows over snow-dusted cobblestones"
+          },
+          "children": []
+        },
+        {
+          "code": "E5",
+          "id": "char.street_worker_elves",
+          "name": "Midground & Canyon Street Elves (6 Elves + 2 Small Carts)",
+          "category": "character",
+          "dynamic": "dynamic: bustling village foot traffic",
+          "image_pin": [
+            0.6,
+            0.69
+          ],
+          "image_bbox": [
+            0.5,
+            0.58,
+            0.71,
+            0.76
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              2.8,
+              0.08,
+              4.0
+            ],
+            "size": [
+              5.0,
+              1.3,
+              18.0
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "elf_crowd",
+            "grey_tone": 0.72,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Handcart Elf (mid-right), standing center Elf, crate-inspecting red-hat Elf, sleigh-cart Elf & distant canyon Elves",
+            "dimensions_m": "1.20m tall each",
+            "palette_hex": [
+              "#BA242B",
+              "#1F5E38",
+              "#ECE5D8",
+              "#9B6A3A"
+            ],
+            "material_texture": "Micro-voxel worker elves & handcarts",
+            "lighting_shadows": "Soft ambient occlusion contact shadows on street"
+          },
+          "children": []
+        },
+        {
+          "code": "N6",
+          "id": "nature.alpine_left",
+          "name": "Towering Twin-Summit Left Alpine Mountain Massif",
+          "category": "nature",
+          "dynamic": "static",
+          "image_pin": [
+            0.16,
+            0.14
+          ],
+          "image_bbox": [
+            0.0,
+            0.02,
+            0.27,
+            0.38
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              -26.5,
+              0.0,
+              -48.0
+            ],
+            "size": [
+              36.0,
+              38.0,
+              32.0
+            ],
+            "rot_deg": [
+              0,
+              12,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "mountain_massif",
+            "grey_tone": 0.76,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Broad jagged twin-summit snow-and-slate Alpine massif rising steeply behind the pine forest",
+            "dimensions_m": "36W x 38H x 32D",
+            "palette_hex": [
+              "#EDF4FC",
+              "#C6DAF0",
+              "#465F7A",
+              "#2B4058"
+            ],
+            "material_texture": "Craggy faceted snow ridges & steep dark blue-slate cliff faces",
+            "lighting_shadows": "Moonlit snowy west faces; deep cool twilight shadow on east faces",
+            "voxel_size_m": 0.22
+          },
+          "children": []
+        },
+        {
+          "code": "N7",
+          "id": "nature.alpine_center",
+          "name": "Center Pyramidal Alpine Peak (Framed Above Skybridge)",
+          "category": "nature",
+          "dynamic": "static",
+          "image_pin": [
+            0.59,
+            0.2
+          ],
+          "image_bbox": [
+            0.43,
+            0.14,
+            0.65,
+            0.28
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              2.8,
+              0.0,
+              -58.0
+            ],
+            "size": [
+              30.0,
+              34.0,
+              28.0
+            ],
+            "rot_deg": [
+              0,
+              -15,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "mountain_massif",
+            "grey_tone": 0.78,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Iconic snow-capped pyramidal mountain peak centered cleanly between Left & Right Factories above Skybridge",
+            "dimensions_m": "30W x 34H x 28D",
+            "palette_hex": [
+              "#EDF4FC",
+              "#C6DAF0",
+              "#465F7A"
+            ],
+            "material_texture": "Faceted snow ridges with frosty aerial haze at base",
+            "lighting_shadows": "Crowned directly by flowing emerald Aurora ribbon",
+            "voxel_size_m": 0.22
+          },
+          "children": []
+        },
+        {
+          "code": "N8",
+          "id": "nature.alpine_right",
+          "name": "Right Alpine Mountain Massif & Far-Right Pines",
+          "category": "nature",
+          "dynamic": "static",
+          "image_pin": [
+            0.93,
+            0.15
+          ],
+          "image_bbox": [
+            0.83,
+            0.06,
+            1.0,
+            0.44
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              31.0,
+              0.0,
+              -46.0
+            ],
+            "size": [
+              34.0,
+              36.0,
+              30.0
+            ],
+            "rot_deg": [
+              0,
+              -8,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "mountain_massif",
+            "grey_tone": 0.76,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Towering snow-draped right mountain peak + rocky shoulder + distant spruce silhouettes behind Workshop",
+            "dimensions_m": "34W x 36H x 30D",
+            "palette_hex": [
+              "#EDF4FC",
+              "#C6DAF0",
+              "#465F7A",
+              "#193B2A"
+            ],
+            "material_texture": "Stepped snow-and-slate Alpine crags + conifer silhouettes",
+            "lighting_shadows": "Cool moonlit snow ridges fading softly into night sky",
+            "voxel_size_m": 0.22
+          },
+          "children": []
+        },
+        {
+          "code": "S1",
+          "id": "sky.full_moon",
+          "name": "Cratered Full Moon & Concentric Lunar Halo",
+          "category": "sky",
+          "dynamic": "static (subtle atmospheric shimmer)",
+          "image_pin": [
+            0.37,
+            0.09
+          ],
+          "image_bbox": [
+            0.34,
+            0.05,
+            0.39,
+            0.13
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              -14.0,
+              34.0,
+              -78.0
+            ],
+            "size": [
+              4.0,
+              4.0,
+              4.0
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "sky_marker",
+            "grey_tone": 0.94,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Crisp glowing full moon disc w/ subtle lunar maria craters right of Left Factory chimney",
+            "palette_hex": [
+              "#FFFFFF",
+              "#DCEBFF",
+              "#9FBCE0"
+            ],
+            "material_texture": "Procedural Godot 4 sky shader disc + concentric halo",
+            "lighting_shadows": "Primary directional cool moonlight source (elevation 42-deg, azimuth -28-deg)"
+          },
+          "children": []
+        },
+        {
+          "code": "S2",
+          "id": "sky.aurora_borealis",
+          "name": "Flowing Emerald-Cyan-Violet Aurora Borealis Ribbon",
+          "category": "sky",
+          "dynamic": "dynamic: gentle shimmering curtains in sky shader",
+          "image_pin": [
+            0.55,
+            0.09
+          ],
+          "image_bbox": [
+            0.42,
+            0.0,
+            0.73,
+            0.24
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              5.0,
+              36.0,
+              -80.0
+            ],
+            "size": [
+              32.0,
+              12.0,
+              2.0
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "sky_marker",
+            "grey_tone": 0.88,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "Graceful S-curved vertical-ray aurora curtain sweeping above Center Peak + faint far-left veil",
+            "palette_hex": [
+              "#33F59E",
+              "#28C8DC",
+              "#904CF2"
+            ],
+            "material_texture": "Procedural FBM vertical-curtain shader over starry midnight navy zenith",
+            "lighting_shadows": "Provides subtle cool teal ambient fill to shadows"
+          },
+          "children": []
+        },
+        {
+          "code": "S3",
+          "id": "fx.smoke_and_snow",
+          "name": "Billowing Chimney/Boiler Smoke Plumes & Arctic Snowfall",
+          "category": "fx",
+          "dynamic": "dynamic: 4 rising smoke plumes + drifting snowflakes",
+          "image_pin": [
+            0.24,
+            0.37
+          ],
+          "image_bbox": [
+            0.18,
+            0.0,
+            0.88,
+            0.45
+          ],
+          "label_in_overview": true,
+          "transform": {
+            "pos": [
+              -8.6,
+              15.0,
+              0.6
+            ],
+            "size": [
+              2.2,
+              4.5,
+              2.2
+            ],
+            "rot_deg": [
+              0,
+              0,
+              0
+            ]
+          },
+          "cardboard": {
+            "shape": "none",
+            "grey_tone": 0.86,
+            "params": {}
+          },
+          "appearance": {
+            "shape": "4 irregular billowing voxel-cloud plumes (Left Chimney, Left Copper Pipe, Right Chimney, Right Stacks) + snowfall",
+            "palette_hex": [
+              "#DCE6F2",
+              "#C0D0E4",
+              "#FFFFFF"
+            ],
+            "material_texture": "Soft translucent billowing micro-voxel puffs & drifting snow specks",
+            "lighting_shadows": "Moonlit silver-blue puffs against dark sky"
+          },
+          "children": []
+        }
+      ]
+    }
+  ],
+  "lights": [
+    {
+      "code": "L1",
+      "id": "light.moon_dir",
+      "name": "Primary Cool Silver Moonlight (Directional)",
+      "type": "DirectionalLight3D",
+      "color_hex": "#C2DEFF",
+      "energy": 1.35,
+      "casts_shadow": true,
+      "dynamic": "static",
+      "role": "Global cool blue-white key light casting soft shadows down-right across snow & cobbles"
+    },
+    {
+      "code": "L2",
+      "id": "light.aurora_fill",
+      "name": "Aurora Sky Rim Fill (Directional)",
+      "type": "DirectionalLight3D",
+      "color_hex": "#73C7D9",
+      "energy": 0.34,
+      "casts_shadow": false,
+      "dynamic": "static",
+      "role": "Subtle teal-blue shadow fill preventing crushed blacks"
+    },
+    {
+      "code": "L3",
+      "id": "light.hero_lantern",
+      "name": "Hero Explorer Elf Handheld Lantern",
+      "type": "OmniLight3D",
+      "pos": [
+        -2.55,
+        1.35,
+        18.75
+      ],
+      "color_hex": "#FFC757",
+      "energy": 6.2,
+      "range_m": 8.5,
+      "casts_shadow": true,
+      "dynamic": "dynamic (follows Hero Elf)",
+      "role": "Casts signature warm golden glow pool & crisp Elf shadow onto foreground snow steps"
+    },
+    {
+      "code": "L4",
+      "id": "light.furnace",
+      "name": "Left Factory Smelting Furnace Fire",
+      "type": "OmniLight3D",
+      "pos": [
+        -8.25,
+        1.75,
+        6.25
+      ],
+      "color_hex": "#FF7A24",
+      "energy": 10.5,
+      "range_m": 16.5,
+      "casts_shadow": true,
+      "dynamic": "dynamic (fire flicker)",
+      "role": "Strong orange-amber fire glow on snow, copper pipes & Furnace Tender Elf"
+    },
+    {
+      "code": "L5",
+      "id": "light.mine_portal",
+      "name": "West Mine Portal Twin Wall Lanterns",
+      "type": "OmniLight3D",
+      "pos": [
+        -11.6,
+        2.0,
+        12.1
+      ],
+      "color_hex": "#FFAD47",
+      "energy": 6.2,
+      "range_m": 13.5,
+      "casts_shadow": true,
+      "dynamic": "dynamic (subtle flicker)",
+      "role": "Illuminates timber mine portal, ore minecart & barrels"
+    },
+    {
+      "code": "L6",
+      "id": "light.front_right_porch",
+      "name": "Front-Right Workshop Porch Lantern & Windows",
+      "type": "OmniLight3D",
+      "pos": [
+        9.4,
+        2.6,
+        14.1
+      ],
+      "color_hex": "#FFB852",
+      "energy": 7.2,
+      "range_m": 14.5,
+      "casts_shadow": true,
+      "dynamic": "static",
+      "role": "Bathes double door, porch stone deck, porch gift & stairs in warm gold"
+    },
+    {
+      "code": "L7",
+      "id": "light.entryways",
+      "name": "Left & Right Factory Street Entry Lanterns",
+      "type": "OmniLight3D (x2)",
+      "pos": [
+        4.2,
+        2.4,
+        -0.4
+      ],
+      "color_hex": "#FFB352",
+      "energy": 5.6,
+      "range_m": 12.5,
+      "casts_shadow": false,
+      "dynamic": "static",
+      "role": "Highlights Pink Circle stairs, copper manifold & Left Factory doorway"
+    },
+    {
+      "code": "L8",
+      "id": "light.skybridge_and_canyon",
+      "name": "Skybridge Gallery & Receding Canyon Streetlamps",
+      "type": "OmniLight3D (x3)",
+      "pos": [
+        0.0,
+        9.2,
+        -0.7
+      ],
+      "color_hex": "#FFC261",
+      "energy": 7.0,
+      "range_m": 28.0,
+      "casts_shadow": false,
+      "dynamic": "static",
+      "role": "Lights conveyor gifts and creates warm golden vanishing-point village glow"
+    }
+  ]
+}

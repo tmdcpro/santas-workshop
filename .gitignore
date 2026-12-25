@@ -13,4 +13,5 @@ build/
 /identity/
 godot/.godot/
 godot/assets/voxels/*.glb
+godot/scene_graph/hd2d_blockout/
 snapshots/*.png

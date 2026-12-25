@@ -1,0 +1,461 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HD-2D walk map v1 (metres, Y up)",
+  "type": "object",
+  "required": [
+    "version",
+    "name",
+    "floors",
+    "spots"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "player": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "radius": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "step": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "floors": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "x",
+          "z",
+          "X",
+          "Z",
+          "y",
+          "name"
+        ],
+        "properties": {
+          "x": {
+            "type": "number"
+          },
+          "z": {
+            "type": "number"
+          },
+          "X": {
+            "type": "number"
+          },
+          "Z": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "enum": [
+              "land",
+              "deck",
+              "bridge",
+              "ramp",
+              "stairs"
+            ]
+          },
+          "end": {
+            "type": "number"
+          },
+          "thickness": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "axis": {
+            "enum": [
+              "",
+              "x",
+              "z"
+            ]
+          },
+          "tint": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{6}$"
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "axis": {
+                  "enum": [
+                    "x",
+                    "z"
+                  ]
+                }
+              },
+              "required": [
+                "axis"
+              ]
+            },
+            "then": {
+              "required": [
+                "end"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "solids": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "required": [
+          "y",
+          "top"
+        ],
+        "properties": {
+          "x": {
+            "type": "number"
+          },
+          "z": {
+            "type": "number"
+          },
+          "X": {
+            "type": "number"
+          },
+          "Z": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "top": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "box",
+              "house",
+              "tower",
+              "tree",
+              "water"
+            ]
+          },
+          "tint": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{6}$"
+          },
+          "outline": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 512,
+            "items": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          "crown": {
+            "enum": [
+              "conifer",
+              "fan",
+              "round"
+            ]
+          },
+          "spread": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "roof": {
+            "enum": [
+              "gable",
+              "pyramid",
+              "dome",
+              "flat"
+            ]
+          },
+          "facing": {
+            "enum": [
+              "S",
+              "N",
+              "E",
+              "W"
+            ]
+          }
+        },
+        "not": {
+          "required": [
+            "slope"
+          ]
+        },
+        "anyOf": [
+          {
+            "required": [
+              "outline"
+            ]
+          },
+          {
+            "required": [
+              "x",
+              "z",
+              "X",
+              "Z"
+            ]
+          }
+        ],
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "outline"
+              ]
+            },
+            "then": {
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "water",
+                    "box"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "anyOf": [
+                {
+                  "required": [
+                    "roof"
+                  ]
+                },
+                {
+                  "required": [
+                    "facing"
+                  ]
+                }
+              ]
+            },
+            "then": {
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "house",
+                    "tower"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "anyOf": [
+                {
+                  "required": [
+                    "crown"
+                  ]
+                },
+                {
+                  "required": [
+                    "spread"
+                  ]
+                }
+              ]
+            },
+            "then": {
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "tree"
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "lights": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "required": [
+          "x",
+          "z",
+          "y"
+        ],
+        "properties": {
+          "x": {
+            "type": "number"
+          },
+          "z": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "spots": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 4,
+        "prefixItems": [
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          }
+        ]
+      }
+    },
+    "camera": {
+      "type": "object",
+      "properties": {
+        "pitch": {
+          "type": "number",
+          "minimum": 5,
+          "maximum": 85
+        },
+        "distance": {
+          "type": "number",
+          "exclusiveMinimum": 0.1
+        },
+        "fov": {
+          "type": "number",
+          "minimum": 8,
+          "maximum": 100
+        },
+        "lift": {
+          "type": "number"
+        },
+        "ahead": {
+          "type": "number"
+        },
+        "farFocus": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "spot",
+              "radius"
+            ],
+            "properties": {
+              "spot": {
+                "type": "string",
+                "minLength": 1
+              },
+              "radius": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "pitch": {
+                "type": "number",
+                "minimum": 5,
+                "maximum": 85
+              },
+              "distance": {
+                "type": "number",
+                "exclusiveMinimum": 0.1
+              },
+              "fov": {
+                "type": "number",
+                "minimum": 8,
+                "maximum": 100
+              },
+              "lift": {
+                "type": "number"
+              },
+              "ahead": {
+                "type": "number"
+              },
+              "farFocus": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "spot",
+              "label",
+              "at"
+            ],
+            "properties": {
+              "spot": {
+                "type": "string",
+                "minLength": 1
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "at": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": {
+                  "type": "number"
+                }
+              },
+              "margin": {
+                "type": "number",
+                "minimum": 0,
+                "exclusiveMaximum": 0.5
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
