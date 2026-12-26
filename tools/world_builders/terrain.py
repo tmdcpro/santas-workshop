@@ -63,26 +63,39 @@ def build_street_and_terrace(
 
     is_cobble = dist_from_road < road_hw
 
-    # Sculpt finer individual 3D rounded cobblestone grid (offset ashlar rows with dark snowy mortar gaps!)
-    row_i = np.floor(ZZ / 0.40).astype(np.int32)
-    row_f = (ZZ / 0.40) - row_i
-    col_x = (XX + (row_i % 2) * 0.23) / 0.46
+    # Sculpt irregular jittered cobblestone rows with dark mortar & feathered snow edges!
+    row_i = np.floor(ZZ / 0.42).astype(np.int32)
+    row_f = (ZZ / 0.42) - row_i
+    jitter_x = ((row_i * 37) % 11) * 0.032 - 0.16
+    col_x = (XX + (row_i % 2) * 0.24 + jitter_x) / 0.48
     col_i = np.floor(col_x).astype(np.int32)
     col_f = col_x - col_i
 
-    # Cobble stone interior vs mortar groove
-    in_stone = (row_f > 0.16) & (row_f < 0.87) & (col_f > 0.15) & (col_f < 0.87)
+    in_stone = (row_f > 0.15) & (row_f < 0.87) & (col_f > 0.14) & (col_f < 0.87)
     stone_hash = ((row_i * 73856093) ^ (col_i * 19349663)) & 0xFF
+    px_hash = ((np.arange(nx, dtype=np.int32)[:, None] * 19349663) ^ (np.arange(nz, dtype=np.int32)[None, :] * 83492791)) & 0xFF
+
+    # Feathered snow scatter creeping into cobble edge joints instead of razor-sharp stair cut!
+    edge_t = np.clip((dist_from_road - (road_hw - 1.55)) / 1.55, 0.0, 1.0)
+    snow_dust = (px_hash.astype(np.float32) / 255.0) < (edge_t * edge_t * 0.88)
+
     cob_id = np.where(
         in_stone,
-        np.where(stone_hash % 3 == 0, c["cobble_1"], np.where(stone_hash % 3 == 1, c["cobble_2"], c["cobble_3"])),
-        np.where((stone_hash % 4 == 0) & (dist_from_road > road_hw - 2.0), c["snow_shade"], c["cobble_gap"]),
+        np.where(
+            snow_dust,
+            c["snow_shade"],
+            np.where(stone_hash % 3 == 0, c["cobble_1"], np.where(stone_hash % 3 == 1, c["cobble_2"], c["cobble_3"])),
+        ),
+        np.where(
+            snow_dust | ((stone_hash % 4 == 0) & (dist_from_road > road_hw - 2.2)),
+            c["snow_shade"],
+            c["cobble_gap"],
+        ),
     )
 
-    # Apply cobblestones at y=2 (flush), with subtle raised snow banks outside road curbs
     vol.grid[:, 2, :] = np.where(is_cobble, cob_id, c["snow"])
-    bank_1 = (~is_cobble) & (dist_from_road > road_hw + 0.28)
-    bank_2 = (~is_cobble) & (dist_from_road > road_hw + 1.20) & (drift_noise > -0.25)
+    bank_1 = (~is_cobble) & (dist_from_road > road_hw + 0.36)
+    bank_2 = (~is_cobble) & (dist_from_road > road_hw + 1.35) & (drift_noise > -0.25)
     vol.grid[:, 3, :] = np.where(bank_1, c["snow"], vol.grid[:, 3, :])
     vol.grid[:, 4, :] = np.where(bank_2, c["snow"], vol.grid[:, 4, :])
 

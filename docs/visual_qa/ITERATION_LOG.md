@@ -82,6 +82,9 @@ xvfb-run -a -s "-screen 0 1920x1080x24" \
 | :--- | :--- | :--- | :--- | :--- | ---: | ---: | ---: | ---: |
 | **#7 (Baseline)** | M1 (Pre-Refactor) | 2026-12-26 | `main` (`709f3ef`) | Unmodified Iter #7 baseline built & captured on Godot 4.8 Forward+ Lavapipe | `0.17696` | `26.161` | `0.9058` | `0.977%` |
 | **#7 (M1 Modular)** | M1 (Post-Refactor) | 2026-12-26 | `feat/godot-visual-parity` | Modular `tools/world_builders/` (`--list`, `--only`), 14 Stage-2 GLTF materials, `extras.voxel_size`, 21-test suite (`tests/test_voxel_pipeline.py`); zero geometry regression (`y>=200 max_diff=1`) | `0.17767` | `26.073` | `0.9054` | `0.985%` |
+| **#8 (Pass A)** | Direct | 2026-12-26 | `feat/godot-visual-parity` | AgX tonemapping, misty blue-hour sky/aurora/moon + `qa_frozen_time`, atmospheric exponential haze, soft billboard smoke plumes (all chimneys + twin iron stacks + village wisps), blue-hour snow shading, softer lantern/furnace lights, camera/backdrop framing | `0.23700` | `18.663` | `0.6031` | `0.000%` |
+| **#9 (Pass B+C+D)** | Direct | 2026-12-26 | `feat/godot-visual-parity` | Ridged multifractal alpine massifs, lush snow-laden pines, craggy basalt mine cliff, jittered cobbles w/ feathered snow scatter, softer gable siding, sparse icicles (no awning/bridge combs), thicker golden garlands, smaller quatrefoil window, street elf faces/ears, AgX warmth & emissive pop | `0.21390` | `19.964` | `0.7356` | `0.403%` |
+| **#10 (Balance)** | Direct | 2026-12-26 | `feat/godot-visual-parity` | Neutralized blue-cyan bias (`mean_rgb=(99.5, 98.6, 104.9)` vs target `(100.2, 102.2, 107.8)`), silver-ivory moonlight, balanced AgX exposure (`1.06`) & fog color; `21/21` pytest passing | `0.21320` | `19.204` | `0.6998` | `0.273%` |
 
 ---
 

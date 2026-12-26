@@ -16,9 +16,9 @@ const VOXEL_DIR := "res://assets/voxels/"
 # Exact Concept Art #3 Hero Vista + Tripo 360° Multi-Angle Inspection Camera Presets!
 const CAM_PRESETS := {
 	"hero": {
-		"pos": Vector3(-1.72, 4.55, 27.6),
-		"target": Vector3(0.55, 5.18, -4.5),
-		"fov": 52.0,
+		"pos": Vector3(-1.42, 3.85, 28.4),
+		"target": Vector3(0.45, 5.25, -4.5),
+		"fov": 46.5,
 	},
 	"aerial": {
 		"pos": Vector3(-1.0, 29.0, 21.0),
@@ -36,9 +36,9 @@ const CAM_PRESETS := {
 		"fov": 52.0,
 	},
 }
-const HERO_CAM_POS := Vector3(-1.72, 4.55, 27.6)
-const HERO_CAM_TARGET := Vector3(0.55, 5.18, -4.5)
-const HERO_CAM_FOV := 52.0
+const HERO_CAM_POS := Vector3(-1.42, 3.85, 28.4)
+const HERO_CAM_TARGET := Vector3(0.45, 5.25, -4.5)
+const HERO_CAM_FOV := 46.5
 
 var _mesh_cache: Dictionary = {}
 var _voxel_matte_mat: ShaderMaterial
@@ -131,55 +131,63 @@ func _setup_environment() -> void:
 	var sky := Sky.new()
 	var sky_mat := ShaderMaterial.new()
 	sky_mat.shader = load("res://shaders/arctic_aurora_sky.gdshader")
+	if _qa_capture_path != "":
+		sky_mat.set_shader_parameter("qa_frozen_time", 0.0)
 	sky.sky_material = sky_mat
 	sky.radiance_size = Sky.RADIANCE_SIZE_256
 	env.sky = sky
 
-	# ACES Filmic Tonemapping with deep Arctic twilight contrast & warm golden highlights
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.04
-	env.tonemap_white = 6.0
+	# AgX Filmic Tonemapping prevents bright warm lights/snow/aurora from clipping white/magenta
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure = 1.06
+	env.tonemap_white = 7.5
 
-	# Balanced cool Arctic twilight sky fill
+	# Neutral slate blue-hour arctic twilight fill matching target mean RGB (100, 102, 108)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_color = Color(0.32, 0.46, 0.68)
+	env.ambient_light_color = Color(0.46, 0.48, 0.56)
 	env.ambient_light_sky_contribution = 0.72
-	env.ambient_light_energy = 0.62
+	env.ambient_light_energy = 0.68
 
-	# Real-time Godot 4 Forward+ Global Illumination & Contact Shadowing!
+	# Warm golden highlight vs cool misty slate-blue balance matching concept art histogram
+	env.adjustment_enabled = true
+	env.adjustment_brightness = 1.00
+	env.adjustment_contrast = 1.10
+	env.adjustment_saturation = 1.02
+
+	# Real-time Godot 4 Forward+ Global Illumination & Contact Shadowing
 	env.sdfgi_enabled = true
 	env.sdfgi_use_occlusion = true
-	env.sdfgi_bounce_feedback = 0.52
+	env.sdfgi_bounce_feedback = 0.48
 	env.sdfgi_cascades = 3
 	env.sdfgi_min_cell_size = 0.35
-	env.sdfgi_energy = 1.0
+	env.sdfgi_energy = 0.94
 
 	env.ssao_enabled = true
-	env.ssao_radius = 0.85
-	env.ssao_intensity = 1.65
-	env.ssao_power = 1.4
+	env.ssao_radius = 0.95
+	env.ssao_intensity = 1.60
+	env.ssao_power = 1.40
 
 	env.ssil_enabled = true
 	env.ssil_radius = 3.2
-	env.ssil_intensity = 1.1
+	env.ssil_intensity = 1.0
 
-	# Cinematic HDR Bloom around glowing windows, furnace fire, lanterns & fairy lights!
+	# Controlled HDR Bloom strictly for emissive windows, furnace embers, lanterns & fairy bulbs
 	env.glow_enabled = true
 	env.glow_normalized = false
-	env.glow_intensity = 0.56
-	env.glow_strength = 0.88
-	env.glow_bloom = 0.16
-	env.glow_hdr_threshold = 1.08
-	env.glow_hdr_scale = 2.0
+	env.glow_intensity = 0.52
+	env.glow_strength = 0.82
+	env.glow_bloom = 0.14
+	env.glow_hdr_threshold = 1.20
+	env.glow_hdr_scale = 1.85
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 
-	# Subtle frosty blue Arctic aerial depth haze down the receding street canyon
+	# Frosty slate-blue Arctic aerial perspective haze fading mountains & deep village alley
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	env.fog_light_color = Color(0.28, 0.42, 0.62)
-	env.fog_light_energy = 0.76
-	env.fog_density = 0.0048
-	env.fog_sky_affect = 0.0
+	env.fog_light_color = Color(0.42, 0.46, 0.55)
+	env.fog_light_energy = 0.82
+	env.fog_density = 0.0080
+	env.fog_sky_affect = 0.24
 
 	var we := WorldEnvironment.new()
 	we.name = "WorldEnvironment"
@@ -188,49 +196,53 @@ func _setup_environment() -> void:
 
 
 func _setup_lights() -> void:
-	# Primary Cool Silver-Blue Moonlight casting crisp shadows down-right across the street!
+	# Soft silver-ivory moonlight casting gentle twilight shadows (balanced RGB & p95)
 	var moon := DirectionalLight3D.new()
 	moon.name = "MoonLight"
-	moon.light_color = Color(0.76, 0.87, 1.0)
-	moon.light_energy = 1.35
+	moon.light_color = Color(0.84, 0.86, 0.93)
+	moon.light_energy = 0.90
+	moon.light_angular_distance = 4.2
 	moon.shadow_enabled = true
 	moon.shadow_bias = 0.04
 	moon.shadow_normal_bias = 1.2
 	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	moon.directional_shadow_max_distance = 120.0
-	moon.rotation_degrees = Vector3(-42.0, -28.0, 0.0)
+	moon.rotation_degrees = Vector3(-40.0, -26.0, 0.0)
 	add_child(moon)
 
-	# Soft cool rim fill from right/aurora sky so right-side shadows never crush to black
+	# Subtle cool rim fill from right/aurora sky without washing warm wood cyan
 	var aurora_fill := DirectionalLight3D.new()
 	aurora_fill.name = "AuroraFill"
-	aurora_fill.light_color = Color(0.45, 0.78, 0.85)
-	aurora_fill.light_energy = 0.34
+	aurora_fill.light_color = Color(0.56, 0.68, 0.78)
+	aurora_fill.light_energy = 0.18
 	aurora_fill.shadow_enabled = false
 	aurora_fill.rotation_degrees = Vector3(-28.0, 145.0, 0.0)
 	add_child(aurora_fill)
 
-	# 1. Left Factory Roaring Smelting Furnace Glow (warm orange-amber pool on snow & copper pipes!)
+	# 1. Left Factory Smelting Furnace Glow (rich amber warmth without blowing snow white)
 	_furnace_light = _add_omni(
-		"FurnaceLight", Vector3(-8.25, 1.75, 6.25), Color(1.0, 0.48, 0.14), 10.5, 16.5, true
+		"FurnaceLight", Vector3(-8.25, 1.65, 6.25), Color(1.0, 0.50, 0.14), 6.4, 12.0, true
 	)
+	_furnace_light.omni_attenuation = 1.75
 	# 2. Mine Tunnel Entrance Warm Lantern Pool
-	_add_omni("MineLight", Vector3(-12.2, 2.0, 12.1), Color(1.0, 0.68, 0.28), 6.2, 13.5, true)
+	_add_omni("MineLight", Vector3(-12.2, 2.0, 12.1), Color(1.0, 0.68, 0.26), 5.8, 12.5, true)
 	# 3. Front-Right Workshop Porch & Street-Window Warmth
-	_add_omni("PorchLight", Vector3(8.5, 2.6, 14.3), Color(1.0, 0.72, 0.32), 7.2, 14.5, true)
-	_add_omni("FrontRightSideLight", Vector3(5.3, 4.6, 8.6), Color(1.0, 0.74, 0.36), 4.8, 12.0, false)
-	# 4. Right Factory Entryway Stairs & Copper Manifold Warmth (Pink Circle area!)
-	_add_omni("RightEntryLight", Vector3(4.2, 2.4, -0.4), Color(1.0, 0.70, 0.32), 5.6, 12.5, false)
+	_add_omni("PorchLight", Vector3(8.5, 2.6, 14.3), Color(1.0, 0.72, 0.32), 6.2, 13.5, true)
+	_add_omni("FrontRightSideLight", Vector3(5.3, 4.6, 8.6), Color(1.0, 0.74, 0.34), 4.6, 12.0, false)
+	# 4. Right Factory Entryway Stairs & Copper Manifold Warmth
+	_add_omni("RightEntryLight", Vector3(4.2, 2.4, -0.4), Color(1.0, 0.70, 0.30), 5.2, 12.0, false)
 	# 5. Left Factory Street Door & Lower Warmth
-	_add_omni("LeftDoorLight", Vector3(-4.4, 2.5, 0.6), Color(1.0, 0.70, 0.32), 4.8, 11.5, false)
-	# 6. Overhead Skybridge Warm Gift Gallery Light
-	_add_omni("SkybridgeLight", Vector3(0.0, 9.2, -0.7), Color(1.0, 0.76, 0.38), 6.0, 14.5, false)
+	_add_omni("LeftDoorLight", Vector3(-4.4, 2.5, 0.6), Color(1.0, 0.70, 0.30), 4.6, 11.0, false)
+	# 6. Overhead Skybridge Warm Gift Gallery Lights (3-point golden interior glow!)
+	_add_omni("SkybridgeLightL", Vector3(-2.6, 9.0, -1.5), Color(1.0, 0.74, 0.32), 5.4, 10.5, false)
+	_add_omni("SkybridgeLightC", Vector3(0.0, 9.0, -1.5), Color(1.0, 0.76, 0.34), 6.0, 10.5, false)
+	_add_omni("SkybridgeLightR", Vector3(2.6, 9.0, -1.5), Color(1.0, 0.74, 0.32), 5.4, 10.5, false)
 	# 7. Receding Snowy Village Canyon Warm Streetlight Glow
-	_add_omni("CanyonWarmth1", Vector3(0.0, 4.2, -16.0), Color(1.0, 0.72, 0.36), 7.8, 28.0, false)
-	_add_omni("CanyonWarmth2", Vector3(0.0, 4.0, -32.0), Color(1.0, 0.74, 0.40), 6.5, 28.0, false)
+	_add_omni("CanyonWarmth1", Vector3(0.0, 4.2, -16.0), Color(1.0, 0.72, 0.36), 5.6, 26.0, false)
+	_add_omni("CanyonWarmth2", Vector3(0.0, 4.0, -32.0), Color(1.0, 0.74, 0.40), 4.8, 26.0, false)
 	# 8. Tripo 360° Orbit Warmth for Front-Right East Facade & Rear Complex Facades
-	_add_omni("FrontRightEastLight", Vector3(14.8, 4.2, 8.2), Color(1.0, 0.74, 0.36), 5.4, 15.0, false)
-	_add_omni("RearComplexLight", Vector3(0.0, 5.2, -9.2), Color(1.0, 0.74, 0.38), 5.6, 18.0, false)
+	_add_omni("FrontRightEastLight", Vector3(14.8, 4.2, 8.2), Color(1.0, 0.74, 0.36), 4.0, 14.0, false)
+	_add_omni("RearComplexLight", Vector3(0.0, 5.2, -9.2), Color(1.0, 0.74, 0.38), 4.2, 16.0, false)
 
 
 func _add_omni(
@@ -302,10 +314,11 @@ func _tune_materials(node: Node) -> void:
 					var sm := mat as StandardMaterial3D
 					sm.vertex_color_use_as_albedo = true
 					if sm.emission_enabled:
-						# Crisp HDR emissive glow that feeds Godot 4 Bloom & SDFGI!
+						# Rich warm HDR emissive glow that pops warmly under AgX without washing out
 						sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 						sm.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
-						sm.albedo_color = Color(1.0, 1.0, 1.0)
+						sm.emission_energy_multiplier *= 1.85
+						sm.albedo_color = Color(1.0, 0.96, 0.88)
 					elif sm.roughness < 0.22 and sm.metallic < 0.2:
 						# Keep glossy translucent-feel ice_voxel on StandardMaterial3D
 						pass
@@ -388,9 +401,8 @@ func _build_world() -> void:
 	var rf_gear2 := _spawn_voxel("steampunk_gear.glb", Vector3(4.92, 5.65, -1.72), Vector3(0, 90, 0), Vector3.ONE * 0.72)
 	_spinning_gears.append({"node": rf_gear2, "axis": "x", "speed": -0.82})
 
-	# 6. Stepped-Forward Front-Right Gabled Workshop (Red Circle Dormer + Blue Circle Round Window &
-	#    Double-Loop Garlands + Orange Circle #3 Patchy Slate Porch Awning + Double Door + Timber Logs!)
-	_spawn_voxel("front_right_shop.glb", Vector3(9.2, 0.0, 8.6))
+	# 6. Stepped-Forward Front-Right Gabled Workshop (balanced scale to reveal right alpine massif!)
+	_spawn_voxel("front_right_shop.glb", Vector3(9.65, 0.0, 8.15), Vector3.ZERO, Vector3(0.94, 0.93, 0.94))
 	# Tripo-revealed extra snow-roofed side cottage tucked behind Front-Right Workshop on the right slope
 	_spawn_voxel("village_cottage.glb", Vector3(17.5, 0.0, 2.2), Vector3(0, -90, 0), Vector3.ONE * 0.92)
 
@@ -420,7 +432,7 @@ func _build_world() -> void:
 	lamp_mat.albedo_color = Color(1.0, 0.88, 0.55)
 	lamp_mat.emission_enabled = true
 	lamp_mat.emission = Color(1.0, 0.78, 0.35)
-	lamp_mat.emission_energy_multiplier = 3.2
+	lamp_mat.emission_energy_multiplier = 2.6
 	lamp_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var post_mesh := BoxMesh.new()
 	post_mesh.size = Vector3(0.16, 3.1, 0.16)
@@ -443,23 +455,24 @@ func _build_world() -> void:
 		add_child(lm)
 
 	# 8. Towering High-Density Micro-Voxel Craggy Snow-and-Slate Alpine Mountain Massifs!
-	_spawn_voxel("peak_left.glb", Vector3(-26.5, -0.5, -48.0), Vector3(0, 12, 0), Vector3(1.12, 1.06, 1.12))
-	_spawn_voxel("peak_center.glb", Vector3(-12.5, -0.5, -62.0), Vector3(0, 68, 0), Vector3(0.88, 0.72, 0.88))
-	_spawn_voxel("peak_center.glb", Vector3(2.8, -0.5, -58.0), Vector3(0, -15, 0), Vector3(1.06, 1.02, 1.06))
-	_spawn_voxel("peak_right.glb", Vector3(31.0, -0.5, -46.0), Vector3(0, -8, 0), Vector3(1.14, 1.12, 1.14))
-	_spawn_voxel("peak_right.glb", Vector3(-45.0, -0.5, -36.0), Vector3(0, 120, 0), Vector3(0.98, 0.88, 0.98))
-	_spawn_voxel("peak_center.glb", Vector3(46.0, -0.5, -38.0), Vector3(0, 46, 0), Vector3(1.0, 0.92, 1.0))
+	_spawn_voxel("peak_left.glb", Vector3(-28.0, -0.5, -52.0), Vector3(0, 12, 0), Vector3(1.18, 1.10, 1.18))
+	_spawn_voxel("peak_center.glb", Vector3(-13.5, -0.5, -72.0), Vector3(0, 68, 0), Vector3(0.95, 0.78, 0.95))
+	_spawn_voxel("peak_center.glb", Vector3(3.5, -0.5, -82.0), Vector3(0, -15, 0), Vector3(1.22, 1.05, 1.22))
+	_spawn_voxel("peak_right.glb", Vector3(33.5, -0.5, -48.0), Vector3(0, -8, 0), Vector3(1.22, 1.26, 1.22))
+	_spawn_voxel("peak_right.glb", Vector3(-47.0, -0.5, -38.0), Vector3(0, 120, 0), Vector3(1.02, 0.92, 1.02))
+	_spawn_voxel("peak_center.glb", Vector3(44.0, -0.5, -42.0), Vector3(0, 46, 0), Vector3(1.15, 1.18, 1.15))
 
 	# 9. ULTRA-FINE 0.025m HERO EXPLORER ELF (TOP-mounted rolled bedroll + 2 lower pockets + glowing lantern!)
-	_hero_elf = _spawn_voxel("hero_explorer_elf.glb", Vector3(-3.12, 0.88, 18.9), Vector3(0, -14, 0), Vector3.ONE * 1.26)
+	_hero_elf = _spawn_voxel("hero_explorer_elf.glb", Vector3(-3.08, 0.88, 19.6), Vector3(0, -14, 0), Vector3.ONE * 1.32)
 	_hero_lantern_light = _add_omni(
-		"HeroLanternLight", Vector3(0.55, 0.42, -0.08), Color(1.0, 0.78, 0.34), 6.2, 8.5, true
+		"HeroLanternLight", Vector3(0.68, 0.42, -0.10), Color(1.0, 0.78, 0.34), 2.8, 6.2, true
 	)
+	_hero_lantern_light.omni_attenuation = 1.9
 	_hero_lantern_light.reparent(_hero_elf, false)
-	_hero_lantern_light.position = Vector3(0.52, 0.38, -0.05)
+	_hero_lantern_light.position = Vector3(0.68, 0.42, -0.10)
 
 	# 10. Complete 11-Elf Bustling Street Population & Spoked Gift Cart Teams!
-	_spawn_cart_team(Vector3(4.0, 0.08, 15.6), -64.0, Vector3(4.5, 0.08, 16.0), Vector3(2.4, 0.08, 14.0), 0.06, 0.2)
+	_spawn_cart_team(Vector3(3.15, 0.08, 15.1), -58.0, Vector3(3.6, 0.08, 15.6), Vector3(1.9, 0.08, 13.8), 0.06, 0.2)
 	_spawn_cart_team(Vector3(-1.5, 0.08, 6.4), 66.0, Vector3(-2.3, 0.08, 6.8), Vector3(-0.7, 0.08, 5.8), 0.07, 1.4)
 	_spawn_cart_team(Vector3(2.35, 0.08, -5.2), 0.0, Vector3(2.4, 0.08, -3.5), Vector3(2.3, 0.08, -12.0), 0.05, 0.8)
 
@@ -487,52 +500,80 @@ func _spawn_cart_team(pos: Vector3, yaw_deg: float, a: Vector3, b: Vector3, spd:
 	_animated_elves.append({"node": grp, "a": a, "b": b, "speed": spd, "phase": phase})
 
 
-func _setup_smoke_and_snow() -> void:
-	# Soft Billowing Irregular Voxel-Cloud Smoke Plumes from Chimneys & Copper Boiler Pipe!
-	var smoke_mat := StandardMaterial3D.new()
-	smoke_mat.albedo_color = Color(0.86, 0.91, 0.97, 0.34)
-	smoke_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	smoke_mat.roughness = 0.98
-	smoke_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+func _make_soft_puff_texture() -> ImageTexture:
+	var size := 64
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	var center := Vector2(size - 1, size - 1) * 0.5
+	for y in range(size):
+		for x in range(size):
+			var p := (Vector2(x, y) - center) / (size * 0.5)
+			var d := p.length()
+			# Slightly lumpy layered radial cloud falloff
+			var ang := atan2(p.y, p.x)
+			var lump := 1.0 + 0.14 * sin(ang * 3.0 + 0.6) + 0.08 * cos(ang * 5.0 - 0.8)
+			var alpha: float = clampf(1.0 - smoothstep(0.18, 0.96, d / lump), 0.0, 1.0)
+			alpha = alpha * alpha * (3.0 - 2.0 * alpha)
+			img.set_pixel(x, y, Color(0.88, 0.92, 0.97, alpha))
+	return ImageTexture.create_from_image(img)
 
-	var puff_mesh := BoxMesh.new()
-	puff_mesh.size = Vector3(0.42, 0.38, 0.42)
-	puff_mesh.material = smoke_mat
+
+func _setup_smoke_and_snow() -> void:
+	# Soft Billowing Billboard Cloud Smoke Plumes (replaces harsh voxel cube stacks!)
+	var puff_tex := _make_soft_puff_texture()
+	var puff_mesh := QuadMesh.new()
+	puff_mesh.size = Vector2(1.18, 1.12)
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261224
 	var origins := [
-		Vector3(-9.8, 15.0, 0.6),   # Left brick chimney
-		Vector3(-8.25, 6.75, 4.0),  # Left copper furnace pipe steam!
-		Vector3(8.7, 15.4, 0.1),    # Right brick chimney
-		Vector3(10.55, 14.8, -0.4), # Right iron smokestack
+		{"pos": Vector3(-9.8, 15.0, 0.6),   "dx": 0.42,  "h": 4.8, "n": 22, "sc": 1.05, "a": 0.34}, # Left brick chimney
+		{"pos": Vector3(-8.25, 6.85, 4.0),  "dx": -0.68, "h": 3.4, "n": 20, "sc": 0.95, "a": 0.38}, # Left copper boiler steam (angled up-left!)
+		{"pos": Vector3(8.7, 15.4, 0.1),    "dx": 0.44,  "h": 4.9, "n": 22, "sc": 1.08, "a": 0.34}, # Right brick chimney
+		{"pos": Vector3(10.35, 14.9, -0.4), "dx": 0.46,  "h": 4.2, "n": 18, "sc": 0.78, "a": 0.28}, # Right iron smokestack #1
+		{"pos": Vector3(10.95, 14.7, -0.4), "dx": 0.46,  "h": 3.9, "n": 16, "sc": 0.72, "a": 0.25}, # Right iron smokestack #2
+		{"pos": Vector3(-6.2, 8.8, -14.0),  "dx": 0.38,  "h": 3.6, "n": 12, "sc": 0.68, "a": 0.22}, # Village cottage left
+		{"pos": Vector3(6.2, 8.6, -15.2),   "dx": 0.38,  "h": 3.6, "n": 12, "sc": 0.68, "a": 0.22}, # Village cottage right
 	]
 	for oi in range(origins.size()):
-		var orig: Vector3 = origins[oi]
-		var count := 24 if oi != 1 else 16
+		var cfg: Dictionary = origins[oi]
+		var orig: Vector3 = cfg["pos"]
+		var count: int = cfg["n"]
 		for k in range(count):
+			var sm := StandardMaterial3D.new()
+			sm.albedo_texture = puff_tex
+			sm.albedo_color = Color(0.84, 0.89, 0.96, float(cfg["a"]))
+			sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			sm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+			sm.billboard_keep_scale = true
+			sm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+			sm.roughness = 1.0
+			sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			var mi := MeshInstance3D.new()
 			mi.mesh = puff_mesh
+			mi.material_override = sm
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mi)
 			_smoke_puffs.append({
 				"node": mi,
+				"mat": sm,
+				"base_a": float(cfg["a"]),
 				"origin": orig,
 				"phase": float(k) / float(count),
-				"drift_x": -0.42 if oi == 1 else 0.36,
-				"height": 4.4 if oi != 1 else 2.8,
-				"speed": 0.15 + float(oi) * 0.015,
-				"ox": rng.randf_range(-0.35, 0.35),
-				"oz": rng.randf_range(-0.35, 0.35),
-				"sc_var": rng.randf_range(0.75, 1.35),
+				"drift_x": float(cfg["dx"]),
+				"height": float(cfg["h"]),
+				"speed": 0.14 + float(oi) * 0.012,
+				"ox": rng.randf_range(-0.22, 0.22),
+				"oz": rng.randf_range(-0.22, 0.22),
+				"sc_var": rng.randf_range(0.82, 1.25) * float(cfg["sc"]),
 			})
 
 	# Gentle Falling Voxel Snowflakes
 	var snow_mat := StandardMaterial3D.new()
-	snow_mat.albedo_color = Color(0.95, 0.98, 1.0, 0.85)
+	snow_mat.albedo_color = Color(0.92, 0.96, 1.0, 0.72)
+	snow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	snow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var flake_mesh := BoxMesh.new()
-	flake_mesh.size = Vector3(0.055, 0.055, 0.055)
+	flake_mesh.size = Vector3(0.052, 0.052, 0.052)
 	flake_mesh.material = snow_mat
 
 	for i in range(180):
@@ -632,7 +673,7 @@ func _process(delta: float) -> void:
 
 	# Gentle warm furnace fire flicker
 	if _furnace_light != null:
-		_furnace_light.light_energy = 10.2 + sin(_elapsed * 7.5) * 1.1 + cos(_elapsed * 13.0) * 0.5
+		_furnace_light.light_energy = 4.6 + sin(_elapsed * 7.5) * 0.45 + cos(_elapsed * 13.0) * 0.25
 
 	_update_smoke_and_snow(delta)
 	_update_player_and_camera(delta)
@@ -643,15 +684,19 @@ func _update_smoke_and_snow(delta: float) -> void:
 		var t := fmod(sp["phase"] + _elapsed * sp["speed"], 1.0)
 		var orig: Vector3 = sp["origin"]
 		var n: MeshInstance3D = sp["node"]
-		var spread := 0.25 + t * 2.2
-		var sway := sin(t * 6.5 + orig.x + sp["ox"] * 5.0) * 0.38
+		var spread := 0.18 + t * 1.45
+		var sway := sin(t * 5.2 + orig.x + sp["ox"] * 5.0) * 0.28
 		n.position = orig + Vector3(
-			t * sp["drift_x"] * 4.2 + sway + sp["ox"] * spread,
+			t * sp["drift_x"] * 4.4 + sway + sp["ox"] * spread,
 			t * sp["height"],
-			-t * 0.55 + sp["oz"] * spread
+			-t * 0.45 + sp["oz"] * spread
 		)
-		var s: float = (0.55 + t * 1.95) * sp["sc_var"]
-		n.scale = Vector3(s, s * 0.85, s)
+		var s: float = (0.48 + t * 1.65) * sp["sc_var"]
+		n.scale = Vector3(s, s * 0.92, s)
+		if sp.has("mat"):
+			var sm: StandardMaterial3D = sp["mat"]
+			var env := smoothstep(0.0, 0.14, t) * (1.0 - smoothstep(0.48, 1.0, t))
+			sm.albedo_color.a = float(sp["base_a"]) * env
 
 	for fl in _snow_flakes:
 		var n: MeshInstance3D = fl["node"]

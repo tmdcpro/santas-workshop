@@ -34,42 +34,44 @@ def build_mine_cliff_and_portal(
     zs = vol.origin[2] + (np.arange(vol.nz, dtype=np.float32) + 0.5) * vs
     XX, ZZ = np.meshgrid(xs, zs, indexing="ij")
 
-    # Cliff face along Z ~ +3.6 (world z ~ +11.2), tapering organically down on the right beside the furnace!
-    cliff_front = 3.55 + np.sin(XX * 0.65) * 0.55 + np.cos(XX * 1.4) * 0.25
-    cliff_right = 4.25 + np.sin(ZZ * 0.55) * 0.45
+    # Vertical stepped basalt rock cliff face with craggy overhangs (no smooth Quonset ramp!)
+    cliff_front = 3.70 + np.sin(XX * 0.55) * 0.65 + np.cos(XX * 1.35) * 0.38 + np.sin(XX * 2.4) * 0.16
+    cliff_right = 4.35 + np.sin(ZZ * 0.62) * 0.48 + np.cos(ZZ * 1.8) * 0.22
     in_cliff = (ZZ < cliff_front) & (XX < cliff_right)
 
-    # Organic stepped right-side dropoff so basalt rock tapers naturally down to snow right next to the furnace!
-    right_taper = np.clip((cliff_right - XX) / 1.55, 0.0, 1.0)
+    # Steep rocky wall right beside the furnace with irregular stepped strata ledges
+    rock_step = np.floor((np.sin(XX * 0.85 + ZZ * 0.65) * 0.55 + np.cos(XX * 1.9 - ZZ * 1.4) * 0.28) * 3.0) / 3.0
+    right_taper = np.clip((cliff_right - XX) / 0.95, 0.0, 1.0)
     elev_m = (
         (
-            3.05
-            + np.clip((cliff_front - ZZ) * 0.20, 0.0, 2.0)
-            + np.clip((-XX) * 0.13, 0.0, 1.2)
-            + np.sin(XX * 0.9 + ZZ * 0.7) * 0.25
+            3.35
+            + np.clip((cliff_front - ZZ) * 0.22, 0.0, 2.2)
+            + np.clip((-XX) * 0.16, 0.0, 1.4)
+            + rock_step * 0.65
         )
-        * (0.28 + 0.72 * np.sqrt(right_taper))
+        * (0.36 + 0.64 * np.power(right_taper, 0.42))
     )
     elev_v = np.clip(np.round(elev_m / vs).astype(np.int32), 0, vol.ny - 1)
-    snow_cap_v = np.where((cliff_front - ZZ) > 0.5, 5, 3)
+    snow_cap_v = np.where((cliff_front - ZZ) > 0.65, 5, 2)
 
-    # Fill irregular craggy basalt rock body + thick snowy hilltop terrace
+    # Fill irregular craggy basalt rock body + flat snowy hilltop ledges (rock stays exposed on vertical cliff!)
     ys_idx = np.arange(vol.ny, dtype=np.int32)[None, :, None]
     ev = elev_v[:, None, :]
     sc = snow_cap_v[:, None, :]
     solid = in_cliff[:, None, :] & (ys_idx < ev)
 
-    # Irregular natural basalt stone hash (no repeating checker stripes!)
-    rx = np.arange(vol.nx, dtype=np.int32)[:, None, None] // 4
-    ry = ys_idx // 3
-    rz = np.arange(vol.nz, dtype=np.int32)[None, None, :] // 4
+    # Irregular multi-scale basalt rock hash (no repeating checker or diagonal ramp stripes)
+    rx = np.arange(vol.nx, dtype=np.int32)[:, None, None] // 5
+    ry = ys_idx // 4
+    rz = np.arange(vol.nz, dtype=np.int32)[None, None, :] // 5
     rock_hash = ((rx * 73856093) ^ (ry * 19349663) ^ (rz * 83492791)) & 7
     rock_col = np.where(
         rock_hash < 3,
         c["basalt_1"],
         np.where(rock_hash < 6, c["basalt_2"], np.where(rock_hash == 6, c["stone_2"], c["basalt_brown"])),
     )
-    is_snow_top = (ys_idx >= (ev - sc)) & (ev >= my(2.65))
+    # Keep front cliff face exposed rock; snow settles mainly on flat upper hillside terrace
+    is_snow_top = (ys_idx >= (ev - sc)) & (ev >= my(3.05)) & ((cliff_front - ZZ)[:, None, :] > 0.25)
     vol.grid[solid] = np.where(is_snow_top, c["snow"], rock_col)[solid]
 
     # Carve deep dark Mine Tunnel mouth at local x=+2.4 (world -12.2), z=+1.2..+4.4
@@ -105,12 +107,10 @@ def build_mine_cliff_and_portal(
     # Flared Trapezoidal Wooden Hopper Ore Minecart sitting right at the portal mouth (P1)!
     mc_x0, mc_x1 = mx(1.75), mx(3.05)
     mc_z0, mc_z1 = mz(3.25), mz(4.65)
-    # Tapered bottom -> wider flared top hopper!
     vol.fill_box(mc_x0 + 2, my(0.28), mc_z0 + 2, mc_x1 - 2, my(0.58), mc_z1 - 2, c["crate_trim"])
     vol.fill_box(mc_x0 + 1, my(0.55), mc_z0 + 1, mc_x1 - 1, my(0.82), mc_z1 - 1, c["crate_wood"])
     vol.fill_box(mc_x0, my(0.78), mc_z0, mc_x1, my(1.02), mc_z1, c["crate_wood"])
     vol.fill_box(mc_x0 - 1, my(0.95), mc_z0 - 1, mc_x1 + 1, my(1.04), mc_z1 + 1, c["iron"])
-    # Heaped wooden/bronze ore blocks inside flared hopper
     vol.fill_box(mc_x0 + 2, my(0.95), mc_z0 + 2, mc_x1 - 2, my(1.26), mc_z1 - 2, c["copper"])
     vol.fill_box(mc_x0 + 4, my(1.18), mc_z0 + 4, mc_x1 - 4, my(1.42), mc_z1 - 4, c["brass"])
     for wx in (mc_x0 + 1, mc_x1 - 3):
@@ -131,8 +131,8 @@ def build_lacy_snowy_pine(
     out_dir: str = OUT_DIR,
 ) -> Tuple[int, int]:
     """
-    Ultra-fine 0.065m lacy tiered snowy North Pole conifer pine tree with drooping
-    snow-laden evergreen boughs and dark green needles peeking underneath!
+    Ultra-fine 0.065m lush tiered snowy North Pole conifer pine tree with heavy bright
+    snow mantles across drooping evergreen boughs and dark green needles underneath!
     """
     vs = 0.065
     dim = 66
@@ -140,7 +140,6 @@ def build_lacy_snowy_pine(
     vol = VoxelVolume(dim, ny, dim, vs, p, origin=(-dim * vs * 0.5, 0.0, -dim * vs * 0.5))
     mid = dim * 0.5
 
-    # Tapered cedar trunk
     vol.fill_cylinder(mid, 0, mid, 3.8, 22, "y", c["dark_timber"])
     vol.fill_cylinder(mid, 20, mid, 2.2, 65, "y", c["dark_timber"])
 
@@ -149,17 +148,16 @@ def build_lacy_snowy_pine(
     rad = np.hypot(xs, zs)
     ang = np.arctan2(zs, xs)
 
-    # 8 cascading lacy bough tiers with star-frond lobes & thick white snow mantles on top!
     tiers = [
-        (16, 26.0, 9),
-        (26, 23.0, 8),
-        (36, 20.0, 8),
-        (46, 17.0, 7),
-        (56, 14.0, 7),
-        (65, 11.2, 6),
-        (74, 8.2, 6),
-        (82, 5.2, 5),
-        (89, 2.8, 5),
+        (15, 27.5, 10),
+        (25, 24.5, 9),
+        (35, 21.5, 9),
+        (45, 18.2, 8),
+        (55, 15.0, 8),
+        (64, 12.0, 7),
+        (73, 8.8, 6),
+        (81, 5.8, 6),
+        (88, 3.2, 5),
     ]
     for ti, (y0, max_r, th) in enumerate(tiers):
         n_branches = 7 + (ti % 2) * 2
@@ -167,23 +165,21 @@ def build_lacy_snowy_pine(
         lobe = 0.78 + 0.24 * np.cos(ang * n_branches + phase) + 0.08 * np.sin(ang * (n_branches * 2) - phase)
         for dy in range(th):
             t = dy / max(1, th - 1)
-            r_lim = max_r * (1.0 - t * 0.78) * lobe
+            r_lim = max_r * (1.0 - t * 0.72) * lobe
             mask = rad <= r_lim
             y = y0 + dy
             if y >= ny:
                 continue
-            # Top 2 layers of each tier are lush white snow; lower layers are dark pine needles!
-            if dy >= th - 2 or (dy >= th - 3 and t > 0.45):
-                # Keep outer dark green needle tips peeking underneath snow
-                snow_here = rad <= (r_lim - 1.1)
-                col = np.where(snow_here, c["snow"], c["pine_mid"])
+            # Thick fluffy bright snow cap covering upper half of every drooping tier!
+            if dy >= th - 3 or (dy >= th - 4 and t > 0.35):
+                snow_here = rad <= (r_lim - 0.65)
+                col = np.where(snow_here, c["snow"], c["snow_shade"])
             else:
                 col = np.where(((xs.astype(int) + zs.astype(int) + dy) & 1) == 0, c["pine_dark"], c["pine_mid"])
             vol.grid[:, y, :][mask] = col[mask]
 
-    # Pointed snow spire tip
-    for dy in range(94, 102):
-        vol.fill_cylinder(mid, dy, mid, max(0.8, 2.2 - (dy - 94) * 0.22), 1, "y", c["snow"])
+    for dy in range(93, 102):
+        vol.fill_cylinder(mid, dy, mid, max(0.8, 2.4 - (dy - 93) * 0.22), 1, "y", c["snow"])
 
     return export_volume_to_glb(vol, os.path.join(out_dir, "snowy_pine.glb"), mesh_name="SnowyPine")
 
@@ -199,9 +195,9 @@ def build_alpine_peak(
     out_dir: str = OUT_DIR,
 ) -> Tuple[int, int]:
     """
-    Sculpts a massive high-resolution micro-voxel craggy Alpine mountain massif with
-    dramatic multi-spurred ridges, flanking secondary sub-peaks, sunlit snow couloirs,
-    and steep dark slate-blue cliff faces (solid foothills so zero hollow dark gaps!).
+    Sculpts a rugged domain-warped ridged multifractal Alpine mountain massif with
+    craggy fractured shoulders, secondary sub-peaks, and slope-based snow couloirs
+    (eliminates straight geometric pyramid edges!).
     """
     dim = rad_v * 2 + 2
     vol = VoxelVolume(dim, height_v + 2, dim, vs, p, origin=(-dim * vs * 0.5, 0.0, -dim * vs * 0.5))
@@ -213,34 +209,34 @@ def build_alpine_peak(
     def peak_h(cx_o: float, cz_o: float, r_s: float, h_s: float, ph: float) -> np.ndarray:
         dx = xs - cx_o
         dz = zs - cz_o
-        ang = np.arctan2(dz, dx)
+        # Domain warp coordinates so ridges curve naturally like real granite massifs
+        wx = dx + np.sin(dz * 0.085 + ph) * 5.2 + np.cos((dx - dz) * 0.14 - ph) * 2.4
+        wz = dz + np.cos(dx * 0.080 - ph) * 4.8 + np.sin((dx + dz) * 0.16 + ph) * 2.1
+        ang = np.arctan2(wz, wx)
         spur = (
-            np.cos(ang * 3.0 + ph) * 0.24
-            + np.sin(ang * 5.0 - ph * 1.4) * 0.13
-            + np.cos(ang * 8.0 + ph * 0.6) * 0.06
+            np.cos(ang * 3.0 + ph) * 0.26
+            + np.sin(ang * 5.0 - ph * 1.4) * 0.16
+            + np.cos(ang * 9.0 + ph * 0.7) * 0.08
         )
-        d = (np.hypot(dx, dz) * 0.54 + (np.abs(dx) + np.abs(dz)) * 0.42) * (1.0 - spur)
-        crag = (
-            np.sin(dx * 0.15 + ph) * 3.2
-            + np.cos(dz * 0.14 - ph) * 2.8
-            + np.sin((dx + dz) * 0.27 + ph * 0.8) * 1.6
-        )
-        denom = np.maximum(1.0, r_s + crag)
-        t = np.clip(1.0 - (d / denom), 0.0, 1.0)
-        return np.power(t, 1.12) * h_s
+        d = np.hypot(wx, wz) * (1.0 - spur * 0.85)
+        # Ridged multifractal rock crags along slopes
+        r1 = 1.0 - np.abs(np.sin(wx * 0.11 + wz * 0.07 + ph))
+        r2 = 1.0 - np.abs(np.cos(wx * 0.21 - wz * 0.18 - ph * 0.6))
+        ridge_mod = (r1 * 0.65 + r2 * 0.35) * 0.30
+        base_t = np.clip(1.0 - d / max(1.0, r_s), 0.0, 1.0)
+        return np.clip(np.power(base_t, 1.28) * (0.82 + ridge_mod), 0.0, 1.0) * h_s
 
-    # Main summit + 2 jagged flanking Alpine shoulders!
+    # Main craggy massif + 3 organic flanking alpine sub-peaks
     h_main = peak_h(0.0, 0.0, float(rad_v), float(height_v), seed)
-    h_sh1 = peak_h(-rad_v * 0.42, rad_v * 0.12, rad_v * 0.68, height_v * 0.68, seed + 1.7)
-    h_sh2 = peak_h(rad_v * 0.38, rad_v * 0.18, rad_v * 0.64, height_v * 0.62, seed + 3.4)
-    surf_y = np.round(np.maximum(h_main, np.maximum(h_sh1, h_sh2))).astype(np.int32)
+    h_sh1 = peak_h(-rad_v * 0.44, rad_v * 0.10, rad_v * 0.74, height_v * 0.74, seed + 1.7)
+    h_sh2 = peak_h(rad_v * 0.42, rad_v * 0.16, rad_v * 0.70, height_v * 0.68, seed + 3.4)
+    h_sh3 = peak_h(rad_v * 0.06, rad_v * 0.32, rad_v * 0.62, height_v * 0.56, seed + 5.1)
+    surf_y = np.round(np.maximum(np.maximum(h_main, h_sh1), np.maximum(h_sh2, h_sh3))).astype(np.int32)
 
-    # Compute local slope magnitude to place crisp snow on gentle ledges/ridges and dark slate on sheer cliffs!
     gx = np.abs(np.diff(surf_y, axis=0, prepend=surf_y[:1, :]))
     gz = np.abs(np.diff(surf_y, axis=1, prepend=surf_y[:, :1]))
     slope = np.hypot(gx.astype(np.float32), gz.astype(np.float32))
 
-    # Fill 4-voxel thick watertight surface shell so no interior holes ever appear!
     for dy_off in range(4):
         ys = surf_y - dy_off
         valid = ys > 0
@@ -251,22 +247,20 @@ def build_alpine_peak(
         dz_v = zs[0, iz]
         sl_v = slope[ix, iz]
 
-        # Organic multi-scale rocky outcrop noise (not regular stripes!)
         rock_n = (
-            np.sin(dx_v * 0.13 + seed) * np.cos(dz_v * 0.11 - seed) * 0.32
-            + np.sin(iy * 0.09 + dx_v * 0.08) * 0.18
+            np.sin(dx_v * 0.16 + seed) * np.cos(dz_v * 0.14 - seed) * 0.35
+            + np.sin(iy * 0.12 + dx_v * 0.09) * 0.22
         )
-        sunlit = np.where(dx_v < 4.0, 0.14, -0.14)
-        # Steep cliffs expose dark alpine rock; gentler ridges, ledges & upper summits hold crisp white snow!
-        snow_score = t_v * 0.72 + rock_n + sunlit - sl_v * 0.13
+        sunlit = np.where(dx_v < 4.0, 0.12, -0.10)
+        snow_score = t_v * 0.68 + rock_n + sunlit - sl_v * 0.11
 
         col = np.where(
-            (snow_score > 0.38) | (t_v > 0.86),
+            (snow_score > 0.34) | (t_v > 0.84),
             c["snow"],
             np.where(
-                snow_score > 0.22,
+                snow_score > 0.16,
                 c["snow_shade"],
-                np.where((dx_v > 2.0) | (sl_v > 2.4), c["mtn_rock_dark"], c["mtn_rock"]),
+                np.where((dx_v > 2.0) | (sl_v > 2.2), c["mtn_rock_dark"], c["mtn_rock"]),
             ),
         )
         vol.grid[ix, iy, iz] = col

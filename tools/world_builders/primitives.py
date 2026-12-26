@@ -332,7 +332,7 @@ def sculpt_patchy_snow_gable_roof(
     cz = (z0 + z1) * 0.5
     half_span = ((z1 - z0) * 0.5 if ridge_axis == "x" else (x1 - x0) * 0.5) + overhang
 
-    # 1. Fill VERTICAL board-and-batten dark cedar timber siding inside roof gable triangles (matches ref_q_tl & ref_q_tr!)
+    # 1. Fill warm weathered vertical board-and-batten timber siding inside roof gable triangles
     for dy in range(0, roof_h):
         frac = dy / max(1.0, float(roof_h))
         if ridge_axis == "x":
@@ -341,7 +341,7 @@ def sculpt_patchy_snow_gable_roof(
                 continue
             za, zb = int(round(cz - hz)), int(round(cz + hz))
             for iz in range(za, zb):
-                bcol = c["log_chink"] if (iz % 3 == 0) else (c["log_main"] if ((iz // 3) % 2 == 0) else c["log_dark"])
+                bcol = c["log_dark"] if (iz % 4 == 0) else (c["log_main"] if ((iz // 4) % 2 == 0) else c["log_hi"])
                 vol.fill_box(x0, y_base + dy, iz, x0 + 2, y_base + dy + 1, iz + 1, bcol)
                 vol.fill_box(x1 - 2, y_base + dy, iz, x1, y_base + dy + 1, iz + 1, bcol)
         else:
@@ -350,11 +350,11 @@ def sculpt_patchy_snow_gable_roof(
                 continue
             xa, xb = int(round(cx - hx)), int(round(cx + hx))
             for ix in range(xa, xb):
-                bcol = c["log_chink"] if (ix % 3 == 0) else (c["log_main"] if ((ix // 3) % 2 == 0) else c["log_dark"])
+                bcol = c["log_dark"] if (ix % 4 == 0) else (c["log_main"] if ((ix // 4) % 2 == 0) else c["log_hi"])
                 vol.fill_box(ix, y_base + dy, z0, ix + 1, y_base + dy + 1, z0 + 2, bcol)
                 vol.fill_box(ix, y_base + dy, z1 - 2, ix + 1, y_base + dy + 1, z1, bcol)
 
-    # 2. Vectorized stepped slate shingles + organic partially melted snow drifts!
+    # 2. Vectorized stepped slate shingles + feathered windblown snow drifts!
     rx0, rx1 = max(1, x0 - overhang), min(vol.nx - 1, x1 + overhang)
     rz0, rz1 = max(1, z0 - overhang), min(vol.nz - 1, z1 + overhang)
     xs = np.arange(rx0, rx1, dtype=np.float32)
@@ -362,45 +362,40 @@ def sculpt_patchy_snow_gable_roof(
     XX, ZZ = np.meshgrid(xs, zs, indexing="ij")
 
     if ridge_axis == "x":
-        # Slope runs along Z, ridge runs along X
         dist_from_ridge = np.abs(ZZ - cz) / max(1.0, half_span)
         along = (XX - rx0) / max(1.0, float(rx1 - rx0))
     else:
-        # Slope runs along X, ridge runs along Z
         dist_from_ridge = np.abs(XX - cx) / max(1.0, half_span)
         along = (ZZ - rz0) / max(1.0, float(rz1 - rz0))
 
-    # Height profile of roof deck
     y_surf = y_base + np.round((1.0 - dist_from_ridge) * (roof_h + 2)).astype(np.int32) - 2
     valid = (y_surf >= 1) & (y_surf < vol.ny - 6) & (dist_from_ridge <= 1.02)
 
-    # Organic windblown wave field (determines where snow melted/blew off vs clung!)
     wave = (
-        np.sin(along * 11.5 + dist_from_ridge * 6.2 + seed) * 0.24
-        + np.cos(along * 19.0 - dist_from_ridge * 9.5 + seed * 1.7) * 0.14
-        + np.sin((along + dist_from_ridge) * 28.0 + seed * 0.6) * 0.08
+        np.sin(along * 9.5 + dist_from_ridge * 5.4 + seed) * 0.22
+        + np.cos(along * 16.5 - dist_from_ridge * 8.2 + seed * 1.7) * 0.14
+        + np.sin((along + dist_from_ridge) * 26.0 + seed * 0.6) * 0.08
     )
 
     if patchy_snow:
         snow_mask = (
-            (dist_from_ridge < 0.22 + wave * 0.28)
-            | (dist_from_ridge > 0.76 - wave * 0.34)
-            | (along < 0.13 + wave * 0.16)
-            | (along > 0.87 - wave * 0.16)
-            | (wave > 0.25)
+            (dist_from_ridge < 0.28 + wave * 0.26)
+            | (dist_from_ridge > 0.72 - wave * 0.30)
+            | (along < 0.16 + wave * 0.14)
+            | (along > 0.84 - wave * 0.14)
+            | (wave > 0.20)
         )
         frost_mask = (~snow_mask) & (
-            (dist_from_ridge < 0.29 + wave * 0.28)
-            | (dist_from_ridge > 0.69 - wave * 0.34)
-            | (along < 0.19 + wave * 0.16)
-            | (along > 0.81 - wave * 0.16)
-            | (wave > 0.15)
+            (dist_from_ridge < 0.44 + wave * 0.26)
+            | (dist_from_ridge > 0.56 - wave * 0.30)
+            | (along < 0.26 + wave * 0.14)
+            | (along > 0.74 - wave * 0.14)
+            | (wave > 0.06)
         )
     else:
         snow_mask = (dist_from_ridge < 0.38 + wave * 0.25) | (dist_from_ridge > 0.68 - wave * 0.25)
-        frost_mask = (~snow_mask) & ((dist_from_ridge < 0.46 + wave * 0.25) | (dist_from_ridge > 0.60 - wave * 0.25))
+        frost_mask = (~snow_mask) & ((dist_from_ridge < 0.48 + wave * 0.25) | (dist_from_ridge > 0.56 - wave * 0.25))
 
-    # Paint roof structure (dark timber fascia underside + stepped slate shingles + frosted transition + chunky snow!)
     i_idx, j_idx = np.nonzero(valid)
     vx = rx0 + i_idx
     vz = rz0 + j_idx
@@ -427,31 +422,33 @@ def sculpt_patchy_snow_gable_roof(
     vol.grid[vx, vy, vz] = shingle_id
     vol.grid[vx, np.clip(vy + 1, 0, vol.ny - 1), vz] = shingle_id
 
-    # Chunky 2-3 voxel snow blanket on snowy patches!
     sx, sy, sz = vx[sn_v], vy[sn_v], vz[sn_v]
     sd = dr_v[sn_v]
     sw = wv_v[sn_v]
     vol.grid[sx, np.clip(sy + 2, 0, vol.ny - 1), sz] = c["snow"]
     thick = (sd < 0.16) | (sd > 0.82) | (sw > 0.18)
     vol.grid[sx[thick], np.clip(sy[thick] + 3, 0, vol.ny - 1), sz[thick]] = c["snow"]
-    # Slight icy shadow under eave snow lip
     eave_lip = sd > 0.92
     vol.grid[sx[eave_lip], np.clip(sy[eave_lip] + 1, 0, vol.ny - 1), sz[eave_lip]] = c["snow_shade"]
 
-    # 3. Delicate Hanging Frosty Icicles along both eaves!
+    # 3. Sparse natural clustered icicles (~75% fewer — zero picket-fence comb!)
     if with_icicles:
         if ridge_axis == "x":
             for ez in (rz0, rz1 - 1):
-                for ix in range(rx0 + 2, rx1 - 2, 4):
-                    ic_len = 2 + ((ix * 13 + ez * 7) % 5)
-                    for k in range(ic_len):
-                        vol.set_voxel(ix, y_base - 2 - k, ez, c["icicle"])
+                for ix in range(rx0 + 4, rx1 - 4, 3):
+                    cluster = math.sin(ix * 0.28 + seed * 3.1)
+                    if cluster > 0.62:
+                        ic_len = 2 + int((cluster - 0.62) * 14.0) + ((ix * 7 + ez) % 3)
+                        for k in range(ic_len):
+                            vol.set_voxel(ix, y_base - 2 - k, ez, c["icicle"])
         else:
             for ex in (rx0, rx1 - 1):
-                for iz in range(rz0 + 2, rz1 - 2, 4):
-                    ic_len = 2 + ((iz * 13 + ex * 7) % 5)
-                    for k in range(ic_len):
-                        vol.set_voxel(ex, y_base - 2 - k, iz, c["icicle"])
+                for iz in range(rz0 + 4, rz1 - 4, 3):
+                    cluster = math.sin(iz * 0.28 + seed * 3.1)
+                    if cluster > 0.62:
+                        ic_len = 2 + int((cluster - 0.62) * 14.0) + ((iz * 7 + ex) % 3)
+                        for k in range(ic_len):
+                            vol.set_voxel(ex, y_base - 2 - k, iz, c["icicle"])
 
 
 def sculpt_double_loop_garland(
@@ -468,36 +465,35 @@ def sculpt_double_loop_garland(
     out_dir: Tuple[int, int] = (0, 1),
 ) -> None:
     """
-    Sculpts a rich 3D evergreen holly garland with exact double-loop (loops=2) catenary swags,
-    prominent sculpted central crimson ribbon bow + hanging tails, and blazing HDR golden & ruby
-    fairy lights (Blue Circle!).
+    Sculpts a lush fluffy evergreen pine garland with double-loop catenary swags,
+    warm golden fairy light bulbs, and prominent sculpted crimson bows.
     """
     ox, oz = out_dir
-    steps = max(40, int(math.hypot(x1 - x0, z1 - z0) * 3))
+    steps = max(48, int(math.hypot(x1 - x0, z1 - z0) * 3))
     for i in range(steps + 1):
         t = i / steps
         drop = abs(math.sin(t * math.pi * loops)) * sag
         gx = int(round(x0 + (x1 - x0) * t))
         gy = int(round(y0 + (y1 - y0) * t - drop))
         gz = int(round(z0 + (z1 - z0) * t))
-        # Thick lush 2-voxel pine bough garland
+        # Fuller organic pine bough cluster
         vol.set_voxel(gx, gy, gz, c["garland"])
         vol.set_voxel(gx, gy - 1, gz, c["garland"])
-        if i % 2 == 0:
-            vol.set_voxel(gx + ox, gy, gz + oz, c["garland"])
-        # Glowing HDR fairy light bulbs hanging slightly proud underneath!
-        if i % 5 == 2:
-            bulb = c["fairy_red"] if (i % 15 == 7) else c["fairy_gold"]
+        vol.set_voxel(gx + ox, gy, gz + oz, c["garland"])
+        if i % 3 != 0:
+            vol.set_voxel(gx + ox, gy + 1, gz + oz, c["pine_dark"])
+            vol.set_voxel(gx, gy - 2, gz, c["pine_dark"])
+        # Predominantly warm golden-amber fairy bulbs (subtle ruby accent only)
+        if i % 6 == 2:
+            bulb = c["fairy_red"] if (i % 36 == 20) else c["fairy_gold"]
             vol.set_voxel(gx + ox, gy - 1, gz + oz, bulb)
 
-    # Prominent sculpted 3D crimson ribbon bow(s) at every swag crest!
     is_z_wall = abs(z1 - z0) <= 2
     for k in range(1, loops):
         t = k / loops
         bx = int(round(x0 + (x1 - x0) * t)) + ox
         by = int(round(y0 + (y1 - y0) * t))
         bz = int(round(z0 + (z1 - z0) * t)) + oz
-        # Center knot + twin puffy bow loops + twin draped ribbon tails!
         if is_z_wall:
             vol.fill_box(bx - 1, by - 1, bz, bx + 2, by + 2, bz + 2, c["bow_red"])
             vol.fill_box(bx - 4, by, bz, bx - 1, by + 3, bz + 2, c["bow_red"])

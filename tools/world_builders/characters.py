@@ -152,9 +152,17 @@ def build_street_elf(
     for sx in (-8, 5):
         vol.fill_box(cx + sx, 14, cz - 4, cx + sx + 3, 21, cz + 2, coat_id)
         vol.fill_box(cx + sx, 13, cz - 5, cx + sx + 3, 15, cz - 2, c["elf_skin"])
-    # Head & hair
+    # Head, hair, rosy cheeks, eyes & pointed elf ears
     vol.fill_box(cx - 4, 22, cz - 4, cx + 4, 30, cz + 4, c["elf_skin"])
     vol.fill_box(cx - 4, 23, cz - 1, cx + 4, 30, cz + 5, c["elf_hair"])
+    # Eyes & subtle rosy cheeks on front (-Z) face
+    vol.set_voxel(cx - 2, 26, cz - 4, c["tunnel_dark"])
+    vol.set_voxel(cx + 2, 26, cz - 4, c["tunnel_dark"])
+    vol.set_voxel(cx - 3, 24, cz - 4, c["bow_red"])
+    vol.set_voxel(cx + 3, 24, cz - 4, c["bow_red"])
+    # Pointed elf ears on both sides
+    vol.fill_box(cx - 6, 25, cz - 1, cx - 4, 27, cz + 1, c["elf_skin"])
+    vol.fill_box(cx + 4, 25, cz - 1, cx + 6, 27, cz + 1, c["elf_skin"])
     # Knit cuffed pointed Elf cap
     vol.fill_box(cx - 5, 29, cz - 5, cx + 5, 32, cz + 5, c["elf_cream"])
     vol.fill_box(cx - 4, 32, cz - 4, cx + 4, 36, cz + 4, hat_id)

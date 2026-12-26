@@ -301,7 +301,7 @@ def build_front_right_shop(
     )
 
     # BLUE CIRCLE: True Circular Wooden-Framed Glowing Quatrefoil Attic Window!
-    sculpt_circular_attic_window(vol, "+z", z1 - 1, mx(0.0), my(8.35), 8.5, c)
+    sculpt_circular_attic_window(vol, "+z", z1 - 1, mx(0.0), my(8.25), 6.8, c)
 
     # Warm glowing recessed 6-PANE (2x3) front window with louvered wooden shutters + street (-X) windows
     sculpt_recessed_window(vol, "+z", z1 - 1, mx(0.0), my(5.05), 8, 10, c, shutters=True, panes_x=2, panes_y=3)
@@ -368,19 +368,17 @@ def build_front_right_shop(
         for ix in range(aw_x0, aw_x1):
             u = (ix - aw_x0) / max(1.0, float(aw_x1 - aw_x0 - 1)) - 0.5
             wv = math.sin(u * 12.0 + t * 5.2) * 0.14 + math.cos(u * 19.0 - t * 8.0) * 0.08
-            is_sn = t > 0.72 - wv * 0.65 or t < 0.22 + wv * 0.55 or u < -0.26 + wv * 0.45 or wv > 0.16
-            is_fr = (not is_sn) and (t > 0.64 - wv * 0.65 or t < 0.30 + wv * 0.55 or u < -0.18 + wv * 0.45)
+            is_sn = t > 0.66 - wv * 0.65 or t < 0.28 + wv * 0.55 or u < -0.22 + wv * 0.45 or wv > 0.14
+            is_fr = (not is_sn) and (t > 0.54 - wv * 0.65 or t < 0.38 + wv * 0.55 or u < -0.10 + wv * 0.45)
             sh_id = c["frost_slate"] if is_fr else (c["slate_1"] if ((iz + ix // 3) % 2 == 0) else c["slate_2"])
             vol.set_voxel(ix, ay - 1, iz, c["dark_timber"])
             vol.set_voxel(ix, ay, iz, sh_id)
             vol.set_voxel(ix, ay + 1, iz, sh_id)
             if is_sn:
                 vol.set_voxel(ix, ay + 2, iz, c["snow"])
-                if t > 0.84 or u < -0.35:
+                if t > 0.80 or u < -0.32:
                     vol.set_voxel(ix, ay + 3, iz, c["snow"])
-    for ix in range(aw_x0 + 2, aw_x1 - 2, 4):
-        for k in range(2 + ((ix * 11) % 3)):
-            vol.set_voxel(ix, my(2.90) - k, aw_z1 - 1, c["icicle"])
+    # Natural clean porch eave (no picket-fence awning icicle fringe!)
     sculpt_double_loop_garland(vol, mx(-2.55), my(2.96), mz(5.85), mx(2.55), my(2.96), mz(5.85), c, sag=4, loops=2, out_dir=(0, 1))
 
     # P6 FOREGROUND RIGHT CURB PROPS:
@@ -457,9 +455,9 @@ def build_skybridge(
         for sx in range(x0 + 2, x1 - 2, 4):
             vol.fill_box(sx, my(0.22), pz, sx + 1, my(0.78), pz + 2, c["log_dark"])
 
-    # Patchy snow-on-shingle pitched gallery roof!
+    # Patchy snow-on-shingle pitched gallery roof without heavy comb icicles!
     sculpt_patchy_snow_gable_roof(
-        vol, x0, my(2.50), z0, x1, z1, roof_h=my(1.15) - my(0.0), ridge_axis="x", c=c, overhang=3, seed=3.4, with_icicles=True, patchy_snow=True
+        vol, x0, my(2.50), z0, x1, z1, roof_h=my(1.15) - my(0.0), ridge_axis="x", c=c, overhang=3, seed=3.4, with_icicles=False, patchy_snow=True
     )
 
     return export_volume_to_glb(vol, os.path.join(out_dir, "skybridge.glb"), mesh_name="Skybridge")
