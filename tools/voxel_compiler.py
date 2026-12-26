@@ -8,12 +8,20 @@ Converts 3D NumPy uint16 voxel grids into compact, ultra-crisp binary GLTF 2.0 (
     ~6x-10x fewer triangles & ~8x smaller GLB files with 100% identical 3D micro-voxel geometry!
   - Exact sRGB -> Linear COLOR_0 vertex colors for Godot 4 ACES Filmic tonemapping
   - Multi-material PBR separation inside each GLB:
-      0: matte_voxel   (snow, cedar logs, stone, cobbles, dirt, pine needles, fabric)
-      1: metal_voxel   (riveted copper, brass cogwheels, steel rails, iron)
-      2: emissive_warm (HDR glowing windows, lanterns, golden fairy bulbs)
-      3: emissive_fire (HDR roaring smelting furnace fire)
-      4: emissive_red  (HDR ruby fairy lights)
-      5: ice_voxel     (frosty specular icicles)
+      0:  matte_voxel     (legacy/fallback: foliage, fabric, dirt, gifts)
+      1:  metal_voxel     (legacy generic metal)
+      2:  emissive_warm   (legacy HDR warm glow)
+      3:  emissive_fire   (HDR roaring smelting furnace fire)
+      4:  emissive_red    (HDR ruby fairy lights)
+      5:  ice_voxel       (frosty specular icicles)
+      6:  snow_voxel      (Stage-2 snow subsurface/drift class)
+      7:  timber_voxel    (Stage-2 weathered cedar log & timber class)
+      8:  stone_voxel     (Stage-2 ashlar stone, slate, brick & basalt class)
+      9:  cobble_voxel    (Stage-2 icy cobblestone street class)
+      10: copper_voxel    (Stage-2 warm copper & brass metallic class)
+      11: steel_voxel     (Stage-2 cool steel rail & cast-iron class)
+      12: emissive_window (Stage-2 HDR window preserving amber->gold gradient)
+      13: emissive_fairy  (Stage-2 HDR warm golden fairy bokeh lights)
 """
 
 from __future__ import annotations
@@ -33,6 +41,58 @@ MAT_EMISSIVE_WARM = 2
 MAT_EMISSIVE_FIRE = 3
 MAT_EMISSIVE_RED = 4
 MAT_ICE = 5
+
+# Stage-2 semantic material classes (IDs 6..13; legacy IDs 0..5 preserved verbatim)
+MAT_SNOW = 6
+MAT_TIMBER = 7
+MAT_STONE = 8
+MAT_COBBLE = 9
+MAT_COPPER = 10
+MAT_STEEL = 11
+MAT_EMISSIVE_WINDOW = 12
+MAT_EMISSIVE_FAIRY = 13
+
+EMISSIVE_MATERIALS = frozenset(
+    {
+        MAT_EMISSIVE_WARM,
+        MAT_EMISSIVE_FIRE,
+        MAT_EMISSIVE_RED,
+        MAT_EMISSIVE_WINDOW,
+        MAT_EMISSIVE_FAIRY,
+    }
+)
+
+MATERIAL_NAMES: Tuple[str, ...] = (
+    "matte_voxel",
+    "metal_voxel",
+    "emissive_warm",
+    "emissive_fire",
+    "emissive_red",
+    "ice_voxel",
+    "snow_voxel",
+    "timber_voxel",
+    "stone_voxel",
+    "cobble_voxel",
+    "copper_voxel",
+    "steel_voxel",
+    "emissive_window",
+    "emissive_fairy",
+)
+
+STAGE2_MATERIAL_NAMES: Tuple[str, ...] = (
+    "snow_voxel",
+    "timber_voxel",
+    "stone_voxel",
+    "cobble_voxel",
+    "copper_voxel",
+    "steel_voxel",
+    "ice_voxel",
+    "emissive_window",
+    "emissive_fairy",
+    "emissive_fire",
+    "emissive_red",
+    "matte_voxel",
+)
 
 
 def hex_to_srgb(h: int) -> Tuple[float, float, float]:
@@ -270,6 +330,74 @@ def _build_material_defs() -> List[dict]:
                 "roughnessFactor": 0.16,
             },
         },
+        {
+            "name": "snow_voxel",
+            "pbrMetallicRoughness": {
+                "baseColorFactor": [1.0, 1.0, 1.0, 1.0],
+                "metallicFactor": 0.0,
+                "roughnessFactor": 0.72,
+            },
+        },
+        {
+            "name": "timber_voxel",
+            "pbrMetallicRoughness": {
+                "baseColorFactor": [1.0, 1.0, 1.0, 1.0],
+                "metallicFactor": 0.0,
+                "roughnessFactor": 0.82,
+            },
+        },
+        {
+            "name": "stone_voxel",
+            "pbrMetallicRoughness": {
+                "baseColorFactor": [1.0, 1.0, 1.0, 1.0],
+                "metallicFactor": 0.0,
+                "roughnessFactor": 0.74,
+            },
+        },
+        {
+            "name": "cobble_voxel",
+            "pbrMetallicRoughness": {
+                "baseColorFactor": [1.0, 1.0, 1.0, 1.0],
+                "metallicFactor": 0.0,
+                "roughnessFactor": 0.60,
+            },
+        },
+        {
+            "name": "copper_voxel",
+            "pbrMetallicRoughness": {
+                "baseColorFactor": [1.0, 1.0, 1.0, 1.0],
+                "metallicFactor": 0.88,
+                "roughnessFactor": 0.26,
+            },
+        },
+        {
+            "name": "steel_voxel",
+            "pbrMetallicRoughness": {
+                "baseColorFactor": [1.0, 1.0, 1.0, 1.0],
+                "metallicFactor": 0.88,
+                "roughnessFactor": 0.22,
+            },
+        },
+        {
+            "name": "emissive_window",
+            "pbrMetallicRoughness": {
+                "baseColorFactor": [1.0, 0.90, 0.65, 1.0],
+                "metallicFactor": 0.0,
+                "roughnessFactor": 0.35,
+            },
+            "emissiveFactor": [1.0, 0.74, 0.30],
+            "extensions": {"KHR_materials_emissive_strength": {"emissiveStrength": 1.75}},
+        },
+        {
+            "name": "emissive_fairy",
+            "pbrMetallicRoughness": {
+                "baseColorFactor": [1.0, 0.90, 0.65, 1.0],
+                "metallicFactor": 0.0,
+                "roughnessFactor": 0.30,
+            },
+            "emissiveFactor": [1.0, 0.80, 0.36],
+            "extensions": {"KHR_materials_emissive_strength": {"emissiveStrength": 3.1}},
+        },
     ]
 
 
@@ -458,7 +586,7 @@ def export_volume_to_glb(
                 (mc, 4, 3),
             ).copy()
 
-            if m_int in (MAT_EMISSIVE_WARM, MAT_EMISSIVE_FIRE, MAT_EMISSIVE_RED):
+            if m_int in EMISSIVE_MATERIALS:
                 ao_scale = 0.88 + 0.12 * mao
             else:
                 ao_scale = mao
@@ -507,7 +635,7 @@ def export_volume_to_glb(
 
     uses_emissive_ext = False
     for m_int in sorted(mat_pos.keys()):
-        if m_int in (MAT_EMISSIVE_WARM, MAT_EMISSIVE_FIRE, MAT_EMISSIVE_RED):
+        if m_int in EMISSIVE_MATERIALS:
             uses_emissive_ext = True
 
         pos_arr = np.concatenate(mat_pos[m_int], axis=0).astype(np.float32)
@@ -574,13 +702,17 @@ def export_volume_to_glb(
         )
 
     bin_body = b"".join(bin_chunks)
+    material_defs = _build_material_defs()
+    if any("KHR_materials_emissive_strength" in m.get("extensions", {}) for m in material_defs):
+        uses_emissive_ext = True
+    voxel_extras = {"voxel_size": float(vs)}
     gltf = {
         "asset": {"version": "2.0", "generator": "Santa Claws 2D Greedy Micro-Voxel Compiler"},
         "scene": 0,
         "scenes": [{"nodes": [0]}],
-        "nodes": [{"name": mesh_name, "mesh": 0}],
-        "meshes": [{"name": mesh_name, "primitives": primitives}],
-        "materials": _build_material_defs(),
+        "nodes": [{"name": mesh_name, "mesh": 0, "extras": voxel_extras}],
+        "meshes": [{"name": mesh_name, "primitives": primitives, "extras": voxel_extras}],
+        "materials": material_defs,
         "bufferViews": buffer_views,
         "accessors": accessors,
         "buffers": [{"byteLength": len(bin_body)}],
